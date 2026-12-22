@@ -96,3 +96,8 @@
 - 本仓库不存放 APK；APK `joplin-3.7.15-softcard-v2.apk`（SHA-256 `58DF4683...`）保存在工作区 `modern-card-ui-android-2026-12-22/`。与上一版自定义 Soft Card 同签名，可直接更新并继承数据；覆盖官方 Joplin 会因签名不匹配失败，需要先在官方版“导出配置档案”，再卸载、安装并导入；插件文件不随官方导出，PC 的 `JoplinProfile` 不能直接当手机档案使用。安装、限制和截图说明见 [`android-v2/README.md`](android-v2/README.md)。
 - 长列表已固定行高（列表项 168dp、卡片 158dp）并加入持久化缩略图缓存/占位/完成后刷新；2000 条合成列表的冷缓存、到底、滚动稳定性与 A/B 结果见 `android-v2/README.md` 第 5 节和“验证”。
 - PC → Android 直接迁移工具在 [`pc-to-phone-2026-12-22/`](pc-to-phone-2026-12-22/README.md)：先转换 PC profile，再通过手机内导入或同签名 debuggable 助手 APK + adb 直写新配置档案；不复制 `.crypted`，需要重新输入 WebDAV/E2EE 密码。
+
+## Android v3
+
+- Android Soft Card v3（2026-12-22 晚）：`android-v3/`。在 v2 上收紧密度：列表项 118dp（卡片 112dp，1 行标题 + 3 行摘要 + 18dp 日期胶囊 + 64dp 缩略图），All notes 一屏 5 条完整卡片；侧栏行高 34dp，底部操作默认收起，移除侧栏“切换配置档案”入口。
+- 本仓库不存放 APK；APK `joplin-3.7.15-softcard-v3.apk`（SHA-256 `714F451C...`）保存在工作区 `modern-card-ui-android-2026-12-22-v3/`。与 v2 同签名，可覆盖安装并继承数据；累计源码补丁 `source-patch-v3.diff` 为 21 个文件。限制、截图和构建记录见 [`android-v3/README.md`](android-v3/README.md)。
