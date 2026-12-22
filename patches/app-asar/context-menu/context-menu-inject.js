@@ -59,7 +59,10 @@
     if (cache[name]) return cache[name];
     try {
       const remote = require('@electron/remote');
-      cache[name] = remote.nativeImage.createFromDataURL(data[name]);
+      const icon = remote.nativeImage.createFromDataURL(data[name]);
+      // Native right-click menus render icons at the image's natural size.
+      // Keep the source art at 32px but display at Chrome's native-menu size.
+      cache[name] = icon.resize({ width: 16, height: 16, quality: 'best' });
       return cache[name];
     } catch (e) {
       return null;

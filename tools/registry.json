@@ -4,7 +4,7 @@
     "appAsar": "D:/Program/Joplin/resources/app.asar",
     "profileDir": "D:/Program/Joplin/JoplinProfile",
     "testedVersion": "3.7.27",
-    "knownGoodAsarSha256": "0e6ed9a97d2c426b58c0369f5883751267bea1db777b80b3def008c25e99a6ea"
+    "knownGoodAsarSha256": "5fb164f55d15f2576142a33aa10c7636fd8b60646b51f10771437a9f8ec0d1a2"
   },
   "notes": [
     "每项本地魔改都在 mods 中登记。Joplin 升级后运行 check-local-mods.mjs；缺失的项按 reapply/doc 重做，全部通过后把 joplin.testedVersion / knownGoodAsarSha256 更新为新版本。",

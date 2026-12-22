@@ -7,7 +7,7 @@
 
 当前已验证：
 
-- 当前 app.asar 补丁组合哈希：`0e6ed9a97d2c426b58c0369f5883751267bea1db777b80b3def008c25e99a6ea`
+- 当前 app.asar 补丁组合哈希：`5fb164f55d15f2576142a33aa10c7636fd8b60646b51f10771437a9f8ec0d1a2`
 - 自动更新关闭（`autoUpdateEnabled=false`、`featureFlag.autoUpdaterServiceEnabled=false`）
 - 本地自检：12/12 通过（见 `tools/`，路径按本机 profile 配置）
 - 桌面主题：Soft Card v9 + userstyle modern v10（`theme/desktop/`；v10 统一嵌套 checklist 的垂直间距）
