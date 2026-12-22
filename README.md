@@ -7,12 +7,12 @@
 
 当前已验证：
 
-- 当前 app.asar 补丁组合哈希：`d7a696bd3480195b4c0bce21c2a6b0332b95d9a923183eb2ec42e9813c1d569a`
+- 当前 app.asar 补丁组合哈希：`7cf54892a0f994e22ffd4699fdd9b2e9c02b4b490e8d04d61ef6686c34a6da23`
 - 自动更新关闭（`autoUpdateEnabled=false`、`featureFlag.autoUpdaterServiceEnabled=false`）
-- 本地自检：16/16 通过（见 `tools/`，路径按本机 profile 配置）
+- 本地自检：18/18 通过（见 `tools/`，路径按本机 profile 配置）
 - 桌面主题：Soft Card v9 + userstyle modern v13（`theme/desktop/`；v13 修正嵌套清单完成态和相邻清单列表行距）
 - 插件：folder-children 1.5.4（子文件夹卡片直接注入笔记列表；独立面板通过 API 隐藏，避免中间列出现空位）、open-containing-folder 1.0.0、document-colors、Note list Preview 固定 134px 高度 + 缩略图缓存/生成后刷新
-- 富文本：编辑器末尾图片/空段落光标 v7、空列表项保留、清单复制/粘贴修复
+- 富文本：编辑器末尾图片/空段落光标 v7、空列表项保留、清单复制/粘贴修复、表格 resize 跳变修复
 - 标题栏菜单改为自定义 HTML 菜单：菜单悬停即时切换，子菜单/勾选项/快捷键显示保留，不再调用原生 `Menu.popup`
 
 ## 目录
@@ -28,6 +28,7 @@
   - `context-menu/`：笔记右键菜单顺序调整与图标
   - `empty-list-items/`：富文本保存保留空列表项
   - `checklist-clipboard/`：富文本清单复制/粘贴修复
+  - `table-resize-fix/`：关闭 TinyMCE 表格列/行 resize 条，修复点击表格边界自动改写宽高
 - `plugins/`：本地插件源码与构建脚本；`.jpl` 构建产物不进仓库
 - `theme/`：Soft Card 桌面主题（变体、安装脚本）；截图、Android 构建产物不进入仓库
 - `tools/`：本地魔改自检脚本和登记表
@@ -50,6 +51,7 @@
    - `context-menu/patch-context-menu.mjs`（必须在 titlebar 补丁之后，同一解包树）
    - `empty-list-items/patch-empty-list-items.mjs` → `build-asar.mjs`
    - `checklist-clipboard/patch-checklist-clipboard.mjs` → `build-asar.mjs`
+   - `table-resize-fix/patch-table-resize.mjs` → `build-asar.mjs`
 3. 停 Joplin，备份当前 `app.asar`，替换 `resources/app.asar`，重启。
 4. 运行 `node tools/check-local-mods.mjs`（或原工作区自检命令），确认标记全部存在。
 
@@ -67,7 +69,7 @@
 
 ## 主题
 
-`theme/desktop/` 是当前 Soft Card 桌面主题（`userchrome.css`、`userstyle.modern.css`、变体、`apply.ps1` / `rollback.ps1`）。当前 userchrome v9、userstyle modern v13；包含自绘标题栏样式、普通/清单列表缩进、嵌套清单完成态和相邻清单行距修复、note-list 边缘修复等。截图和构建产物只保存在本地工作区。
+`theme/desktop/` 是当前 Soft Card 桌面主题（`userchrome.css`、`userstyle.modern.css`、变体、`apply.ps1` / `rollback.ps1`）。当前 userchrome v9、userstyle modern v13；包含自绘标题栏样式、普通/清单列表缩进、嵌套清单完成态和相邻清单行距修复、表格内 checklist 紧凑行高、note-list 边缘修复等。截图和构建产物只保存在本地工作区。
 
 `theme/android/` 保存 Android 主题源码补丁和构建脚本；生成的 186MB APK 不入库（体积原因）。
 

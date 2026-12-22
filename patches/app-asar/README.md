@@ -12,5 +12,6 @@ Apply in this order on the extracted release app.asar source tree:
 8. `context-menu/patch-context-menu.mjs` (after titlebar, same tree)
 9. `empty-list-items/patch-empty-list-items.mjs` → `build-asar.mjs`
 10. `checklist-clipboard/patch-checklist-clipboard.mjs` → `build-asar.mjs`
+11. `table-resize-fix/patch-table-resize.mjs` → `build-asar.mjs`
 
 All scripts use paths from the original workspace; adjust the `root` / `src` constants for your environment. Each patch script has backups and matching README. Do not include the full app.asar in this repo.

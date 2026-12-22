@@ -289,4 +289,23 @@
 .exported-note th { background: color-mix(in srgb, currentColor 5%, transparent); }
 .exported-note img { max-width: 100%; height: auto; border-radius: 10px; }
 .exported-note hr { border: 0; height: 1px; background: color-mix(in srgb, currentColor 14%, transparent); margin: 1.5em 0; }
+
+/* Compact checklist cells inside Rich Text tables (2026-12-23) */
+.mce-content-body.jop-tinymce table ul.joplin-checklist {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+.mce-content-body.jop-tinymce table ul.joplin-checklist li {
+  margin-top: 0.1em !important;
+  margin-bottom: 0.1em !important;
+}
+.mce-content-body.jop-tinymce table td:has(> ul.joplin-checklist) {
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+}
+.mce-content-body.jop-tinymce table:has(ul.joplin-checklist) th {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+}
+
 /* <<< Soft Card modern typography <<< */
