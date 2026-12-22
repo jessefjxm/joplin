@@ -1,0 +1,17 @@
+{
+  "manifest_version": 1,
+  "id": "local.joplin.open-containing-folder",
+  "app_min_version": "3.7.0",
+  "version": "1.0.0",
+  "name": "打开所在文件夹",
+  "description": "在笔记列表右键菜单中加入“打开所在文件夹”，直接跳转到笔记所在的笔记本。",
+  "author": "Local",
+  "keywords": [
+    "notebook",
+    "folder",
+    "navigation"
+  ],
+  "categories": [
+    "productivity"
+  ]
+}

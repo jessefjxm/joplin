@@ -1,0 +1,19 @@
+{
+  "manifest_version": 1,
+  "id": "local.joplin.document-colors",
+  "app_min_version": "3.7.0",
+  "version": "1.0.0",
+  "name": "文档颜色",
+  "description": "在富文本编辑器的文字颜色面板顶部显示当前笔记正在使用的文字颜色，点击即可复用。",
+  "author": "Local",
+  "keywords": [
+    "color",
+    "palette",
+    "document",
+    "rich text"
+  ],
+  "categories": [
+    "productivity",
+    "appearance"
+  ]
+}

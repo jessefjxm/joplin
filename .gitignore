@@ -1,0 +1,13 @@
+# Large/private artifacts that must not enter this repo
+*.asar
+*.asar.unpacked/
+*.sqlite
+*.sqlite-*
+*.log
+*.crypted
+node_modules/
+.env
+.DS_Store
+Thumbs.db
+backup/
+backups/

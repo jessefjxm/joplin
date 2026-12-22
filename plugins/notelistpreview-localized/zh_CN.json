@@ -1,0 +1,111 @@
+{
+  "settings": {
+    "daysHumanizeDate": {
+      "label": "人性化日期",
+      "description": "日期在多少天内用相对时间显示？-1 = 关闭"
+    },
+    "firstLine": {
+      "label": "首行",
+      "description": "笔记正文前显示的第一行内容。可用变量：%s"
+    },
+    "noteLine": {
+      "label": "笔记正文行",
+      "description": "笔记正文摘要行的内容。可用变量：%s"
+    },
+    "lastLine": {
+      "label": "末行",
+      "description": "笔记正文后显示的末行内容。可用变量：%s"
+    },
+    "itemSizeHeight": {
+      "label": "条目高度",
+      "description": "每条笔记预览的高度（像素）"
+    },
+    "bodyExcerpt": {
+      "label": "笔记摘要",
+      "description": "从笔记正文中显示多少个字符"
+    },
+    "cssDateOverwrite": {
+      "label": "替换日期 CSS 样式",
+      "description": "替换 %s 类的 CSS 样式"
+    },
+    "cssTagOverwrite": {
+      "label": "替换标签 CSS 样式",
+      "description": "替换 %s 类的 CSS 样式"
+    },
+    "cssFirstLineOverwrite": {
+      "label": "替换首行 CSS 样式",
+      "description": "替换 %s 类的 CSS 样式"
+    },
+    "cssLastLineOverwrite": {
+      "label": "替换末行 CSS 样式",
+      "description": "替换 %s 类的 CSS 样式"
+    },
+    "thumbnail": {
+      "label": "缩略图",
+      "description": "使用第一张图片作为预览图",
+      "values": {
+        "no": "不显示",
+        "left": "左侧",
+        "right": "右侧"
+      }
+    },
+    "thumbnailSize": {
+      "label": "缩略图尺寸",
+      "description": "缩略图的最大宽高"
+    },
+    "thumbnailSquare": {
+      "label": "缩略图方形显示",
+      "description": "是否将预览图裁剪为方形"
+    },
+    "layout": {
+      "label": "布局",
+      "description": "预览使用的布局",
+      "values": {
+        "layout1": "布局 1",
+        "layout2": "布局 2"
+      }
+    },
+    "fileLogLevel": {
+      "label": "日志级别",
+      "description": "日志文件 %s 的级别"
+    },
+    "todoDueColorOpen": {
+      "label": "待办未完成颜色",
+      "description": "待办日期未完成时的 HTML 文字颜色"
+    },
+    "todoDueNearHours": {
+      "label": "待办临近到期小时数",
+      "description": "待办日期距今多少小时内视为临近到期"
+    },
+    "todoDueColorNear": {
+      "label": "待办临近到期颜色",
+      "description": "待办日期临近到期时的 HTML 文字颜色"
+    },
+    "todoDueColorOverdue": {
+      "label": "待办逾期颜色",
+      "description": "待办日期已逾期时的 HTML 文字颜色"
+    },
+    "todoDueColorDone": {
+      "label": "待办已完成颜色",
+      "description": "待办已完成时的 HTML 文字颜色"
+    },
+    "confidentialTags": {
+      "label": "保密标签",
+      "description": "用逗号分隔的标签列表，命中后视为保密笔记"
+    },
+    "fileCacheDays": {
+      "label": "缓存有效期",
+      "description": "缩略图超过 x 天未显示时，启动时会被删除"
+    }
+  },
+  "msg": {
+    "settingsChanged": "插件 %s 的设置已更改，请重启 Joplin",
+    "error": {
+      "deleteLogFile": "删除旧日志文件时出错"
+    }
+  },
+  "cmd": {
+    "toggleConfidential": "切换笔记保密状态"
+  },
+  "confidentialNotetext": "保密笔记，不提供预览"
+}

@@ -1,0 +1,216 @@
+/* >>> Soft Card modern typography >>> */
+/* Soft Card — modern note typography (appended to the existing userstyle.css)
+   v7 2026-12-22: editor line-height 1.75 -> 1.6; first element top margin 0;
+   top-level paragraph gap 1.6em -> 0.8em (fix first-line/heading top gap and
+   overall line/paragraph spacing).
+   v8 2026-12-22: checklist top-level aligns with normal text; each Tab level
+   adds 2em = 2 Chinese characters (Word-like).
+   v9 2026-12-22: note-list/sidebar layout fixes live in userchrome; editor
+   typography unchanged from v7/v8. */
+
+/* Rich Text Editor (TinyMCE) */
+.mce-content-body.jop-tinymce {
+  font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif !important;
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+  padding: 22px 30px 140px 30px !important;
+  background: transparent !important;
+  caret-color: currentColor;
+}
+
+/* 首行若是标题，去掉其自带顶部外边距，避免标题笔记比以正文开头的笔记多出一截空行 */
+.mce-content-body.jop-tinymce > :first-child {
+  margin-top: 0 !important;
+}
+
+/* 段落间距：原先是 1.6em（与 1.75 行高叠加后显得很松），收紧到 0.8em */
+.mce-content-body.jop-tinymce > p {
+  margin-top: 0 !important;
+  margin-bottom: 0.8em !important;
+}
+
+.mce-content-body.jop-tinymce h1,
+.mce-content-body.jop-tinymce h2,
+.mce-content-body.jop-tinymce h3,
+.mce-content-body.jop-tinymce h4,
+.mce-content-body.jop-tinymce h5,
+.mce-content-body.jop-tinymce h6 {
+  font-family: inherit !important;
+  color: inherit;
+  line-height: 1.25 !important;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+.mce-content-body.jop-tinymce h1 { font-size: 26px !important; font-weight: 700 !important; margin: 0.2em 0 0.7em !important; }
+.mce-content-body.jop-tinymce h2 { font-size: 22px !important; font-weight: 680 !important; margin: 1.35em 0 0.55em !important; }
+.mce-content-body.jop-tinymce h3 { font-size: 18px !important; font-weight: 650 !important; margin: 1.2em 0 0.45em !important; }
+.mce-content-body.jop-tinymce h4 { font-size: 16px !important; font-weight: 650 !important; margin: 1.05em 0 0.4em !important; }
+
+.mce-content-body.jop-tinymce a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.mce-content-body.jop-tinymce blockquote {
+  margin: 0.8em 0 1.2em !important;
+  padding: 9px 16px !important;
+  border-left: 3px solid color-mix(in srgb, currentColor 28%, transparent) !important;
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+.mce-content-body.jop-tinymce code {
+  font-family: "Cascadia Code", "Cascadia Mono", Consolas, monospace !important;
+  font-size: 0.92em !important;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.mce-content-body.jop-tinymce pre {
+  padding: 14px 16px !important;
+  border-radius: 10px !important;
+  border: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  background: color-mix(in srgb, currentColor 5%, transparent) !important;
+  overflow-x: auto;
+}
+
+.mce-content-body.jop-tinymce pre code {
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+.mce-content-body.jop-tinymce table {
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent) !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.mce-content-body.jop-tinymce th,
+.mce-content-body.jop-tinymce td {
+  padding: 7px 10px !important;
+  border-color: color-mix(in srgb, currentColor 10%, transparent) !important;
+}
+
+.mce-content-body.jop-tinymce th {
+  background: color-mix(in srgb, currentColor 5%, transparent) !important;
+  font-weight: 600;
+}
+
+.mce-content-body.jop-tinymce img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+
+.mce-content-body.jop-tinymce hr {
+  border: 0 !important;
+  height: 1px !important;
+  background: color-mix(in srgb, currentColor 14%, transparent) !important;
+  margin: 1.5em 0 !important;
+}
+
+.mce-content-body.jop-tinymce ul,
+.mce-content-body.jop-tinymce ol {
+  padding-left: 1.45em !important;
+}
+
+/* Checklist: top-level checkbox aligns with normal text; each Tab level adds
+   2 Chinese characters (30px at 15px font), matching Word's default. */
+.mce-content-body.jop-tinymce ul.joplin-checklist {
+  margin-left: 0 !important;
+  padding-left: 1.3em !important;
+}
+.mce-content-body.jop-tinymce ul.joplin-checklist .joplin-checklist {
+  margin-left: 0 !important;
+  padding-left: 2em !important;
+}
+
+.mce-content-body.jop-tinymce li {
+  margin: 0.25em 0 !important;
+}
+
+.mce-content-body.jop-tinymce .joplin-checklist li {
+  margin: 0.3em 0 !important;
+}
+
+.mce-content-body.jop-tinymce input[type="checkbox"] {
+  accent-color: #1D7AFC;
+}
+
+/* Markdown viewer (uses the same content typography where present) */
+.exported-note,
+.exported-note-title,
+#rendered-md {
+  font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif !important;
+}
+
+.exported-note {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 28px 34px 64px;
+  font-size: 15px !important;
+  line-height: 1.75 !important;
+  letter-spacing: 0.002em;
+}
+
+.exported-note h1,
+.exported-note h2,
+.exported-note h3,
+.exported-note h4 { font-family: inherit !important; line-height: 1.25; letter-spacing: -0.012em; }
+.exported-note h1 { font-size: 27px; margin: 0.2em 0 0.7em; }
+.exported-note h2 { font-size: 22px; margin: 1.3em 0 0.55em; }
+.exported-note h3 { font-size: 18px; margin: 1.15em 0 0.45em; }
+
+.exported-note a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.exported-note blockquote {
+  margin: 0.8em 0 1.2em;
+  padding: 9px 16px;
+  border-left: 3px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+.exported-note pre {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  overflow-x: auto;
+}
+
+.exported-note code {
+  font-family: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+  font-size: 0.92em;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.exported-note pre code { padding: 0; background: transparent; border: none; }
+
+.exported-note table {
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.exported-note th,
+.exported-note td { padding: 7px 10px; border-color: color-mix(in srgb, currentColor 10%, transparent); }
+.exported-note th { background: color-mix(in srgb, currentColor 5%, transparent); }
+.exported-note img { max-width: 100%; height: auto; border-radius: 10px; }
+.exported-note hr { border: 0; height: 1px; background: color-mix(in srgb, currentColor 14%, transparent); margin: 1.5em 0; }
+/* <<< Soft Card modern typography <<< */

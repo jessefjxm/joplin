@@ -1,0 +1,1190 @@
+/*
+ * Joplin "Soft Card" desktop UI theme (userchrome.css)
+ * Version: 2026-12-22 v7 flat variant (no ambient glass; generated from userchrome.css)
+ *
+ * Scope: desktop app shell only. Rendered note typography lives in the
+ * appended modern section of userstyle.css. No app.asar or database changes.
+ *
+ * The app injects --joplin-appearance (light/dark) at :root, so the two
+ * palettes below are selected through a CSS style query. All variables are
+ * defined on body and inherited by the app and its popups/dialogs.
+ */
+
+:root {
+  container-type: style;
+}
+
+body {
+  --mc-bg: #F4F6FA;
+  --mc-surface: #FFFFFF;
+  --mc-surface-muted: #EDF1F7;
+  --mc-surface-hover: #F8FAFD;
+  --mc-text: #1D2433;
+  --mc-text-muted: #667085;
+  --mc-text-subtle: #8A95A6;
+  --mc-border: #E4E9F1;
+  --mc-border-strong: #D3DBE7;
+  --mc-accent: #1D7AFC;
+  --mc-accent-strong: #1765D8;
+  --mc-accent-soft: #EAF2FF;
+  --mc-accent-faint: #F3F8FF;
+  --mc-danger: #D14343;
+  --mc-warning-bg: #FFF6E5;
+  --mc-warning-border: #F3D7A6;
+  --mc-warning-text: #945600;
+  --mc-success: #2DA44E;
+  --mc-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 18px rgba(16, 24, 40, 0.05);
+  --mc-shadow-hover: 0 1px 2px rgba(16, 24, 40, 0.05), 0 10px 24px rgba(16, 24, 40, 0.08);
+  --mc-radius: 12px;
+  --mc-radius-sm: 9px;
+  --mc-font: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+}
+
+@container style(--joplin-appearance: dark) {
+  body {
+    --mc-bg: #0F141C;
+    --mc-surface: #171E29;
+    --mc-surface-muted: #1E2734;
+    --mc-surface-hover: #1C2634;
+    --mc-text: #EAF0F7;
+    --mc-text-muted: #9AA7B8;
+    --mc-text-subtle: #7C8A9D;
+    --mc-border: #2A3442;
+    --mc-border-strong: #374355;
+    --mc-accent: #5DA0FF;
+    --mc-accent-strong: #7AB1FF;
+    --mc-accent-soft: #1B3357;
+    --mc-accent-faint: #14243B;
+    --mc-danger: #FF7B7B;
+    --mc-warning-bg: #3A2A12;
+    --mc-warning-border: #5A421A;
+    --mc-warning-text: #FFD18A;
+    --mc-success: #6FD38A;
+    --mc-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 8px 22px rgba(0, 0, 0, 0.18);
+    --mc-shadow-hover: 0 1px 2px rgba(0, 0, 0, 0.32), 0 12px 28px rgba(0, 0, 0, 0.24);
+  }
+}
+
+html {
+  background: #F4F6FA;
+}
+
+body {
+  background: var(--mc-bg);
+  color: var(--mc-text);
+  font-family: var(--mc-font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#react-root {
+  background: var(--mc-bg);
+  color: var(--mc-text);
+}
+
+::selection {
+  background: var(--mc-accent-soft);
+  color: var(--mc-text);
+}
+
+/* Thin, quiet scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--mc-border-strong);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--mc-text-subtle);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* ------------------------------------------------------------
+ * Top warning / notification stripe
+ * ------------------------------------------------------------ */
+.profile-default div:has(> span[role="alert"]) {
+  background: var(--mc-warning-bg) !important;
+  border-bottom: 1px solid var(--mc-warning-border);
+  min-height: 38px;
+  padding: 7px 14px !important;
+  box-sizing: border-box;
+}
+
+.profile-default span[role="alert"] {
+  color: var(--mc-warning-text) !important;
+  font-family: var(--mc-font) !important;
+  font-size: 12.5px !important;
+}
+
+.profile-default span[role="alert"] a {
+  color: var(--mc-accent) !important;
+  text-decoration-color: color-mix(in srgb, var(--mc-accent) 45%, transparent) !important;
+}
+
+/* ------------------------------------------------------------
+ * Sidebar
+ * ------------------------------------------------------------ */
+.rli-sideBar .sidebar {
+  background: var(--mc-surface-muted) !important;
+  color: var(--mc-text) !important;
+  border-right: 1px solid var(--mc-border);
+  --joplin-selected-color2: var(--mc-accent-soft);
+  --joplin-background-color-hover2: var(--mc-surface-hover);
+  --joplin-focus-outline-color: var(--mc-accent);
+  --joplin-focus-outline-color-dimmed: color-mix(in srgb, var(--mc-accent) 42%, transparent);
+}
+
+.sidebar .list-item-wrapper {
+  margin: 1px 4px !important;
+  border-radius: var(--mc-radius-sm);
+  transition: background-color 120ms ease;
+}
+
+/* 收紧左侧树干留白：外距 4px、首层内距 6px，层级缩进 14px；标题行保持原位 */
+.sidebar .list-item-wrapper:not(.sidebar-header-container) {
+  padding-left: max(6px, calc(6px + var(--absolute-depth, 0) * 14px)) !important;
+}
+
+.sidebar .list-item-wrapper:hover {
+  background: var(--mc-surface-muted) !important;
+}
+
+.sidebar .list-item-wrapper.selected,
+.sidebar .list-item-wrapper.-selected,
+.sidebar .list-item-wrapper.-selected-primary {
+  background: var(--mc-accent-soft) !important;
+  --outline-color: var(--mc-accent) !important;
+}
+
+.sidebar .list-item-wrapper:focus,
+.sidebar .list-item-wrapper:focus-visible {
+  background: var(--mc-accent-soft) !important;
+  outline: 2px solid var(--mc-accent) !important;
+  outline-offset: -2px;
+  border-radius: var(--mc-radius-sm);
+}
+
+.sidebar .list-item-wrapper:focus .list-item,
+.sidebar .list-item-wrapper:focus .title,
+.sidebar .list-item-wrapper:focus .title span,
+.sidebar .list-item-wrapper:focus-visible .list-item,
+.sidebar .list-item-wrapper:focus-visible .title,
+.sidebar .list-item-wrapper:focus-visible .title span {
+  color: var(--mc-text) !important;
+}
+
+.sidebar .list-item-wrapper.selected:focus .list-item,
+.sidebar .list-item-wrapper.selected:focus .title,
+.sidebar .list-item-wrapper.selected:focus .title span {
+  color: var(--mc-accent-strong) !important;
+}
+
+.sidebar .list-item {
+  color: var(--mc-text-muted) !important;
+  font-size: 13px;
+  border-radius: var(--mc-radius-sm);
+}
+
+.sidebar .list-item-wrapper.selected .list-item {
+  color: var(--mc-accent-strong) !important;
+}
+
+.sidebar .list-item-wrapper.selected .list-item .title,
+.sidebar .list-item-wrapper.selected .list-item .title span {
+  color: var(--mc-accent-strong) !important;
+  font-weight: 600;
+}
+
+.sidebar .list-item-wrapper.selected .note-count-label {
+  color: var(--mc-accent-strong) !important;
+  opacity: 0.72;
+}
+
+.sidebar .list-item-wrapper .title,
+.sidebar .list-item-wrapper .title span {
+  color: var(--mc-text) !important;
+}
+
+.sidebar .note-count-label {
+  color: var(--mc-text-subtle) !important;
+}
+
+.sidebar .sidebar-header-container {
+  color: var(--mc-text-subtle) !important;
+  transition: background-color 120ms ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sidebar .sidebar-header-container .icon,
+.sidebar .sidebar-header-container i,
+.sidebar .sidebar-header-container svg,
+.sidebar .icon-tags,
+.sidebar .icon-notes {
+  color: var(--mc-text-subtle) !important;
+}
+
+.sidebar .list-item-wrapper.sidebar-spacer-item,
+.sidebar .list-item-wrapper.sidebar-spacer-item:hover {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  transition: none !important;
+  pointer-events: none !important;
+}
+
+.sidebar .sidebar-header-container:hover,
+.sidebar .sidebar-header-container:focus,
+.sidebar .sidebar-header-container:focus-within {
+  background: var(--mc-surface-muted) !important;
+  color: var(--mc-text-muted) !important;
+}
+
+.sidebar .sidebar-header-container:focus,
+.sidebar .sidebar-header-container:focus-within {
+  outline: 2px solid var(--mc-accent) !important;
+  outline-offset: -2px;
+  border-radius: var(--mc-radius-sm);
+}
+
+.sidebar .sidebar-header-container span {
+  color: var(--mc-text-subtle) !important;
+  font-family: var(--mc-font) !important;
+  font-size: 11px !important;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.sidebar .sidebar-header-container .icon-notebooks {
+  color: var(--mc-text-subtle) !important;
+}
+
+.sidebar .sidebar-header-button {
+  color: var(--mc-text-muted) !important;
+  border-radius: 8px;
+}
+
+.sidebar .sidebar-header-button:hover {
+  background: var(--mc-surface-muted) !important;
+  color: var(--mc-accent) !important;
+}
+
+.sidebar .sidebar-header-button:focus-visible {
+  background: var(--mc-surface-muted) !important;
+  color: var(--mc-accent) !important;
+  outline-offset: -2px;
+}
+
+.sidebar .sidebar-header-container:hover .icon-notebooks,
+.sidebar .sidebar-header-container:focus .icon-notebooks,
+.sidebar .sidebar-header-container:focus-within .icon-notebooks {
+  color: var(--mc-text-muted) !important;
+}
+
+.sidebar .sidebar-header-container:hover span,
+.sidebar .sidebar-header-container:focus span,
+.sidebar .sidebar-header-container:focus-within span {
+  color: var(--mc-text-muted) !important;
+}
+
+.sidebar .sidebar-sync-button {
+  background: var(--mc-surface) !important;
+  color: var(--mc-text) !important;
+  border: 1px solid var(--mc-border) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  font-weight: 500;
+}
+
+.sidebar .sidebar-sync-button:hover {
+  border-color: var(--mc-accent) !important;
+  color: var(--mc-accent) !important;
+  background: var(--mc-accent-faint) !important;
+}
+
+.sidebar .sidebar-sync-button span,
+.sidebar .sidebar-sync-button .icon,
+.sidebar .sidebar-sync-button i {
+  color: var(--mc-text) !important;
+}
+
+.sidebar .sidebar-sync-button:hover span,
+.sidebar .sidebar-sync-button:hover .icon,
+.sidebar .sidebar-sync-button:hover i {
+  color: var(--mc-accent) !important;
+}
+
+.sidebar .sync-report-toggle {
+  color: var(--mc-text-muted) !important;
+  background: transparent !important;
+  border: 0 !important;
+  font-family: var(--mc-font) !important;
+  font-size: 12px !important;
+}
+
+.sidebar .sync-report-toggle:hover {
+  color: var(--mc-accent) !important;
+}
+
+.sidebar #sync-report,
+.sidebar #sync-report * {
+  color: var(--mc-text-muted) !important;
+  opacity: 1 !important;
+}
+
+.rli-sideBar .sidebar > div:has(> .sync-report-toggle) {
+  background: var(--mc-surface) !important;
+  border-top: 1px solid var(--mc-border) !important;
+  box-shadow: 0 -6px 16px rgba(16, 24, 40, 0.06);
+  padding: 10px 10px 12px !important;
+}
+
+/* Collapse/expand carets are less noisy */
+.sidebar .sidebar-expand-icon {
+  color: var(--mc-text-subtle) !important;
+}
+
+/* ------------------------------------------------------------
+ * Note list pane
+ * ------------------------------------------------------------ */
+.rli-noteList {
+  /* Joplin reserves 5px for the resize handle; paint that strip as editor surface so it doesn't read as a gap. */
+  background: linear-gradient(to right, var(--mc-bg) calc(100% - 5px), var(--mc-surface) 0) !important;
+  border-right: 1px solid var(--mc-border);
+}
+
+.rli-noteList > div:first-child {
+  background: transparent !important;
+}
+
+/* Current-folder header injected by the local folder-children plugin. */
+#fc-folder-header {
+  min-height: 32px !important;
+  padding: 5px 8px !important;
+  gap: 6px !important;
+  border-top: 0 !important;
+  border-bottom: 1px solid var(--mc-border) !important;
+  background: transparent !important;
+  color: var(--mc-text-muted) !important;
+  font-family: var(--mc-font) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+
+#fc-folder-header .fc-folder-back {
+  border-radius: 8px !important;
+  color: var(--mc-text-muted) !important;
+  opacity: 0.9 !important;
+}
+
+#fc-folder-header .fc-folder-back:hover:not(:disabled) {
+  background: var(--mc-surface-muted) !important;
+  color: var(--mc-accent) !important;
+  opacity: 1 !important;
+}
+
+#fc-folder-header .fc-folder-back:focus-visible {
+  outline: 2px solid var(--mc-accent) !important;
+  outline-offset: -2px !important;
+}
+
+#fc-folder-header .fc-folder-title {
+  color: var(--mc-text-muted) !important;
+  line-height: 18px !important;
+}
+
+.rli-noteList div:has(> .new-note-todo-buttons),
+.rli-noteList div:has(> .search-and-sort) {
+  padding: 8px 8px 6px 8px !important;
+  gap: 6px !important;
+}
+
+.new-note-todo-buttons {
+  gap: 8px !important;
+  padding: 0 !important;
+}
+
+.new-note-button,
+.new-todo-button {
+  border-radius: 10px !important;
+  min-height: 36px !important;
+  font-family: var(--mc-font) !important;
+  font-weight: 600;
+  box-shadow: none !important;
+}
+
+.new-note-button {
+  background: var(--mc-accent) !important;
+  color: #FFFFFF !important;
+  border: 1px solid var(--mc-accent) !important;
+}
+
+.new-note-button:hover {
+  background: var(--mc-accent-strong) !important;
+}
+
+.new-note-button .icon,
+.new-note-button span {
+  color: #FFFFFF !important;
+}
+
+.new-todo-button {
+  background: var(--mc-surface) !important;
+  color: var(--mc-text) !important;
+  border: 1px solid var(--mc-border) !important;
+}
+
+.new-todo-button:hover {
+  background: var(--mc-accent-faint) !important;
+  border-color: var(--mc-accent) !important;
+  color: var(--mc-accent) !important;
+}
+
+.search-and-sort {
+  gap: 6px !important;
+  padding: 0 !important;
+  align-items: center !important;
+  height: 36px !important;
+}
+
+.search-and-sort > div:has(> .sort-order-field-button) {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 36px !important;
+  flex: 0 0 auto !important;
+}
+
+.search-bar {
+  background: var(--mc-surface) !important;
+  border: 1px solid var(--mc-border) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  box-sizing: border-box !important;
+  padding: 2px 4px !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+
+.search-bar:focus-within {
+  border-color: var(--mc-accent) !important;
+  box-shadow: none !important;
+}
+
+/* One focus ring only: the search-bar border. */
+.search-bar .search-input .field:focus,
+.search-bar .search-input .field:focus-visible,
+.search-bar .search-scope-button:focus,
+.search-bar .search-scope-button:focus-visible,
+.search-bar .search-input .button:focus,
+.search-bar .search-input .button:focus-visible {
+  outline: none !important;
+}
+
+.search-bar .search-input {
+  min-width: 0 !important;
+  height: 28px !important;
+  flex: 1 1 auto !important;
+  align-items: center !important;
+}
+
+.search-bar .search-input .field {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--mc-text) !important;
+  font-family: var(--mc-font) !important;
+  height: 28px !important;
+  line-height: 28px !important;
+  padding: 0 22px 0 6px !important;
+  font-size: 12.5px !important;
+}
+
+.search-bar .search-scope-button {
+  background: var(--mc-surface-muted) !important;
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+  color: var(--mc-text-muted) !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+  min-width: 0 !important;
+  width: auto !important;
+  height: 30px !important;
+  padding: 0 8px !important;
+  gap: 4px !important;
+  font-size: 11.5px !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: nowrap !important;
+}
+
+.search-bar .search-scope-button .icon {
+  font-size: 11px !important;
+  color: inherit !important;
+}
+
+/* 当前笔记本 -> 当前 (visual only; aria-label/title keep the full wording). */
+.search-bar .search-scope-button.active .search-scope-label {
+  font-size: 0 !important;
+}
+
+.search-bar .search-scope-button.active .search-scope-label::after {
+  content: "当前";
+  font-family: var(--mc-font) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+}
+
+.search-bar .search-scope-button.active {
+  background: var(--mc-accent-soft) !important;
+  color: var(--mc-accent-strong) !important;
+  border-color: var(--mc-accent) !important;
+}
+
+.search-bar .search-scope-button:hover {
+  color: var(--mc-accent) !important;
+}
+
+.search-bar .search-scope-button:focus-visible {
+  outline: 2px solid var(--mc-accent) !important;
+  outline-offset: -2px !important;
+}
+
+.search-bar .search-input .button {
+  color: var(--mc-text-muted) !important;
+  border-radius: 8px;
+  width: 26px !important;
+  height: 26px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.search-bar .search-input .button:hover {
+  background: var(--mc-surface-muted) !important;
+  color: var(--mc-accent) !important;
+}
+
+.sort-order-field-button,
+.sort-order-reverse-button {
+  color: var(--mc-text-muted) !important;
+  border-radius: 10px !important;
+  background: var(--mc-surface) !important;
+  border: 1px solid var(--mc-border) !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  max-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  flex: 0 0 36px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: none !important;
+}
+
+.sort-order-field-button:hover,
+.sort-order-reverse-button:hover {
+  background: var(--mc-surface-muted) !important;
+  border-color: var(--mc-border-strong) !important;
+  color: var(--mc-accent) !important;
+}
+
+.note-list {
+  background: transparent !important;
+}
+
+.note-list .notes {
+  padding: 0 0 10px 8px;
+  box-sizing: border-box;
+}
+
+/* Note row (works with the default renderer and Note list Preview). */
+.note-list-item {
+  box-sizing: border-box;
+  padding: 3px 0 !important;
+}
+
+.note-list-item .content {
+  background: var(--mc-surface) !important;
+  border: 1px solid var(--mc-border) !important;
+  border-radius: var(--mc-radius) !important;
+  padding: 10px 12px 9px 12px !important;
+  box-shadow: var(--mc-shadow) !important;
+  color: var(--mc-text) !important;
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.note-list-item .content:hover {
+  background: var(--mc-surface-hover) !important;
+  border-color: var(--mc-border-strong) !important;
+}
+
+.note-list-item .content.-selected {
+  background: var(--mc-accent-soft) !important;
+  border-color: var(--mc-accent) !important;
+  box-shadow: 0 0 0 1px var(--mc-accent), var(--mc-shadow) !important;
+}
+
+.note-list-item .content .title {
+  color: var(--mc-text) !important;
+  font-family: var(--mc-font) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  margin-bottom: 3px;
+}
+
+.note-list-item .content.-selected .title {
+  color: var(--mc-accent-strong) !important;
+}
+
+.note-list-item .content .title .watchedicon {
+  color: var(--mc-text-subtle) !important;
+  margin-right: 4px;
+}
+
+.note-list-item .content .body {
+  color: var(--mc-text-muted) !important;
+  font-family: var(--mc-font) !important;
+  font-size: 12.5px !important;
+  line-height: 1.5 !important;
+  margin: 0 0 6px 0 !important;
+}
+
+.note-list-item .content .body .excerpt {
+  color: var(--mc-text-muted) !important;
+}
+
+.note-list-item .content .lastLine {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.note-list-item .content .date {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mc-accent-faint);
+  color: var(--mc-accent-strong) !important;
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+  border: 1px solid var(--mc-accent-soft);
+}
+
+.note-list-item .content.-selected .date {
+  background: var(--mc-surface) !important;
+  border-color: var(--mc-accent) !important;
+}
+
+.note-list-item .content .thumbnail {
+  border-radius: 8px !important;
+  overflow: hidden;
+}
+
+/* Search/filter result highlight should stay readable on cards. */
+.note-list-item .content .highlighted {
+  background: var(--mc-warning-bg) !important;
+  color: var(--mc-text) !important;
+}
+
+/* ------------------------------------------------------------
+ * Editor pane
+ * ------------------------------------------------------------ */
+.rli-editor {
+  background: var(--mc-surface) !important;
+}
+
+.note-editor-wrapper {
+  background: var(--mc-surface) !important;
+  color: var(--mc-text) !important;
+}
+
+.note-title-wrapper {
+  background: var(--mc-surface) !important;
+  border-bottom: 1px solid var(--mc-border) !important;
+  padding-left: 0 !important;
+}
+
+.note-title-wrapper .title-input {
+  padding-left: 8px !important;
+}
+
+/* Align the editor frame with the vertical pane boundary. */
+.rli-editor div:has(> .joplin-tinymce) {
+  padding-left: 0 !important;
+}
+
+.note-title-wrapper .title-input {
+  color: var(--mc-text) !important;
+  font-family: var(--mc-font) !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  background: transparent !important;
+}
+
+.note-title-wrapper .title-input:focus-visible {
+  outline: 2px solid var(--mc-accent) !important;
+  outline-offset: -2px !important;
+  border-radius: 7px;
+}
+
+.note-title-info-group .updated-time-label {
+  color: var(--mc-text-muted) !important;
+  font-size: 12px !important;
+}
+
+.note-title-info-group .editor-toolbar,
+.editor-toolbar {
+  background: transparent !important;
+  border: none !important;
+}
+
+.toolbar-button {
+  color: var(--mc-text-muted) !important;
+  border-radius: 8px !important;
+}
+
+.toolbar-button:hover {
+  background: var(--mc-surface-muted) !important;
+  color: var(--mc-accent) !important;
+}
+
+.toolbar-button.disabled,
+.toolbar-button:disabled {
+  color: var(--mc-text-subtle) !important;
+  opacity: 0.45 !important;
+}
+
+.toolbar-icon {
+  color: inherit !important;
+}
+
+.joplin-tinymce .tox-tinymce {
+  border: none !important;
+  border-radius: 0 !important;
+  background: var(--mc-surface) !important;
+}
+
+.joplin-tinymce .tox-editor-header {
+  background: var(--mc-surface) !important;
+  border: none !important;
+  border-bottom: 1px solid var(--mc-border) !important;
+  box-shadow: none !important;
+}
+
+.joplin-tinymce .tox-toolbar,
+.joplin-tinymce .tox-toolbar-overlord,
+.joplin-tinymce .tox-toolbar__primary {
+  background: transparent !important;
+}
+
+.joplin-tinymce .tox-toolbar__primary {
+  border-bottom: 0 !important;
+}
+
+.joplin-tinymce .tox-tbtn {
+  color: var(--mc-text-muted) !important;
+  border-radius: 8px !important;
+}
+
+.joplin-tinymce .tox-tbtn:hover,
+.joplin-tinymce .tox-tbtn--enabled {
+  background: var(--mc-surface-muted) !important;
+  color: var(--mc-accent) !important;
+}
+
+.joplin-tinymce .tox-edit-area__iframe {
+  background: var(--mc-surface) !important;
+}
+
+.note-editor-wrapper .editor-status-bar {
+  background: var(--mc-surface) !important;
+  border-top: 1px solid var(--mc-border) !important;
+  color: var(--mc-text-muted) !important;
+}
+
+.editor-status-bar .tag-bar,
+.editor-status-bar .tag-bar .content {
+  color: var(--mc-text-muted) !important;
+}
+
+/* ------------------------------------------------------------
+ * Dialogs, inputs, generic controls
+ * ------------------------------------------------------------ */
+input,
+textarea,
+select,
+button {
+  font-family: var(--mc-font);
+}
+
+input[type="text"],
+input[type="search"],
+input[type="password"],
+textarea,
+select {
+  border-radius: 9px !important;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--mc-accent) !important;
+  outline-offset: 2px;
+}
+
+/* Joplin's dialog/backdrop surfaces */
+.modal,
+.modal-dialog,
+.dialog,
+.dropdown-menu,
+.context-menu,
+.popup-menu {
+  border-radius: var(--mc-radius) !important;
+  border: 1px solid var(--mc-border) !important;
+  box-shadow: 0 20px 60px rgba(16, 24, 40, 0.18) !important;
+  background: var(--mc-surface) !important;
+  color: var(--mc-text) !important;
+}
+
+/* Joplin native <dialog> layers (tag picker, prompts, confirms) */
+dialog.dialog-modal-layer {
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+dialog.dialog-modal-layer::backdrop {
+  background: rgba(15, 20, 28, 0.34) !important;
+  backdrop-filter: blur(2px);
+}
+
+dialog.dialog-modal-layer .content {
+  background: var(--mc-surface) !important;
+  color: var(--mc-text) !important;
+  border: 1px solid var(--mc-border) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 24px 70px rgba(16, 24, 40, 0.24) !important;
+  padding: 18px 20px !important;
+}
+
+dialog.dialog-modal-layer .content label {
+  color: var(--mc-text) !important;
+  font-family: var(--mc-font) !important;
+  font-size: 13px !important;
+}
+
+dialog.dialog-modal-layer .content button {
+  background: var(--mc-surface) !important;
+  color: var(--mc-text) !important;
+  border: 1px solid var(--mc-border) !important;
+  border-radius: 10px !important;
+  min-height: 34px !important;
+  padding: 6px 14px !important;
+  font-family: var(--mc-font) !important;
+  font-weight: 600;
+  box-shadow: none !important;
+}
+
+dialog.dialog-modal-layer .content button:hover {
+  background: var(--mc-surface-muted) !important;
+  border-color: var(--mc-border-strong) !important;
+}
+
+dialog.dialog-modal-layer .content input[type="text"] {
+  color: var(--mc-text) !important;
+  background: var(--mc-surface) !important;
+  border: 1px solid var(--mc-border) !important;
+  border-radius: 9px !important;
+  font-family: var(--mc-font) !important;
+  font-size: 13px !important;
+}
+
+dialog.dialog-modal-layer .content [class*="__control"] {
+  background: var(--mc-surface-muted) !important;
+  border: 1px solid var(--mc-border) !important;
+  border-radius: 10px !important;
+  min-height: 34px !important;
+  box-shadow: none !important;
+}
+
+dialog.dialog-modal-layer .content [class*="__menu"] {
+  background: var(--mc-surface) !important;
+  color: var(--mc-text) !important;
+  border: 1px solid var(--mc-border) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 12px 32px rgba(16, 24, 40, 0.16) !important;
+}
+
+/* The tag picker uses react-select, whose no-option/no-result strings are not localized upstream. */
+dialog.dialog-modal-layer .tag-selector [class*="-NoOptionsMessage"],
+dialog.dialog-modal-layer .tag-selector [class*="-NoResultsMessage"] {
+  color: transparent !important;
+  font-size: 0 !important;
+}
+
+dialog.dialog-modal-layer .tag-selector [class*="-NoOptionsMessage"]::after {
+  content: "无选项";
+  color: var(--mc-text-muted) !important;
+  font-family: var(--mc-font) !important;
+  font-size: 13px !important;
+}
+
+dialog.dialog-modal-layer .tag-selector [class*="-NoResultsMessage"]::after {
+  content: "无匹配项";
+  color: var(--mc-text-muted) !important;
+  font-family: var(--mc-font) !important;
+  font-size: 13px !important;
+}
+
+/* Config / settings screens */
+.config-screen {
+  background: var(--mc-bg) !important;
+  color: var(--mc-text) !important;
+}
+
+.config-screen .settings-sidebar {
+  background: var(--mc-surface) !important;
+  border-right: 1px solid var(--mc-border) !important;
+  padding: 10px 8px !important;
+  box-sizing: border-box;
+}
+
+.config-screen .settings-sidebar .field.settings {
+  background: var(--mc-surface-muted) !important;
+  border: 1px solid var(--mc-border) !important;
+  border-radius: 10px !important;
+  color: var(--mc-text) !important;
+  height: 36px !important;
+  padding: 0 34px 0 12px !important;
+  font-family: var(--mc-font) !important;
+  font-size: 13px !important;
+}
+
+.config-screen .settings-sidebar .field.settings:focus {
+  border-color: var(--mc-accent) !important;
+  box-shadow: 0 0 0 3px var(--mc-accent-soft) !important;
+  outline: none !important;
+}
+
+.config-screen .settings-sidebar .button {
+  color: var(--mc-text-muted) !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+.config-screen .settings-sidebar button.item {
+  background: transparent !important;
+  color: var(--mc-text-muted) !important;
+  border-radius: 9px !important;
+  width: calc(100% - 8px) !important;
+  min-height: 36px !important;
+  height: auto !important;
+  margin: 2px 4px !important;
+  padding: 7px 10px !important;
+  box-sizing: border-box;
+  font-family: var(--mc-font) !important;
+  font-weight: 500;
+  text-align: left;
+  border: 1px solid transparent !important;
+}
+
+.config-screen .settings-sidebar button.item:hover {
+  background: var(--mc-surface-muted) !important;
+  color: var(--mc-text) !important;
+}
+
+.config-screen .settings-sidebar button.item.selected {
+  background: var(--mc-accent-soft) !important;
+  color: var(--mc-accent-strong) !important;
+  border-color: color-mix(in srgb, var(--mc-accent) 22%, transparent) !important;
+  font-weight: 600;
+}
+
+.config-screen .settings-sidebar button.item .icon,
+.config-screen .settings-sidebar button.item .label {
+  color: inherit !important;
+}
+
+.config-screen .settings-sidebar .separator {
+  background: transparent !important;
+  color: var(--mc-text-subtle) !important;
+  font-family: var(--mc-font) !important;
+  font-size: 11px !important;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  border-top: 1px solid var(--mc-border);
+  margin: 8px 4px 4px 4px !important;
+  padding: 8px 8px 2px 8px !important;
+  height: auto !important;
+  display: flex;
+  align-items: center;
+}
+
+.config-screen .config-screen-settings-container {
+  background: var(--mc-bg) !important;
+  color: var(--mc-text) !important;
+}
+
+.config-screen .config-screen-settings-container > div {
+  box-sizing: border-box;
+  background: var(--mc-surface) !important;
+  border: 1px solid var(--mc-border) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--mc-shadow) !important;
+  padding: 20px 22px !important;
+  margin: 16px 20px 16px 24px !important;
+  max-width: 760px !important;
+}
+
+.config-screen .setting-label,
+.config-screen .setting-label label {
+  color: var(--mc-text) !important;
+  font-family: var(--mc-font) !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.config-screen .setting-description {
+  color: var(--mc-text-muted) !important;
+  font-family: var(--mc-font) !important;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+}
+
+.config-screen .setting-select-control {
+  background: var(--mc-surface) !important;
+  color: var(--mc-text) !important;
+  border: 1px solid var(--mc-border) !important;
+  border-radius: 10px !important;
+  min-height: 34px !important;
+  padding: 4px 10px !important;
+  font-family: var(--mc-font) !important;
+  font-size: 13px !important;
+  box-shadow: none !important;
+}
+
+.config-screen .setting-select-control:hover {
+  border-color: var(--mc-border-strong) !important;
+}
+
+.config-screen .setting-select-control:focus {
+  border-color: var(--mc-accent) !important;
+  box-shadow: 0 0 0 3px var(--mc-accent-soft) !important;
+  outline: none !important;
+}
+
+.config-screen input[type="text"],
+.config-screen input[type="search"],
+.config-screen input[type="number"],
+.config-screen input:not([type]) {
+  background: var(--mc-surface) !important;
+  color: var(--mc-text) !important;
+  border: 1px solid var(--mc-border) !important;
+  border-radius: 9px !important;
+  min-height: 32px;
+  box-sizing: border-box;
+  font-family: var(--mc-font) !important;
+  font-size: 13px !important;
+}
+
+.config-screen input[type="text"]:focus,
+.config-screen input[type="search"]:focus,
+.config-screen input[type="number"]:focus,
+.config-screen input:not([type]):focus {
+  border-color: var(--mc-accent) !important;
+  box-shadow: 0 0 0 3px var(--mc-accent-soft) !important;
+  outline: none !important;
+}
+
+.config-screen input[type="checkbox"] {
+  accent-color: var(--mc-accent);
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+.config-screen .button-bar {
+  background: var(--mc-surface) !important;
+  border-top: 1px solid var(--mc-border) !important;
+  box-shadow: 0 -4px 14px rgba(16, 24, 40, 0.04);
+  padding: 8px 18px !important;
+  box-sizing: border-box;
+  height: 60px !important;
+  align-items: center;
+}
+
+.config-screen .button-bar button {
+  border-radius: 10px !important;
+  min-height: 34px !important;
+  height: auto !important;
+  padding: 7px 16px !important;
+  border: 1px solid var(--mc-border) !important;
+  background: var(--mc-surface) !important;
+  color: var(--mc-text) !important;
+  font-family: var(--mc-font) !important;
+  font-weight: 600;
+  box-shadow: none !important;
+}
+
+.config-screen .button-bar > button {
+  border-color: transparent !important;
+  color: var(--mc-text-muted) !important;
+  background: transparent !important;
+}
+
+.config-screen .button-bar > button:hover {
+  background: var(--mc-surface-muted) !important;
+  color: var(--mc-text) !important;
+}
+
+.config-screen .button-bar > div > button {
+  background: var(--mc-accent) !important;
+  color: #FFFFFF !important;
+  border-color: var(--mc-accent) !important;
+}
+
+.config-screen .button-bar > div > button:disabled {
+  background: var(--mc-surface-muted) !important;
+  color: var(--mc-text-subtle) !important;
+  border-color: var(--mc-border) !important;
+  opacity: 0.8 !important;
+}
+
+.config-screen .button-bar > div > button:not(:disabled):hover {
+  background: var(--mc-accent-strong) !important;
+}
+
+/* Buttons inside the main UI (keep icon buttons quiet, primary actions blue). */
+.rli-sideBar .button,
+.rli-noteList .button,
+.rli-editor .button {
+  font-family: var(--mc-font);
+}
+
+/* Do not force the note content font; userstyle.css owns rendered Markdown. */
+

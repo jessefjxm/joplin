@@ -1,0 +1,271 @@
+{
+  "schema": 1,
+  "joplin": {
+    "appAsar": "D:/Program/Joplin/resources/app.asar",
+    "profileDir": "D:/Program/Joplin/JoplinProfile",
+    "testedVersion": "3.7.27",
+    "knownGoodAsarSha256": "c0a81d107132522187189e364b55a8872dae924e041ad859bc26beea58a8ae00"
+  },
+  "notes": [
+    "每项本地魔改都在 mods 中登记。Joplin 升级后运行 check-local-mods.mjs；缺失的项按 reapply/doc 重做，全部通过后把 joplin.testedVersion / knownGoodAsarSha256 更新为新版本。",
+    "新增本地魔改时：在补丁里留下独特且不该出现在官方包里的标记串，然后在 mods 里追加一项 check；profile 层的改动用 file，设置用 key/equals。"
+  ],
+  "mods": [
+    {
+      "id": "zh-cn-translation",
+      "name": "zh_CN 100% 翻译补丁",
+      "layer": "app.asar",
+      "check": [
+        {
+          "entry": "main-html.bundle.js",
+          "contains": [
+            "zh_CN={percentDone:100,pluralForms:"
+          ]
+        },
+        {
+          "entry": "main.bundle.js",
+          "contains": [
+            "zh_CN={percentDone:100,pluralForms:"
+          ]
+        }
+      ],
+      "doc": "经验心得.md（2026-12-21 条目）",
+      "reapply": "用 joplin-test/research/zh_CN.full.map.json 重新注入 main-html.bundle.js / main.bundle.js（zh_CN percentDone:100），再重打包 app.asar"
+    },
+    {
+      "id": "notelist-dynamic-asar",
+      "name": "Note list Preview 动态高度（app.asar 主程序部分）",
+      "layer": "app.asar",
+      "check": [
+        {
+          "entry": "main-html.bundle.js",
+          "contains": [
+            "DYp?DYp[Math.min(p,e.notes.length)]",
+            "overflowAnchor:Dy?\"none\":\"auto\""
+          ]
+        }
+      ],
+      "doc": "work/notelist-dynamic-README.md",
+      "reapply": "从当前 app.asar 解包后运行 node work/patch-notelist-dynamic.mjs（路径按 README 调整），重打包并核对条目"
+    },
+    {
+      "id": "search-scope",
+      "name": "搜索范围切换（全局 / 当前笔记本）",
+      "layer": "app.asar",
+      "check": [
+        {
+          "entry": "main-html.bundle.js",
+          "contains": [
+            "joplin.searchScope",
+            "search-scope-button"
+          ]
+        },
+        {
+          "entry": "style.min.css",
+          "contains": [
+            "/* joplin-search-scope v1 */"
+          ]
+        }
+      ],
+      "doc": "work/search-scope/README.md",
+      "reapply": "node work/search-scope/patch-search-scope.mjs && node work/search-scope/build-search-scope-asar.mjs"
+    },
+    {
+      "id": "ime-fix",
+      "name": "富文本编辑器中文输入法（IME）修复",
+      "layer": "app.asar",
+      "check": [
+        {
+          "entry": "main-html.bundle.js",
+          "contains": [
+            "__joplinImeSession",
+            "joplinOnCompositionStart",
+            "p.item.updated_time!==q.item.updated_time"
+          ]
+        }
+      ],
+      "doc": "work/ime-fix/README.md",
+      "reapply": "node work/ime-fix/patch-ime.mjs && node work/ime-fix/build-ime-asar.mjs"
+    },
+    {
+      "id": "editor-trailing-paragraph",
+      "name": "富文本编辑器：末尾图片后可编辑行 + 粘贴/上下键/空段落/清单空项光标（#14622）",
+      "layer": "app.asar",
+      "check": [
+        {
+          "entry": "main-html.bundle.js",
+          "contains": [
+            "joplinEnsureTrailingParagraph",
+            "joplinTrailingEndsWithObject",
+            "joplinNormalizeHiddenEnd",
+            "joplinCorrectArrow",
+            "joplinIsEmptyBlock",
+            "joplinEmptyBlockForSelection",
+            "joplinBlockTag",
+            "data-joplin-trailing-sentinel"
+          ]
+        }
+      ],
+      "doc": "work/editor-bug/README.md",
+      "reapply": "在已应用 zh_CN/Note list/搜索范围/IME 的解包树上运行 node work/editor-bug/asar-trailing/patch-trailing.mjs、node work/editor-bug/asar-trailing/build-trailing-asar.mjs（脚本里的树/基线 asar 路径按新版本调整，insert-setup.js 是补丁代码），重打包替换并重启"
+    },
+    {
+      "id": "notelistpreview-plugin",
+      "name": "Note list Preview 本地补丁（动态高度 + 中文摘录）",
+      "layer": "profile",
+      "check": [
+        {
+          "file": "cache/io.github.jackgruber.notelistpreview/index.js",
+          "contains": [
+            "Array.from(r).slice(0,a)",
+            "display: flow-root;",
+            "queueThumbnail"
+          ],
+          "notContains": [
+            "min-height: 4.4em",
+            "genResourcePreviewImage(r)"
+          ]
+        }
+      ],
+      "doc": "work/notelist-dynamic-README.md",
+      "reapply": "停 Joplin，替换 profile/plugins/io.github.jackgruber.notelistpreview.jpl 为 work/notelistpreview-dynamic-async.jpl，移走 cache/io.github.jackgruber.notelistpreview 后重启（缩略图缓存优先 + 后台异步生成；不再同步等待大图解码）"
+    },
+    {
+      "id": "rich-text-css",
+      "name": "富文本编辑器空行/光标修复（userstyle.css）",
+      "layer": "profile",
+      "check": [
+        {
+          "file": "userstyle.css",
+          "contains": [
+            ".mce-content-body.jop-tinymce > p",
+            "margin-bottom: 1.6em;",
+            ".mce-content-body.jop-tinymce > p > img",
+            "padding-left: 1px;"
+          ]
+        }
+      ],
+      "doc": "work/editor-bug/README.md",
+      "reapply": "按 work/editor-bug/README.md 重新写入 JoplinProfile/userstyle.css 后重启"
+    },
+    {
+      "id": "soft-card-theme",
+      "name": "桌面 Soft Card 现代界面主题（userchrome.css + userstyle.css）",
+      "layer": "profile",
+      "check": [
+        {
+          "file": "userchrome.css",
+          "contains": [
+            "Joplin \"Soft Card\" desktop UI theme",
+            "--mc-accent: #1D7AFC",
+            ".note-list-item .content",
+            "#joplin-custom-topbar"
+          ]
+        },
+        {
+          "file": "userstyle.css",
+          "contains": [
+            "/* >>> Soft Card modern typography >>> */",
+            "/* <<< Soft Card modern typography <<< */",
+            ".mce-content-body.jop-tinymce > p",
+            "margin-bottom: 1.6em;",
+            ".joplin-checklist"
+          ]
+        }
+      ],
+      "doc": "modern-card-ui-2026-12-21/desktop/README.md",
+      "reapply": "关闭 Joplin 后运行 modern-card-ui-2026-12-21/desktop/apply.ps1，再重启 Joplin；回滚用同目录 rollback.ps1"
+    },
+    {
+      "id": "local-plugins",
+      "name": "本地插件（folder-children / open-containing-folder / document-colors）",
+      "layer": "profile",
+      "check": [
+        {
+          "file": "plugins/local.joplin.folder-children.jpl",
+          "exists": true
+        },
+        {
+          "file": "plugins/local.joplin.open-containing-folder.jpl",
+          "exists": true
+        },
+        {
+          "file": "plugins/local.joplin.document-colors.jpl",
+          "exists": true
+        },
+        {
+          "file": "cache/local.joplin.folder-children/panel.js",
+          "contains": [
+            "Put the subfolder panel above the note list"
+          ]
+        },
+        {
+          "file": "cache/local.joplin.folder-children/manifest.json",
+          "contains": [
+            "\"version\": \"1.3.0\""
+          ]
+        }
+      ],
+      "doc": "joplin-plugins/",
+      "reapply": "复制对应本地 .jpl 到 JoplinProfile/plugins/ 后重启"
+    },
+    {
+      "id": "auto-update-disabled",
+      "name": "关闭 Joplin 自动更新（设置）",
+      "layer": "settings",
+      "check": [
+        {
+          "key": "autoUpdateEnabled",
+          "equals": false
+        },
+        {
+          "key": "featureFlag.autoUpdaterServiceEnabled",
+          "equals": false
+        }
+      ],
+      "doc": "本地魔改事项.md / 运维手册.md"
+    },
+    {
+      "id": "custom-titlebar",
+      "name": "自绘窗口标题栏（app.asar + userchrome）",
+      "layer": "app.asar",
+      "check": [
+        {
+          "entry": "main.bundle.js",
+          "contains": [
+            "titleBarStyle:\"hidden\"",
+            "titleBarOverlay:{color:\"#F6F9FE\"",
+            "autoHideMenuBar:!0"
+          ]
+        },
+        {
+          "entry": "main-html.bundle.js",
+          "contains": [
+            "/* >>> Joplin custom titlebar >>> */",
+            "joplin-custom-topbar",
+            "n.setAutoHideMenuBar(!0),n.setMenuBarVisibility(!1)"
+          ]
+        }
+      ],
+      "doc": "work/titlebar/README.md",
+      "reapply": "从当前 app.asar 解包后运行 node work/titlebar/patch-titlebar.mjs 和 node work/titlebar/build-titlebar-asar.mjs，停 Joplin 后替换 resources/app.asar（先备份）；主题需含 #joplin-custom-topbar CSS"
+    },
+    {
+      "id": "context-menu",
+      "name": "笔记右键菜单：打开所在文件夹上移 + 图标",
+      "layer": "app.asar",
+      "check": [
+        {
+          "entry": "main-html.bundle.js",
+          "contains": [
+            "/* >>> Joplin context menu icons >>> */",
+            "window.__joplinApplyMenuIcons",
+            "openContainingFolder\"){let _ti"
+          ]
+        }
+      ],
+      "doc": "work/context-menu/README.md",
+      "reapply": "在打好的解包树上运行 node work/context-menu/patch-context-menu.mjs，再打包 app.asar；需与 titlebar 补丁同一份 source tree"
+    }
+  ]
+}

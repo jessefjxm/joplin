@@ -1,0 +1,577 @@
+--- a/packages/app-mobile/components/global-style.ts
++++ b/packages/app-mobile/components/global-style.ts
+@@ -53,10 +53,99 @@
+ 
+ const themeCache_: Record<string, ThemeStyle> = {};
+ 
++// Soft Card palette for the default Light and Dark themes. Other built-in
++// themes keep their original colours.
++const softCardPalettes: Record<number, Partial<BaseTheme>> = {
++  [Setting.THEME_LIGHT]: {
++    backgroundColor: '#F4F6FA',
++    backgroundColorTransparent: 'rgba(244,246,250,0.92)',
++    oddBackgroundColor: '#F4F6FA',
++    color: '#1D2433',
++    colorError: '#D14343',
++    colorCorrect: '#2DA44E',
++    colorWarn: '#945600',
++    colorWarnUrl: '#1D7AFC',
++    colorFaded: '#667085',
++    dividerColor: '#E4E9F1',
++    selectedColor: '#EAF2FF',
++    urlColor: '#1D7AFC',
++    colorErrorSelected: '#B42318',
++    shadowColor: 'rgba(16,24,40,0.16)',
++    backgroundColor2: '#FFFFFF',
++    color2: '#1D2433',
++    selectedColor2: '#EAF2FF',
++    colorError2: '#D14343',
++    colorPublished2: '#1D7AFC',
++    colorWarn2: '#945600',
++    colorWarn3: '#C2410C',
++    backgroundColorTransparent2: 'rgba(15,20,28,0.38)',
++    backgroundColor3: '#F4F6FA',
++    backgroundColorHover3: '#EAF2FF',
++    color3: '#667085',
++    backgroundColor4: '#FFFFFF',
++    color4: '#1D7AFC',
++    backgroundColor4Dimmed: '#EAF2FF',
++    raisedBackgroundColor: '#FFFFFF',
++    raisedColor: '#1D2433',
++    searchMarkerBackgroundColor: '#FDE68A',
++    searchMarkerColor: '#1D2433',
++    warningBackgroundColor: '#FFF6E5',
++    destructiveColor: '#D14343',
++    tableBackgroundColor: '#F8FAFD',
++    codeBackgroundColor: '#F4F6FA',
++    codeBorderColor: '#E4E9F1',
++    codeColor: '#1D2433',
++    headerBackgroundColor: '#FFFFFF',
++    textSelectionColor: '#1D7AFC',
++    colorBright2: '#1D2433',
++  },
++  [Setting.THEME_DARK]: {
++    backgroundColor: '#0F141C',
++    backgroundColorTransparent: 'rgba(15,20,28,0.92)',
++    oddBackgroundColor: '#0F141C',
++    color: '#EAF0F7',
++    colorError: '#FF7B7B',
++    colorCorrect: '#6FD38A',
++    colorWarn: '#FFD18A',
++    colorWarnUrl: '#7AB1FF',
++    colorFaded: '#9AA7B8',
++    dividerColor: '#2A3442',
++    selectedColor: '#1B3357',
++    urlColor: '#5DA0FF',
++    colorErrorSelected: '#FFD7D7',
++    shadowColor: 'rgba(0,0,0,0.5)',
++    backgroundColor2: '#171E29',
++    color2: '#EAF0F7',
++    selectedColor2: '#1B3357',
++    colorError2: '#FF7B7B',
++    colorPublished2: '#7AB1FF',
++    colorWarn2: '#FFD18A',
++    colorWarn3: '#FFD18A',
++    backgroundColorTransparent2: 'rgba(0,0,0,0.55)',
++    backgroundColor3: '#0F141C',
++    backgroundColorHover3: '#1B3357',
++    color3: '#9AA7B8',
++    backgroundColor4: '#171E29',
++    color4: '#5DA0FF',
++    backgroundColor4Dimmed: '#1B3357',
++    raisedBackgroundColor: '#171E29',
++    raisedColor: '#EAF0F7',
++    warningBackgroundColor: '#3A2A12',
++    destructiveColor: '#FF7B7B',
++    tableBackgroundColor: '#171E29',
++    codeBackgroundColor: '#171E29',
++    codeBorderColor: '#2A3442',
++    codeColor: '#EAF0F7',
++    headerBackgroundColor: '#171E29',
++    textSelectionColor: '#5DA0FF',
++    colorBright2: '#EAF0F7',
++  },
++};
++
+ function extraStyles(theme: BaseTheme) {
+ 	const icon: TextStyle = {
+ 		color: theme.color,
+-		fontSize: 30,
++		fontSize: 26,
+ 	};
+ 
+ 	const lineInput: TextStyle = {
+@@ -93,7 +182,8 @@
+ 	const headerStyle: TextStyle = {
+ 		color: theme.color,
+ 		fontSize: fontSize * 1.2,
+-		fontWeight: 'bold',
++		fontWeight: '600',
++		letterSpacing: -0.2,
+ 	};
+ 
+ 	const headerWrapperStyle: TextStyle = {
+@@ -134,7 +224,7 @@
+ 		backgroundColor5: theme.backgroundColor5 ?? theme.color4,
+ 
+ 		backgroundColorHover4: Color(theme.color4).alpha(0.12).rgb().string(),
+-		borderRadius: 8,
++		borderRadius: 12,
+ 
+ 		shadowColorOpaque: Color(theme.shadowColor).alpha(1).rgb().string(),
+ 		shadowOpacity: Color(theme.shadowColor).alpha(),
+@@ -166,7 +256,11 @@
+ 	const cacheKey = [theme].join('-');
+ 	if (themeCache_[cacheKey]) return themeCache_[cacheKey];
+ 
+-	const baseTheme = themeById(theme);
++	const softCardPalette = softCardPalettes[theme];
++	const baseTheme = {
++		...themeById(theme),
++		...(softCardPalette ?? {}),
++	};
+ 	const output: ThemeStyle = {
+ 		...baseStyle,
+ 		...baseTheme,
+--- a/packages/app-mobile/components/NoteItem.tsx
++++ b/packages/app-mobile/components/NoteItem.tsx
+@@ -27,53 +27,60 @@
+ 	index?: number;
+ }
+ 
+-const useStyles = (themeId: number, showTopBorder: boolean) => {
++const useStyles = (themeId: number) => {
+ 	return useMemo(() => {
+ 		const theme = themeStyle(themeId);
+ 
+ 		const listItemDivider: ViewStyle = {
+-			borderTopWidth: showTopBorder ? 1 : 0,
+-			borderTopColor: theme.dividerColor,
+-			marginLeft: theme.marginLeft,
+-			marginRight: theme.marginRight,
++			height: 0,
++			borderTopWidth: 0,
+ 		};
+ 
+ 		const selectionWrapper: ViewStyle = {
+ 			flexDirection: 'row',
+-			// backgroundColor: theme.backgroundColor,
++			borderRadius: 14,
++			overflow: 'hidden',
+ 		};
+ 
+ 		const listItemPressable: ViewStyle = {
+ 			flexGrow: 1,
+ 			flexShrink: 1,
+ 			alignSelf: 'stretch',
+-			paddingTop: theme.marginTop,
+-			paddingBottom: theme.marginBottom,
++			paddingTop: 14,
++			paddingBottom: 14,
+ 		};
+ 		const listItemPressableWithCheckbox: ViewStyle = {
+ 			...listItemPressable,
+-			paddingRight: theme.marginRight,
++			paddingRight: 16,
+ 		};
+ 		const listItemPressableWithoutCheckbox: ViewStyle = {
+ 			...listItemPressable,
+-			paddingLeft: theme.marginLeft,
+-			paddingRight: theme.marginRight,
++			paddingLeft: 16,
++			paddingRight: 16,
+ 		};
+ 
+ 		const listItemText: TextStyle = {
+ 			flexShrink: 1,
+ 			color: theme.color,
+ 			fontSize: theme.fontSize,
++			fontWeight: '500',
+ 		};
+ 
+ 		const listItemTextWithCheckbox = { ...listItemText };
+ 
+ 		const selectionWrapperSelected = { ...selectionWrapper };
+ 		selectionWrapperSelected.backgroundColor = theme.selectedColor;
+-		selectionWrapperSelected.borderColor = theme.selectedColor;
+-		selectionWrapperSelected.borderTopWidth = 1;
+-		selectionWrapperSelected.borderBottomWidth = 1;
+-		selectionWrapperSelected.marginVertical = -1;
++
++		const listItemCard: ViewStyle = {
++			backgroundColor: theme.raisedBackgroundColor,
++			borderColor: theme.dividerColor,
++			borderWidth: 1,
++			borderRadius: 14,
++			marginHorizontal: 12,
++			marginBottom: 8,
++			overflow: 'hidden',
++			elevation: 1,
++		};
+ 
+ 		return StyleSheet.create({
+ 			listItemDivider,
+@@ -89,19 +96,22 @@
+ 			selectionWrapperSelected,
+ 			checkboxStyle: {
+ 				color: theme.color,
+-				paddingLeft: theme.marginLeft,
+-				paddingRight: 10,
++				paddingLeft: 14,
++				paddingRight: 4,
+ 			},
+ 			checkedOpacityStyle: {
+-				opacity: 0.4,
+-			},
+-			uncheckedOpacityStyle: { },
++				...listItemCard,
++				opacity: 0.55,
++			},
++			uncheckedOpacityStyle: {
++				...listItemCard,
++			},
+ 		});
+-	}, [themeId, showTopBorder]);
++	}, [themeId]);
+ };
+ 
+ const NoteItemComponent: React.FC<Props> = memo(props => {
+-	const styles = useStyles(props.themeId, props.index !== 0);
++	const styles = useStyles(props.themeId);
+ 	const suppressPressUntilRef = useRef(0);
+ 
+ 	const todoCheckbox_change = useCallback(async (checked: boolean) => {
+--- a/packages/app-mobile/components/NoteList.tsx
++++ b/packages/app-mobile/components/NoteList.tsx
+@@ -62,6 +62,13 @@
+ 			noNotebookView: {
+ 
+ 			},
++			list: {
++				backgroundColor: theme.backgroundColor,
++			},
++			listContent: {
++				paddingTop: 8,
++				paddingBottom: 96,
++			},
+ 		};
+ 
+ 		this.styles_[themeId] = StyleSheet.create(styles);
+@@ -92,6 +99,8 @@
+ 				data={this.props.items}
+ 				renderItem={({ item, index }) => <NoteItem note={item} index={index} />}
+ 				keyExtractor={item => item.id}
++				style={this.styles().list}
++				contentContainerStyle={this.styles().listContent}
+ 			/>;
+ 		} else {
+ 			if (!Folder.atLeastOneRealFolderExists(this.props.folders)) {
+--- a/packages/app-mobile/components/ScreenHeader/index.tsx
++++ b/packages/app-mobile/components/ScreenHeader/index.tsx
+@@ -115,8 +115,9 @@
+ 				flexDirection: 'row',
+ 				alignItems: 'center',
+ 				backgroundColor: theme.backgroundColor2,
+-				shadowColor: '#000000',
+-				elevation: 5,
++				borderBottomWidth: 1,
++				borderBottomColor: theme.dividerColor,
++				elevation: 0,
+ 			},
+ 			// A small border above the header: Covers the part of the shadow that would otherwise
+ 			// be shown above the header on Android.
+@@ -185,8 +186,9 @@
+ 				textAlignVertical: 'center',
+ 				marginLeft: 10,
+ 				color: theme.colorBright2,
+-				fontWeight: 'bold',
+-				fontSize: theme.fontSize,
++				fontWeight: '600',
++				fontSize: theme.fontSize + 2,
++				letterSpacing: -0.2,
+ 				paddingTop: 15,
+ 				paddingBottom: 15,
+ 			},
+--- a/packages/app-mobile/components/side-menu-content.tsx
++++ b/packages/app-mobile/components/side-menu-content.tsx
+@@ -66,16 +66,20 @@
+ 			flex: 1,
+ 			flexDirection: 'row',
+ 			flexBasis: 'auto',
+-			height: 36,
++			height: 42,
+ 			alignItems: 'center',
+ 			paddingLeft: theme.marginLeft,
+ 			paddingRight: theme.marginRight,
++			marginHorizontal: 8,
++			marginBottom: 2,
++			borderRadius: 12,
+ 		};
+ 		const buttonTextStyle: TextStyle = {
+ 			flex: 1,
+ 			color: theme.color,
+ 			paddingLeft: 10,
+ 			fontSize: theme.fontSize,
++			fontWeight: '500',
+ 		};
+ 		const sidebarIconStyle: TextStyle = {
+ 			fontSize: 22,
+@@ -104,7 +108,8 @@
+ 		const styles = StyleSheet.create({
+ 			menu: {
+ 				flex: 1,
+-				backgroundColor: theme.backgroundColor,
++				backgroundColor: theme.raisedBackgroundColor,
++				paddingTop: 8,
+ 			},
+ 			button: buttonStyle,
+ 			buttonText: buttonTextStyle,
+@@ -130,6 +135,7 @@
+ 			sideButton: sideButtonStyle,
+ 			sideButtonSelected: {
+ 				...sideButtonStyle,
++				backgroundColor: theme.selectedColor,
+ 			},
+ 			sideButtonText: {
+ 				...buttonTextStyle,
+@@ -177,12 +183,20 @@
+ 		const theme = themeStyle(props.themeId);
+ 
+ 		return StyleSheet.create({
+-			buttonWrapper: { flex: 1, flexDirection: 'row' },
++			buttonWrapper: {
++				flex: 1,
++				flexDirection: 'row',
++				marginHorizontal: 8,
++				marginBottom: 2,
++				borderRadius: 12,
++				overflow: 'hidden',
++				backgroundColor: props.selected ? theme.selectedColor : undefined,
++			},
+ 			folderButton: {
+ 				flex: 1,
+ 				flexDirection: 'row',
+ 				flexBasis: 'auto',
+-				height: 36,
++				height: 42,
+ 				alignItems: 'center',
+ 				paddingRight: theme.marginRight,
+ 
+--- a/packages/app-mobile/components/BottomDrawer.tsx
++++ b/packages/app-mobile/components/BottomDrawer.tsx
+@@ -87,7 +87,7 @@
+ 				marginRight: menuGapRight,
+ 				marginLeft: menuGapLeft,
+ 
+-				backgroundColor: theme.backgroundColor,
++				backgroundColor: theme.raisedBackgroundColor,
+ 				borderRadius: 16,
+ 				...(menuType === MenuType.Docked ? {
+ 					borderBottomRightRadius: 0,
+--- a/packages/app-mobile/components/BottomDrawerMenu.tsx
++++ b/packages/app-mobile/components/BottomDrawerMenu.tsx
+@@ -54,10 +54,10 @@
+ 			title: {
+ 				paddingLeft: theme.marginLeft,
+ 				paddingRight: theme.marginRight,
+-				// Match the space from button text to a neighbouring divider:
+-				paddingVertical: theme.marginMedium + dividerMargin,
+-				marginBottom: theme.marginSmall,
+-
++				paddingVertical: 14,
++				marginBottom: 4,
++				color: theme.color,
++				fontWeight: '600',
+ 				lineHeight: theme.fontSizeLarger,
+ 				fontSize: theme.fontSizeLarger,
+ 
+@@ -72,9 +72,11 @@
+ 			menuContent: { flexDirection: 'column', width: '100%' },
+ 			menuItem: {
+ 				alignItems: 'flex-start',
+-				padding: theme.marginMedium,
+-				paddingLeft: theme.marginLeft,
+-				paddingRight: theme.marginRight,
++				paddingVertical: 12,
++				paddingHorizontal: 12,
++				marginHorizontal: 8,
++				marginVertical: 1,
++				borderRadius: 12,
+ 			},
+ 			menuItemContent: {
+ 				flexDirection: 'row',
+@@ -84,6 +86,7 @@
+ 			menuItemText: {
+ 				color: theme.color,
+ 				fontSize: theme.fontSize,
++				fontWeight: '500',
+ 			},
+ 			menuItemTextDisabled: {
+ 				opacity: theme.disabledOpacity,
+@@ -96,7 +99,7 @@
+ 				borderBottomWidth: 1,
+ 				borderColor: theme.dividerColor,
+ 				marginVertical: dividerMargin,
+-				marginHorizontal: theme.margin,
++				marginHorizontal: 16,
+ 			},
+ 		});
+ 	}, [themeId, windowWidth]);
+--- a/packages/app-mobile/components/DialogManager/index.tsx
++++ b/packages/app-mobile/components/DialogManager/index.tsx
+@@ -25,8 +25,8 @@
+ 	return useMemo(() => {
+ 		const theme = themeStyle(themeId);
+ 		const dialogContainer = {
+-			backgroundColor: theme.backgroundColor,
+-			borderRadius: theme.borderRadius,
++			backgroundColor: theme.raisedBackgroundColor,
++			borderRadius: 16,
+ 			paddingTop: theme.marginTop,
+ 			marginLeft: 'auto',
+ 			marginRight: 'auto',
+--- a/packages/app-mobile/root.tsx
++++ b/packages/app-mobile/root.tsx
+@@ -780,8 +780,7 @@
+ 		};
+ 
+ 
+-		// const statusBarStyle = theme.appearance === 'light-content';
+-		const statusBarStyle = 'light-content';
++		const statusBarStyle = theme.appearance === ThemeAppearance.Dark ? 'light-content' : 'dark-content';
+ 
+ 		const shouldShowMainContent = !biometricsEnabled(this.state.sensorInfo) || this.props.biometricsDone;
+ 
+@@ -831,6 +830,7 @@
+ 					<PaperProvider theme={{
+ 						...paperTheme,
+ 						version: 3,
++						roundness: 3,
+ 						colors: {
+ 							...paperTheme.colors,
+ 
+@@ -842,14 +842,14 @@
+ 							onPrimaryContainer: theme.color5,
+ 							primaryContainer: theme.backgroundColor5,
+ 
+-							outline: theme.codeBorderColor,
++							outline: theme.dividerColor,
+ 
+ 							background: theme.backgroundColor,
+ 
+-							surface: theme.backgroundColor,
++							surface: theme.raisedBackgroundColor,
+ 							onSurface: theme.color,
+ 
+-							secondaryContainer: theme.raisedBackgroundColor,
++							secondaryContainer: theme.backgroundColor4Dimmed,
+ 							onSecondaryContainer: theme.raisedColor,
+ 
+ 							surfaceVariant: theme.backgroundColor3,
+@@ -866,7 +866,7 @@
+ 						},
+ 					}}>
+ 						<DialogManager themeId={this.props.themeId}>
+-							<StatusBar barStyle={statusBarStyle} />
++							<StatusBar barStyle={statusBarStyle} backgroundColor={theme.backgroundColor2} />
+ 							<SafeAreaProvider>
+ 								<FocusControl.MainAppContent style={{ flex: 1 }}>
+ 									{shouldShowMainContent ? mainContent : (
+--- a/packages/app-mobile/components/screens/Note/Note.tsx
++++ b/packages/app-mobile/components/screens/Note/Note.tsx
+@@ -482,7 +482,7 @@
+ 		const styles: Record<string, any> = {
+ 			screen: {
+ 				flex: 1,
+-				backgroundColor: theme.backgroundColor,
++				backgroundColor: theme.raisedBackgroundColor,
+ 			},
+ 			bodyTextInput: {
+ 				flex: 1,
+@@ -499,12 +499,13 @@
+ 
+ 				textAlignVertical: 'top',
+ 				color: theme.color,
+-				backgroundColor: theme.backgroundColor,
++				backgroundColor: theme.raisedBackgroundColor,
+ 				fontSize: this.props.editorFontSize,
+ 				fontFamily: editorFont(this.props.editorFont),
+ 			},
+ 			noteBodyViewer: {
+ 				flex: 1,
++				backgroundColor: theme.raisedBackgroundColor,
+ 			},
+ 			toggleSpaceButtonContent: {
+ 				flex: 1,
+@@ -535,6 +536,7 @@
+ 			flexDirection: 'row',
+ 			flexBasis: 'auto',
+ 			paddingLeft: theme.marginLeft,
++			backgroundColor: theme.raisedBackgroundColor,
+ 			borderBottomColor: theme.dividerColor,
+ 			borderBottomWidth: 1,
+ 			maxHeight: '40%',
+@@ -548,10 +550,11 @@
+ 			marginTop: 0,
+ 			paddingLeft: 0,
+ 			color: theme.color,
+-			fontWeight: 'bold',
+-			fontSize: theme.fontSize,
+-			paddingTop: theme.itemMarginTop, // Added for iOS (Not needed for Android??)
+-			paddingBottom: theme.itemMarginBottom, // Added for iOS (Not needed for Android??)
++			fontWeight: '600',
++			fontSize: theme.fontSize + 3,
++			letterSpacing: -0.2,
++			paddingTop: 12,
++			paddingBottom: 12,
+ 		};
+ 
+ 		this.styles_[cacheKey] = StyleSheet.create(styles);
+--- a/packages/app-mobile/components/screens/ConfigScreen/configScreenStyles.ts
++++ b/packages/app-mobile/components/screens/ConfigScreen/configScreenStyles.ts
+@@ -76,6 +76,7 @@
+ 	const settingTextStyle: TextStyle = {
+ 		color: theme.color,
+ 		fontSize: theme.fontSize,
++		fontWeight: '500',
+ 		flex: 1,
+ 		paddingRight: 5,
+ 	};
+@@ -95,6 +96,9 @@
+ 		flexDirection: 'row',
+ 		alignItems: 'center',
+ 		paddingEnd: theme.marginRight,
++		marginHorizontal: 8,
++		marginBottom: 2,
++		borderRadius: 12,
+ 	};
+ 
+ 	const sidebarButtonMainText: TextStyle = {
+@@ -198,6 +202,7 @@
+ 		headerWrapperStyle: {
+ 			...settingContainerStyle,
+ 			...theme.headerWrapperStyle,
++			borderBottomWidth: 0,
+ 		},
+ 
+ 		switchSettingControl: {
+@@ -213,6 +218,7 @@
+ 			...sidebarButton,
+ 			backgroundColor: theme.selectedColor,
+ 		},
++
+ 
+ 		sidebarButtonMainText: sidebarButtonMainText,
+ 		sidebarIcon: {
+--- a/packages/app-mobile/components/screens/ConfigScreen/SettingsToggle.tsx
++++ b/packages/app-mobile/components/screens/ConfigScreen/SettingsToggle.tsx
+@@ -34,7 +34,8 @@
+ 				<Switch
+ 					key="control"
+ 					style={styleSheet.switchSettingControl}
+-					trackColor={{ false: theme.dividerColor }}
++					trackColor={{ false: theme.dividerColor, true: theme.urlColor }}
++					thumbColor="#FFFFFF"
+ 					value={props.value}
+ 					onValueChange={(value: boolean) => void props.updateSettingValue(props.settingId, value)}
+ 					accessibilityHint={props.label}

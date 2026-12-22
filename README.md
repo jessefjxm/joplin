@@ -1,0 +1,81 @@
+# Joplin 本地魔改与部署仓
+
+这是 `jessefjxm` 的 Joplin Windows 本地魔改 / 部署补丁仓，**不是 `joplin/joplin` 的源码 fork**。
+
+当前基线：Joplin **3.7.27**（Windows），正式 profile 为 `D:\Program\Joplin\JoplinProfile`。
+本仓记录本地补丁、插件、主题和自检脚本，便于以后手动拉取 Joplin 更新后重做；不存放用户数据。
+
+当前已验证：
+
+- 当前 app.asar 补丁组合哈希：`c0a81d107132522187189e364b55a8872dae924e041ad859bc26beea58a8ae00`
+- 自动更新关闭（`autoUpdateEnabled=false`、`featureFlag.autoUpdaterServiceEnabled=false`）
+- 本地自检：12/12 通过（见 `tools/`，路径按本机 profile 配置）
+- 桌面主题：Soft Card v9（`theme/desktop/`）
+- 插件：folder-children 1.3.0、open-containing-folder 1.0.0、document-colors、Note list Preview 异步缩略图补丁
+
+## 目录
+
+- `patches/app-asar/`：对 Joplin release `app.asar` 的补丁脚本与注入源码
+  - `zh-cn/`：中文翻译映射
+  - `notelist-dynamic/`：Note list 动态高度与摘要修复
+  - `search-scope/`：搜索范围（全局 / 当前笔记本）
+  - `ime-fix/`：中文输入法 IME 修复
+  - `editor-trailing/`：富文本末尾图片/空段落光标修复
+  - `titlebar/`：自绘标题栏、菜单图标、菜单悬停切换、应用名 `Joplin云笔记`
+  - `context-menu/`：笔记右键菜单顺序调整与图标
+- `plugins/`：本地插件源码与已构建 `.jpl`
+- `theme/`：Soft Card 桌面主题（截图、变体、安装脚本）；Android 只保存源码补丁/构建脚本，APK 不入库
+- `tools/`：本地魔改自检脚本和登记表
+- `docs/`：各项补丁和插件的详细说明
+
+## 应用 app.asar 补丁
+
+补丁脚本按原始工作区的解包树编写，使用前请根据本机路径调整脚本中的 `root` / `src` 等常量。通用顺序：
+
+1. 下载对应上游 release，解包 `resources/app.asar` 到工作树。
+2. 依次应用：
+   - zh_CN 翻译（`zh_CN.full.map.json`，见 `patches/app-asar/zh-cn/README.md` 与原工作区 `本地魔改事项.md`）
+   - `notelist-dynamic/patch-notelist-dynamic.mjs`
+   - `search-scope/patch-search-scope.mjs` → `build-search-scope-asar.mjs`
+   - `ime-fix/patch-ime.mjs` → `build-ime-asar.mjs`
+   - `editor-trailing/patch-trailing.mjs` → `build-trailing-asar.mjs`
+   - `titlebar/patch-titlebar.mjs` → `build-titlebar-asar.mjs`
+   - `context-menu/patch-context-menu.mjs`（必须在 titlebar 补丁之后，同一解包树）
+3. 停 Joplin，备份当前 `app.asar`，替换 `resources/app.asar`，重启。
+4. 运行 `node tools/check-local-mods.mjs`（或原工作区自检命令），确认标记全部存在。
+
+**注意**：`app.asar` 本身约 229MB，超过 GitHub 单文件限制，且包含上游代码；因此不纳入 Git。安装前的 asar 备份保留在本机工作区。
+
+## 插件
+
+- `plugins/folder-children/`：`local.joplin.folder-children` 1.3.0（桌面子文件夹面板移到笔记列表上方；手机端沿用 1.1.0 验证分支）
+- `plugins/open-containing-folder/`：`local.joplin.open-containing-folder` 1.0.0（打开所在文件夹；右键菜单位置由 app.asar 的 context-menu 补丁调整）
+- `plugins/document-colors/`：本地文档颜色面板
+- `plugins/notelistpreview/`：Note list Preview 异步后台缩略图版（只读缓存渲染；缺失图后台生成）
+- `plugins/journal-localized/`、`plugins/notelistpreview-localized/`：中文版构建
+
+## 主题
+
+`theme/desktop/` 是当前 Soft Card 桌面主题（`userchrome.css`、`userstyle.modern.css`、变体、截图、`apply.ps1` / `rollback.ps1`）。当前 v9 包含自绘标题栏样式、checklist 缩进、note-list 边缘修复等。
+
+`theme/android/` 保存 Android 主题源码补丁和构建脚本；生成的 186MB APK 不入库（体积原因）。
+
+## 为什么不 fork 上游
+
+- 本仓主体是 **release 级别 app.asar 补丁 + 插件 + 个人部署配置**，不是上游源码提交。
+- 上游 Joplin 是大型 TypeScript monorepo；fork 的合并成本和重打补丁成本都高于在独立部署仓维护。
+- 如需向上游提交源码级改动，请另建一个独立 fork，与这个部署仓分开。
+
+## 不存放的内容
+
+- Joplin profile、`database.sqlite`、笔记资源、`.crypted` 文件
+- 完整 `app.asar`、`app.asar.unpacked`、安装包缓存
+- WebDAV/API 凭据、E2EE 密钥、插件日志
+- 个人快捷方式、本地备份、AutoCompress 状态
+
+## 升级流程（手动）
+
+1. 拉取上游 release，解包到临时工作树。
+2. 依次重做 `patches/app-asar/` 补丁；重新构建。
+3. 更新插件、主题；运行自检；验证后在本仓更新版本/hash、打 tag。
+4. 自动更新保持关闭，由人工执行。
