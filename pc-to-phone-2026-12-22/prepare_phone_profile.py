@@ -55,6 +55,8 @@ SETTINGS_ALLOWLIST = [
     "linking.extraAllowedExtensions",
     "imageResizing",
     "spellChecker.languages",
+    # 只复制“忽略自签名 HTTPS 证书错误”；PC 的本地限速代理 net.proxy* 绝不能带入手机。
+    "net.ignoreTlsErrors",
 ]
 
 # 这些同步配置有助于用户在手机上继续使用同一 WebDAV 目标，但密码不复制。

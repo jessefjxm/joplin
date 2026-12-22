@@ -14,6 +14,17 @@
 
 **不推荐 JEX 的原因**：JEX 会把 35,760 个资源及全部笔记序列化成一个归档，再在手机端重新导入并重新分配 ID；对大库既慢又难看到进度，而且之后对同一同步目标可能产生重复/重新上传。直接复制 SQLite + 资源保留了原 ID、文件夹图标、标签关系、搜索索引和同步元数据。
 
+## 实机迁移结果（2026-12-23 00:10）
+
+已在用户提供的 **HUAWEI HBN-AL00（Pura 70 Pro，Android 12 / HarmonyOS 4.2.0.246）** 上完成整库迁移：
+
+- 用户确认后先卸载官方 Joplin 3.7.15（卸载前 APK 与官方 3.7.15 一致；约 7.5 GB 官方数据随卸载删除），安装同签名 debuggable 助手。
+- 采用先文本后图片：先 `--db-only` 写入数据库（11,992 篇笔记、338 个文件夹、35,760 个资源记录，文本立即可用），再 `--resources-only` 分 179 批传完全部 35,760 个普通资源文件（39.85 GB）。手机无 `nc`，脚本自动走 `stage` 传输；约 35 分钟，USB 写入约 19–26 MB/s。
+- 迁移后按用户要求恢复 PC 同款 WebDAV + E2EE 同步：`configure_phone_sync.py` 从当前 Windows 凭据管理器读取密码，写入 `sync.target=6`、WebDAV 密码、E2EE 主密码、`net.ignoreTlsErrors=1`（PC 为自签名 HTTPS）、`sync.resourceDownloadMode=always` 和 `keychain.supported=0`。手机日志确认 `Loaded master keys: 1`、E2EE 主密钥加载成功。
+- 首次同步完成（00:04），补齐了快照之后 PC 端的笔记更新与 27 个新资源；最终手机为 11,992 篇 / 35,787 个资源，资源目录含 35,787 个明文文件 + 27 个 `.crypted` 缓存。PC 端同期同为 35,787 个资源。
+- 已换回正常 v2 APK（`versionName=3.7.15`，非 debuggable，`run-as` 不再可用），当前配置档案 `pcd842ae`，数据保留；正常 APK 上再次验证了增量同步。
+- 该机注意事项：Huawei toybox 没有 `nc`；安装助手/正常 APK 时华为均弹出“风险提示 → 继续安装”，需要点确认。USB 侧还需修复 Windows 的 ADB Interface GUID（见 `fix_adb_interface_guid.ps1`）。
+
 ## 当前数据事实（2026-12-22 21:14 左右，脚本运行时以实时数据为准）
 
 | 项目 | 数值 |
@@ -92,17 +103,21 @@
    adb install -r .\pc-to-phone-2026-12-22\joplin-3.7.15-softcard-v2-debuggable.apk
    ```
 
-4. 执行直写：
+4. 执行直写（本次实机先文本后图片；多设备时加 `--serial <序列号>`）：
 
    ```powershell
    cd D:\工作综合区\joplin-migration
-   python .\pc-to-phone-2026-12-22\push_profile_direct.py --export-dir .\pc-to-phone-export --restore-normal
+   $s = '<设备序列号>'
+   python .\pc-to-phone-2026-12-22\push_profile_direct.py --export-dir .\pc-to-phone-export --serial $s --db-only --transport stage
+   python .\pc-to-phone-2026-12-22\push_profile_direct.py --export-dir .\pc-to-phone-export --serial $s --resources-only --transport stage
    ```
+
+   脚本默认 `--transport auto`：手机有 `nc` 走 `nc`，没有就自动改走 `stage`；本次用显式 `stage`。只传数据库时笔记列表和正文立即能用、图片暂缺，资源传完即完整。也可以用原来的单次直写（加 `--restore-normal`，传完自动换回正常 APK）。
 
    脚本会：
    - 验证导出目录和资源完整性、检查手机可用空间；
    - `am force-stop` 后读取/更新 `files/profiles.json`，新增一个“PC 导入 <时间>”配置档案，**不改动现有档案**；
-   - 通过 `adb forward` + 手机端 `run-as ... nc` 的二进制 TCP 通道写入数据库；
+   - 有 `nc` 时通过 `adb forward` + 手机端 `run-as ... nc` 的二进制 TCP 通道写入；没有 `nc` 时自动用 `stage`（`adb push` 到 `/data/local/tmp`，再 `run-as cp/tar`）写数据库和资源；
    - 以 200 个文件 / 256 MB 为一批流式传输 tar，直接解包到 `files/resources-<profileId>/`，每批打印进度；中断后重跑可从 `push-state-<profileId>.json` 续传；
    - 最后切换当前档案并启动应用；
    - `--restore-normal` 成功后自动重装正常版 APK（同签名，所有配置档案和数据库保留）。不加这个参数就保留助手，方便排查。
@@ -111,7 +126,7 @@
 
 5. 在手机上打开 Joplin，检查新档案“PC 导入…”的笔记/图片。旧配置档案仍保留，可在配置档案列表里切回或删除。
 
-技术细节（为什么不是直接 `adb shell cat`）：Windows 上 `adb shell` 的 stdin 是文本模式，遇到二进制里的 `0x1A` 会提前截断（实测 1 MiB 数据只写入 26 字节）。所以脚本用 `adb forward` 把本机 TCP 端口映到手机，由 `run-as` 下的 `nc` 建二进制通道，并在接收命令开头打印 `READY` 握手，确认手机端真正接管连接后才发送数据。
+技术细节（为什么不是直接 `adb shell cat`）：Windows 上 `adb shell` 的 stdin 是文本模式，遇到二进制里的 `0x1A` 会提前截断（实测 1 MiB 数据只写入 26 字节）。所以脚本在有 `nc` 时用 `adb forward` 把本机 TCP 端口映到手机，由 `run-as` 下的 `nc` 建二进制通道，并在接收命令开头打印 `READY` 握手；没有 `nc`（如本次 Huawei 手机）时用 `adb push` 把 tar/数据库先放到 `/data/local/tmp`，再在 `run-as` 中解包/复制。传输后脚本会核对手机端资源文件数是否等于待传文件数。
 
 ## 可选：把已保存的同步凭据写入手机
 
@@ -121,14 +136,16 @@
 python .\pc-to-phone-2026-12-22\configure_phone_sync.py --serial <设备序列号>
 ```
 
-- 脚本只更新当前手机档案数据库里的同步字段：`sync.target=6`、`sync.6.password`、`encryption.masterPassword` 和手机端的 `keychain.supported=0`；不会输出密码。
+- 脚本只更新当前手机档案数据库里的同步字段：`sync.target=6`、`sync.6.password`、`encryption.masterPassword`、`sync.resourceDownloadMode=always` 和手机端的 `keychain.supported=0`；PC 开了 `net.ignoreTlsErrors` 时也会补写 `net.ignoreTlsErrors=1`（只复制这一项，不复制 PC 的本地限速代理 `net.proxy*`）。不会输出密码。
+- 本次实机第一次同步曾因缺少 `net.ignoreTlsErrors` 报 `Network request failed`（PC 的 WebDAV 是自签名 HTTPS）；脚本现在会自动补上。
 - 修改前会检查手机数据库没有未提交的 `-wal` / `-shm` / `-journal` 并停止应用；先把不含密码的原数据库备份到 `work/phone-sync-config/`，本地含密码的临时数据库用后覆盖并删除。
 - `--check-only` 只检查凭据、设备和当前档案，不写数据库。
-- 默认迁移流程仍保持 `sync.target=0`（关闭同步）。只有确认要连接同一同步目标时才运行本脚本；E2EE 主密码必须与 PC 一致。该自动配置和随后第一次完整同步尚未在实体手机上验证。
+- 默认迁移流程仍保持 `sync.target=0`（关闭同步）。只有确认要连接同一同步目标时才运行本脚本；E2EE 主密码必须与 PC 一致。该自动配置和随后第一次完整同步已在 HUAWEI HBN-AL00 实体手机上验证成功。
+- 备份数据库不保留 WebDAV/E2EE 密码（脚本会在备份中清除 `sync.6.password`、`encryption.masterPassword`、`encryption.passwordCache` 并 VACUUM）。
 
 ## 已验证 / 未验证
 
-已验证（Android 14 模拟器 `JoplinTest`，x86_64）：
+已验证（Android 14 模拟器 `JoplinTest`，x86_64；实体机结果见顶部）：
 
 - `prepare_phone_profile.py` 生成的数据库 `integrity_check=ok`，版本 54，统计与 PC 一致；完整 PC 数据库可在定制版 v2 上打开，笔记列表正常，中文界面正常；缺失未复制的资源时只报缩略图缺失，不影响启动。
 - 正常 v2 上覆盖安装助手 APK 成功；`run-as` 可用；`--restore-normal` 重装正常 APK 后数据仍在、`run-as` 恢复为不可用。
@@ -137,9 +154,7 @@ python .\pc-to-phone-2026-12-22\configure_phone_sync.py --serial <设备序列�
 
 未验证：
 
-- 从未连接的实体手机；未实测 35,760 个资源 / 39.85 GB 的完整传输耗时与 USB 兼容性。
-- 未在手机上实际开启 WebDAV + E2EE 同步并验证增量同步；默认导出/直写流程复制了 E2EE 密钥材料和同步上下文，但不复制密码。可选的 `configure_phone_sync.py` 会从 PC 凭据管理器补入密码，其完整同步尚未在实体手机上验证。
-- 未测试 OEM 手机对 `run-as`、`nc`、`/proc/net/tcp` 或 `adb forward` 的差异；如果方法 B 的环境受限，使用方法 A 的定制版导入入口即可（两者的导出目录相同）。
+- 除 HUAWEI HBN-AL00 / Android 12 之外的其他 OEM 或 Android 版本；不同 toybox 对 `nc`、`run-as`、`/proc/net/tcp` 或 `adb forward` 的差异仍需实测（方法 B 自动降级到 `stage`；方法 A 亦可作后备，两者使用同一个导出目录）。
 - 测试中启动新档案会看到 `EncryptionService: Loading master key ... failed. No valid password found.`；这是没有复制 E2EE 主密码的预期结果，本地笔记仍可正常阅读。填入主密码并开启同步前不会解密远端新数据。
 
 ## 文件
@@ -150,9 +165,9 @@ python .\pc-to-phone-2026-12-22\configure_phone_sync.py --serial <设备序列�
 | `push_profile_direct.py` | 通过 USB/adb 直接写入手机应用私有目录的脚本（需先装助手 APK） |
 | `joplin-3.7.15-softcard-v2-debuggable.apk` | 同签名 debuggable 助手 APK，仅用于方法 B |
 | `build_debuggable_helper.ps1` | 从正常 v2 APK 重建助手 APK 的脚本（需要本机 keystore 与 apktool） |
-| `configure_phone_sync.py` | 可选：从当前 Windows 凭据管理器读取 WebDAV/E2EE 密码，写入手机当前档案并设置 `sync.target=6`（需要 debuggable 助手） |
+| `configure_phone_sync.py` | 可选：从当前 Windows 凭据管理器读取 WebDAV/E2EE 密码，写入手机当前档案，设置 `sync.target=6`、`sync.resourceDownloadMode=always`、`net.ignoreTlsErrors`（需要 debuggable 助手）；备份数据库会清除密码 |
 | `fix_adb_interface_guid.ps1` | 可选：Windows 下 ADB Interface 未注册 Google ADB 设备接口 GUID 时的诊断/修复脚本；可加 `-CheckOnly`，修改可逆 |
-| `SHA256SUMS.txt` | 主要交付文件校验和（APK 不入库） |
+| `SHA256SUMS.txt` | 主要交付文件校验和（含助手 APK；正常 v2 APK 在 `modern-card-ui-android-2026-12-22/`） |
 
 ## 重建助手 APK（可选）
 

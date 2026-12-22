@@ -166,6 +166,22 @@ def push_db(adb: Adb, local_path: Path, remote_path: str) -> None:
         adb.shell(f"rm -f {remote_tmp}")
 
 
+def sanitize_backup_db(path: Path) -> None:
+    """备份用于数据回滚，但不保留本次/上次写入的明文密码。"""
+    con = sqlite3.connect(path)
+    try:
+        con.execute("pragma secure_delete=on")
+        con.execute(
+            "delete from settings where key in ("
+            "'sync.6.password', 'encryption.masterPassword', 'encryption.passwordCache'"
+            ")"
+        )
+        con.commit()
+        con.execute("vacuum")
+    finally:
+        con.close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="给手机 Joplin 配置 WebDAV + E2EE 同步凭据")
     parser.add_argument("--adb", default=DEFAULT_ADB if Path(DEFAULT_ADB).exists() else "adb")
@@ -223,7 +239,8 @@ def main() -> int:
         if remote_sha256(adb, remote_db) != local_sha:
             raise RuntimeError("数据库 sha256 不一致，已中止。")
         shutil.copy2(local_db, backup_path)
-        print(f"已保存不含密码的原数据库备份: {backup_path}")
+        sanitize_backup_db(backup_path)
+        print(f"已保存不含 WebDAV/E2EE 密码的原数据库备份: {backup_path}")
 
         con = sqlite3.connect(local_db)
         cur = con.cursor()
@@ -234,20 +251,35 @@ def main() -> int:
         if settings.get("keychain.supported") not in ("0", None):
             # 手机没有可用系统密钥链；保持与导入时一致。
             print("警告: keychain.supported 不是 0，将改回 0。")
+        print(
+            "写前状态（不显示密码）：sync.target="
+            f"{settings.get('sync.target')!r}, 已有 E2EE 主密码={bool(settings.get('encryption.masterPassword'))}, "
+            f"ignoreTlsErrors={settings.get('net.ignoreTlsErrors')!r}"
+        )
         if args.check_only:
             print("检查模式：不修改数据库。")
             con.close()
             adb.shell(f"am start -n {PACKAGE}/.MainActivity")
             return 0
 
-        # 仅写同步需要的三项。密码不会出现在输出里。
+        # PC 用的是自签名 HTTPS WebDAV；只复制忽略证书这一项，不能复制 PC 的本地限速代理。
+        pc_settings = {}
+        settings_json = args.desktop_profile / "settings.json"
+        if settings_json.exists():
+            with settings_json.open("r", encoding="utf-8") as f:
+                pc_settings = json.load(f)
+
+        # 仅写同步需要的设置。密码不会出现在输出里。
         updates = {
             "sync.target": "6",
             "sync.6.password": webdav_password,
             "encryption.masterPassword": master_password,
+            "sync.resourceDownloadMode": "always",
             "keychain.supported": "0",
             "keychain.lastAvailableDrivers": "[]",
         }
+        if pc_settings.get("net.ignoreTlsErrors"):
+            updates["net.ignoreTlsErrors"] = "1"
         for key, value in updates.items():
             cur.execute(
                 "insert into settings(key, value) values(?, ?) "
