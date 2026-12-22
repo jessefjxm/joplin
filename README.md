@@ -7,27 +7,32 @@
 
 当前已验证：
 
-- 当前 app.asar 补丁组合哈希：`5fb164f55d15f2576142a33aa10c7636fd8b60646b51f10771437a9f8ec0d1a2`
+- 当前 app.asar 补丁组合哈希：`d7a696bd3480195b4c0bce21c2a6b0332b95d9a923183eb2ec42e9813c1d569a`
 - 自动更新关闭（`autoUpdateEnabled=false`、`featureFlag.autoUpdaterServiceEnabled=false`）
-- 本地自检：12/12 通过（见 `tools/`，路径按本机 profile 配置）
-- 桌面主题：Soft Card v9 + userstyle modern v10（`theme/desktop/`；v10 统一嵌套 checklist 的垂直间距）
-- 插件：folder-children 1.5.4（子文件夹卡片直接注入笔记列表；独立面板通过 API 隐藏，避免中间列出现空位）、open-containing-folder 1.0.0、document-colors、Note list Preview 异步缩略图补丁
+- 本地自检：16/16 通过（见 `tools/`，路径按本机 profile 配置）
+- 桌面主题：Soft Card v9 + userstyle modern v13（`theme/desktop/`；v13 修正嵌套清单完成态和相邻清单列表行距）
+- 插件：folder-children 1.5.4（子文件夹卡片直接注入笔记列表；独立面板通过 API 隐藏，避免中间列出现空位）、open-containing-folder 1.0.0、document-colors、Note list Preview 固定 134px 高度 + 缩略图缓存/生成后刷新
+- 富文本：编辑器末尾图片/空段落光标 v7、空列表项保留、清单复制/粘贴修复
 - 标题栏菜单改为自定义 HTML 菜单：菜单悬停即时切换，子菜单/勾选项/快捷键显示保留，不再调用原生 `Menu.popup`
 
 ## 目录
 
 - `patches/app-asar/`：对 Joplin release `app.asar` 的补丁脚本与注入源码
   - `zh-cn/`：中文翻译映射
-  - `notelist-dynamic/`：Note list 动态高度与摘要修复
+  - `notelist-dynamic/`：Note list 摘要修复与运行时刷新基础
+  - `notelist-thumb/`：Note list 固定高度 + 缩略图刷新（app.asar 部分）
   - `search-scope/`：搜索范围（全局 / 当前笔记本）
   - `ime-fix/`：中文输入法 IME 修复
   - `editor-trailing/`：富文本末尾图片/空段落光标修复
   - `titlebar/`：自绘标题栏、菜单图标、菜单悬停切换、应用名 `Joplin云笔记`
   - `context-menu/`：笔记右键菜单顺序调整与图标
+  - `empty-list-items/`：富文本保存保留空列表项
+  - `checklist-clipboard/`：富文本清单复制/粘贴修复
 - `plugins/`：本地插件源码与已构建 `.jpl`
 - `theme/`：Soft Card 桌面主题（截图、变体、安装脚本）；Android 只保存源码补丁/构建脚本，APK 不入库
 - `tools/`：本地魔改自检脚本和登记表
 - `docs/`：各项补丁和插件的详细说明
+- `pc-to-phone-2026-12-22/`：PC profile 转手机可导入档案、adb 直写工具和限制说明
 
 ## 应用 app.asar 补丁
 
@@ -37,11 +42,14 @@
 2. 依次应用：
    - zh_CN 翻译（`zh_CN.full.map.json`，见 `patches/app-asar/zh-cn/README.md` 与原工作区 `本地魔改事项.md`）
    - `notelist-dynamic/patch-notelist-dynamic.mjs`
+   - `notelist-thumb/patch-app-thumbs.mjs` → `build-app-asar.mjs`
    - `search-scope/patch-search-scope.mjs` → `build-search-scope-asar.mjs`
    - `ime-fix/patch-ime.mjs` → `build-ime-asar.mjs`
    - `editor-trailing/patch-trailing.mjs` → `build-trailing-asar.mjs`
    - `titlebar/patch-titlebar.mjs` → `build-titlebar-asar.mjs`
    - `context-menu/patch-context-menu.mjs`（必须在 titlebar 补丁之后，同一解包树）
+   - `empty-list-items/patch-empty-list-items.mjs` → `build-asar.mjs`
+   - `checklist-clipboard/patch-checklist-clipboard.mjs` → `build-asar.mjs`
 3. 停 Joplin，备份当前 `app.asar`，替换 `resources/app.asar`，重启。
 4. 运行 `node tools/check-local-mods.mjs`（或原工作区自检命令），确认标记全部存在。
 
@@ -52,12 +60,12 @@
 - `plugins/folder-children/`：`local.joplin.folder-children` 1.5.4（桌面子文件夹卡片直接注入笔记列表、位于当前文件夹标题下方；手机端沿用 1.1.0 验证分支）
 - `plugins/open-containing-folder/`：`local.joplin.open-containing-folder` 1.0.0（打开所在文件夹；右键菜单位置由 app.asar 的 context-menu 补丁调整）
 - `plugins/document-colors/`：本地文档颜色面板
-- `plugins/notelistpreview/`：Note list Preview 异步后台缩略图版（只读缓存渲染；缺失图后台生成）
+- `plugins/notelistpreview/`：Note list Preview 固定高度 + 缩略图缓存/异步生成/生成后刷新版；`notelistpreview-thumbfix.jpl` 是当前构建
 - `plugins/journal-localized/`、`plugins/notelistpreview-localized/`：中文版构建
 
 ## 主题
 
-`theme/desktop/` 是当前 Soft Card 桌面主题（`userchrome.css`、`userstyle.modern.css`、变体、截图、`apply.ps1` / `rollback.ps1`）。当前 v9 包含自绘标题栏样式、checklist 缩进、note-list 边缘修复等。
+`theme/desktop/` 是当前 Soft Card 桌面主题（`userchrome.css`、`userstyle.modern.css`、变体、截图、`apply.ps1` / `rollback.ps1`）。当前 userchrome v9、userstyle modern v13；包含自绘标题栏样式、普通/清单列表缩进、嵌套清单完成态和相邻清单行距修复、note-list 边缘修复等。
 
 `theme/android/` 保存 Android 主题源码补丁和构建脚本；生成的 186MB APK 不入库（体积原因）。
 
@@ -70,9 +78,10 @@
 ## 不存放的内容
 
 - Joplin profile、`database.sqlite`、笔记资源、`.crypted` 文件
-- 完整 `app.asar`、`app.asar.unpacked`、安装包缓存
+- 完整 `app.asar`、`app.asar.unpacked`、安装包缓存、APK
 - WebDAV/API 凭据、E2EE 密钥、插件日志
 - 个人快捷方式、本地备份、AutoCompress 状态
+- PC→手机转换生成的 `pc-to-phone-export/` 数据（约 40GB）和手机 push 状态
 
 ## 升级流程（手动）
 
@@ -84,4 +93,6 @@
 ## Android v2
 
 - Android Soft Card v2（2026-12-22）：`android-v2/`。原生笔记列表卡片（摘要/日期/首图缩略图/待办）与内嵌子文件夹卡片；应用显示名 `Joplin云笔记`（包名仍为 `net.cozic.joplin`）；基于官方 Joplin Android 3.7.15，替换 JS bundle 与 `app_name` 资源，签名与上一版 Soft Card 相同；新增“从官方版导入配置档案”，可把官方版导出的 `JoplinProfileExport` 导入为新配置档案，保留笔记 ID、资源、同步配置和同步状态，不必重新联网同步基础数据。
-- 本仓库不存放 APK；APK `joplin-3.7.15-softcard-v2.apk`（SHA-256 `2466F4E1...`）保存在工作区 `modern-card-ui-android-2026-12-22/`。与上一版自定义 Soft Card 同签名，可直接更新并继承数据；覆盖官方 Joplin 会因签名不匹配失败，需要先在官方版“导出配置档案”，再卸载、安装并导入；插件文件不随官方导出，PC 的 `JoplinProfile` 不能直接当手机档案使用。安装、限制和截图说明见 [`android-v2/README.md`](android-v2/README.md)。
+- 本仓库不存放 APK；APK `joplin-3.7.15-softcard-v2.apk`（SHA-256 `58DF4683...`）保存在工作区 `modern-card-ui-android-2026-12-22/`。与上一版自定义 Soft Card 同签名，可直接更新并继承数据；覆盖官方 Joplin 会因签名不匹配失败，需要先在官方版“导出配置档案”，再卸载、安装并导入；插件文件不随官方导出，PC 的 `JoplinProfile` 不能直接当手机档案使用。安装、限制和截图说明见 [`android-v2/README.md`](android-v2/README.md)。
+- 长列表已固定行高（列表项 168dp、卡片 158dp）并加入持久化缩略图缓存/占位/完成后刷新；2000 条合成列表的冷缓存、到底、滚动稳定性与 A/B 结果见 `android-v2/README.md` 第 5 节和“验证”。
+- PC → Android 直接迁移工具在 [`pc-to-phone-2026-12-22/`](pc-to-phone-2026-12-22/README.md)：先转换 PC profile，再通过手机内导入或同签名 debuggable 助手 APK + adb 直写新配置档案；不复制 `.crypted`，需要重新输入 WebDAV/E2EE 密码。

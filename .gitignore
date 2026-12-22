@@ -5,9 +5,13 @@
 *.sqlite-*
 *.log
 *.crypted
+*.apk
+*.pyc
+__pycache__/
 node_modules/
 .env
 .DS_Store
 Thumbs.db
 backup/
 backups/
+pc-to-phone-export/
