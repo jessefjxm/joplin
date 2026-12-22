@@ -1040,3 +1040,12 @@ new file mode 100644
 +};
 +
 +export default FolderCards;
+diff --git a/packages/app-mobile/android/app/src/main/res/values/strings.xml b/packages/app-mobile/android/app/src/main/res/values/strings.xml
+--- a/packages/app-mobile/android/app/src/main/res/values/strings.xml
++++ b/packages/app-mobile/android/app/src/main/res/values/strings.xml
+@@ -1,4 +1,4 @@
+ <resources>
+-    <string name="app_name">Joplin</string>
++    <string name="app_name">Joplin云笔记</string>
+     <string name="default_notification_channel_id">net.cozic.joplin.notification</string>
+ </resources>
