@@ -1,0 +1,1902 @@
+diff --git a/packages/app-mobile/android/app/src/main/res/values/strings.xml b/packages/app-mobile/android/app/src/main/res/values/strings.xml
+index f89aea2..1067555 100644
+--- a/packages/app-mobile/android/app/src/main/res/values/strings.xml
++++ b/packages/app-mobile/android/app/src/main/res/values/strings.xml
+@@ -1,4 +1,4 @@
+ <resources>
+-    <string name="app_name">Joplin</string>
++    <string name="app_name">Joplin云笔记</string>
+     <string name="default_notification_channel_id">net.cozic.joplin.notification</string>
+ </resources>
+diff --git a/packages/app-mobile/components/BottomDrawer.tsx b/packages/app-mobile/components/BottomDrawer.tsx
+index d7a4acd..d4a8b7c 100644
+--- a/packages/app-mobile/components/BottomDrawer.tsx
++++ b/packages/app-mobile/components/BottomDrawer.tsx
+@@ -87,7 +87,7 @@ const useStyles = ({ theme, menuType, dragging, alignment, draggable, dragOffset
+ 				marginRight: menuGapRight,
+ 				marginLeft: menuGapLeft,
+ 
+-				backgroundColor: theme.backgroundColor,
++				backgroundColor: theme.raisedBackgroundColor,
+ 				borderRadius: 16,
+ 				...(menuType === MenuType.Docked ? {
+ 					borderBottomRightRadius: 0,
+diff --git a/packages/app-mobile/components/BottomDrawerMenu.tsx b/packages/app-mobile/components/BottomDrawerMenu.tsx
+index 184d3b4..0cc9257 100644
+--- a/packages/app-mobile/components/BottomDrawerMenu.tsx
++++ b/packages/app-mobile/components/BottomDrawerMenu.tsx
+@@ -54,10 +54,10 @@ const useStyles = (themeId: number) => {
+ 			title: {
+ 				paddingLeft: theme.marginLeft,
+ 				paddingRight: theme.marginRight,
+-				// Match the space from button text to a neighbouring divider:
+-				paddingVertical: theme.marginMedium + dividerMargin,
+-				marginBottom: theme.marginSmall,
+-
++				paddingVertical: 14,
++				marginBottom: 4,
++				color: theme.color,
++				fontWeight: '600',
+ 				lineHeight: theme.fontSizeLarger,
+ 				fontSize: theme.fontSizeLarger,
+ 
+@@ -72,9 +72,11 @@ const useStyles = (themeId: number) => {
+ 			menuContent: { flexDirection: 'column', width: '100%' },
+ 			menuItem: {
+ 				alignItems: 'flex-start',
+-				padding: theme.marginMedium,
+-				paddingLeft: theme.marginLeft,
+-				paddingRight: theme.marginRight,
++				paddingVertical: 12,
++				paddingHorizontal: 12,
++				marginHorizontal: 8,
++				marginVertical: 1,
++				borderRadius: 12,
+ 			},
+ 			menuItemContent: {
+ 				flexDirection: 'row',
+@@ -84,6 +86,7 @@ const useStyles = (themeId: number) => {
+ 			menuItemText: {
+ 				color: theme.color,
+ 				fontSize: theme.fontSize,
++				fontWeight: '500',
+ 			},
+ 			menuItemTextDisabled: {
+ 				opacity: theme.disabledOpacity,
+@@ -96,7 +99,7 @@ const useStyles = (themeId: number) => {
+ 				borderBottomWidth: 1,
+ 				borderColor: theme.dividerColor,
+ 				marginVertical: dividerMargin,
+-				marginHorizontal: theme.margin,
++				marginHorizontal: 16,
+ 			},
+ 		});
+ 	}, [themeId, windowWidth]);
+diff --git a/packages/app-mobile/components/DialogManager/index.tsx b/packages/app-mobile/components/DialogManager/index.tsx
+index e146ebc..e1ef050 100644
+--- a/packages/app-mobile/components/DialogManager/index.tsx
++++ b/packages/app-mobile/components/DialogManager/index.tsx
+@@ -25,8 +25,8 @@ const useStyles = (themeId: number) => {
+ 	return useMemo(() => {
+ 		const theme = themeStyle(themeId);
+ 		const dialogContainer = {
+-			backgroundColor: theme.backgroundColor,
+-			borderRadius: theme.borderRadius,
++			backgroundColor: theme.raisedBackgroundColor,
++			borderRadius: 16,
+ 			paddingTop: theme.marginTop,
+ 			marginLeft: 'auto',
+ 			marginRight: 'auto',
+diff --git a/packages/app-mobile/components/FolderCards.tsx b/packages/app-mobile/components/FolderCards.tsx
+new file mode 100644
+index 0000000..c3bb461
+--- /dev/null
++++ b/packages/app-mobile/components/FolderCards.tsx
+@@ -0,0 +1,87 @@
++import * as React from 'react';
++import { useMemo } from 'react';
++import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
++import { FolderEntity } from '@joplin/lib/services/database/types';
++import { themeStyle } from './global-style';
++import time from '@joplin/lib/time';
++import Icon from './Icon';
++
++interface Props {
++	folders: FolderEntity[];
++	themeId: number;
++	onFolderPress: (folder: FolderEntity)=> void;
++}
++
++const FolderCards: React.FC<Props> = ({ folders, themeId, onFolderPress }) => {
++	const styles = useMemo(() => {
++		const theme = themeStyle(themeId);
++		return StyleSheet.create({
++			container: {
++				paddingTop: 8,
++				paddingBottom: 2,
++			},
++			folderCard: {
++				flexDirection: 'row',
++				alignItems: 'center',
++				backgroundColor: theme.raisedBackgroundColor,
++				borderColor: theme.dividerColor,
++				borderWidth: 1,
++				borderRadius: 16,
++				marginHorizontal: 12,
++				marginBottom: 8,
++				paddingHorizontal: 14,
++				paddingVertical: 9,
++				elevation: 1,
++			},
++			folderIcon: {
++				width: 32,
++				fontSize: 26,
++				textAlign: 'center',
++				color: '#F1B541',
++			},
++			folderText: {
++				flex: 1,
++				marginLeft: 9,
++				minWidth: 0,
++			},
++			folderTitle: {
++				color: theme.color,
++				fontSize: 14,
++				fontWeight: '600',
++				lineHeight: 19,
++			},
++			folderDate: {
++				color: theme.colorFaded,
++				fontSize: 11,
++				lineHeight: 15,
++				marginTop: 1,
++			},
++		});
++	}, [themeId]);
++
++	return (
++		<View style={styles.container}>
++			{folders.map(folder => {
++				const date = folder.user_updated_time ? time.formatMsToLocal(folder.user_updated_time, 'YYYY.MM.DD') : '';
++				return (
++					<TouchableOpacity
++						key={folder.id}
++						style={styles.folderCard}
++						activeOpacity={0.72}
++						onPress={() => onFolderPress(folder)}
++						accessibilityRole="button"
++						accessibilityLabel={folder.title || ''}
++					>
++						<Icon name="ionicon folder-outline" style={styles.folderIcon} accessibilityLabel={null}/>
++						<View style={styles.folderText}>
++							<Text style={styles.folderTitle} numberOfLines={1}>{folder.title || ''}</Text>
++							{date ? <Text style={styles.folderDate}>{date}</Text> : null}
++						</View>
++					</TouchableOpacity>
++				);
++			})}
++		</View>
++	);
++};
++
++export default FolderCards;
+diff --git a/packages/app-mobile/components/NoteItem.tsx b/packages/app-mobile/components/NoteItem.tsx
+index 1dcb201..f21af71 100644
+--- a/packages/app-mobile/components/NoteItem.tsx
++++ b/packages/app-mobile/components/NoteItem.tsx
+@@ -1,7 +1,7 @@
+ import * as React from 'react';
+-import { memo, useCallback, useMemo, useRef } from 'react';
++import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+ import { connect } from 'react-redux';
+-import { Text, StyleSheet, TextStyle, View, ViewStyle, AccessibilityInfo } from 'react-native';
++import { Text, StyleSheet, TextStyle, View, ViewStyle, AccessibilityInfo, Image } from 'react-native';
+ import Checkbox from './Checkbox';
+ import Note from '@joplin/lib/models/Note';
+ import time from '@joplin/lib/time';
+@@ -16,6 +16,8 @@ import { escapeRegExp } from '@joplin/lib/string-utils';
+ import isNoteLockEnabled from '@joplin/lib/services/noteLock/isNoteLockEnabled';
+ import NoteLockNote from '@joplin/lib/services/noteLock/NoteLockNote';
+ import NoteLockSession from '@joplin/lib/services/noteLock/NoteLockSession';
++import { loadNoteListPreview, NoteListPreview, subscribeNoteListPreviewUpdates } from './NoteListPreview';
++import { NOTE_CARD_HEIGHT, NOTE_DATE_HEIGHT, NOTE_DATE_MARGIN_TOP, NOTE_EXCERPT_HEIGHT, NOTE_EXCERPT_LINE_HEIGHT, NOTE_EXCERPT_MARGIN_TOP, NOTE_THUMBNAIL_SIZE } from './NoteListLayout';
+ 
+ interface Props {
+ 	dispatch: Dispatch;
+@@ -27,81 +29,154 @@ interface Props {
+ 	index?: number;
+ }
+ 
+-const useStyles = (themeId: number, showTopBorder: boolean) => {
+-	return useMemo(() => {
+-		const theme = themeStyle(themeId);
++const useNoteListPreview = (noteId: string, updatedTime: number) => {
++	const [preview, setPreview] = useState<NoteListPreview>({ excerpt: '', thumbnailUri: null, thumbnailPending: false });
++	const [refreshToken, setRefreshToken] = useState(0);
++
++	useEffect(() => {
++		return subscribeNoteListPreviewUpdates(noteId, updatedTime, () => {
++			setRefreshToken(token => token + 1);
++		});
++	}, [noteId, updatedTime]);
+ 
+-		const listItemDivider: ViewStyle = {
+-			borderTopWidth: showTopBorder ? 1 : 0,
+-			borderTopColor: theme.dividerColor,
+-			marginLeft: theme.marginLeft,
+-			marginRight: theme.marginRight,
++	useEffect(() => {
++		let cancelled = false;
++		const load = async () => {
++			const result = await loadNoteListPreview(noteId, updatedTime);
++			if (!cancelled) setPreview(result);
+ 		};
++		void load();
++		return () => { cancelled = true; };
++	}, [noteId, updatedTime, refreshToken]);
++
++	return preview;
++};
++
++const useStyles = (themeId: number) => {
++	return useMemo(() => {
++		const theme = themeStyle(themeId);
+ 
+ 		const selectionWrapper: ViewStyle = {
+ 			flexDirection: 'row',
+-			// backgroundColor: theme.backgroundColor,
++			alignItems: 'flex-start',
++			flex: 1,
+ 		};
+ 
+ 		const listItemPressable: ViewStyle = {
+ 			flexGrow: 1,
+ 			flexShrink: 1,
+ 			alignSelf: 'stretch',
+-			paddingTop: theme.marginTop,
+-			paddingBottom: theme.marginBottom,
++			paddingTop: 8,
++			paddingBottom: 8,
+ 		};
+ 		const listItemPressableWithCheckbox: ViewStyle = {
+ 			...listItemPressable,
+-			paddingRight: theme.marginRight,
++			paddingLeft: 4,
++			paddingRight: 12,
+ 		};
+ 		const listItemPressableWithoutCheckbox: ViewStyle = {
+ 			...listItemPressable,
+-			paddingLeft: theme.marginLeft,
+-			paddingRight: theme.marginRight,
++			paddingLeft: 12,
++			paddingRight: 12,
+ 		};
+ 
+ 		const listItemText: TextStyle = {
+ 			flexShrink: 1,
+ 			color: theme.color,
+-			fontSize: theme.fontSize,
++			fontSize: 15,
++			fontWeight: '600',
++			lineHeight: 20,
+ 		};
+ 
+-		const listItemTextWithCheckbox = { ...listItemText };
+-
+-		const selectionWrapperSelected = { ...selectionWrapper };
+-		selectionWrapperSelected.backgroundColor = theme.selectedColor;
+-		selectionWrapperSelected.borderColor = theme.selectedColor;
+-		selectionWrapperSelected.borderTopWidth = 1;
+-		selectionWrapperSelected.borderBottomWidth = 1;
+-		selectionWrapperSelected.marginVertical = -1;
++		const listItemCard: ViewStyle = {
++			backgroundColor: theme.raisedBackgroundColor,
++			borderColor: theme.dividerColor,
++			borderWidth: 1,
++			borderRadius: 12,
++			marginHorizontal: 10,
++			marginBottom: 6,
++			height: NOTE_CARD_HEIGHT,
++			overflow: 'hidden',
++			elevation: 1,
++		};
+ 
+ 		return StyleSheet.create({
+-			listItemDivider,
+ 			listItemText,
+ 			selectionWrapper,
+ 			listItemPressableWithoutCheckbox,
+ 			listItemPressableWithCheckbox,
+-			listItemTextWithCheckbox,
++			contentRow: {
++				flexDirection: 'row',
++				alignItems: 'flex-start',
++			},
++			textColumn: {
++				flex: 1,
++				minWidth: 0,
++			},
++			listItemCard,
++			listItemCardSelected: {
++				...listItemCard,
++				backgroundColor: theme.selectedColor,
++				borderColor: theme.urlColor,
++			},
+ 			highlightedText: {
+ 				backgroundColor: theme.searchMarkerBackgroundColor,
+ 				color: theme.searchMarkerColor,
+ 			},
+-			selectionWrapperSelected,
+ 			checkboxStyle: {
+ 				color: theme.color,
+-				paddingLeft: theme.marginLeft,
+-				paddingRight: 10,
++				paddingLeft: 10,
++				paddingTop: 8,
++				paddingRight: 0,
+ 			},
+ 			checkedOpacityStyle: {
+-				opacity: 0.4,
++				opacity: 0.55,
++			},
++			excerptText: {
++				color: theme.colorFaded,
++				fontSize: 12.5,
++				lineHeight: NOTE_EXCERPT_LINE_HEIGHT,
++				marginTop: NOTE_EXCERPT_MARGIN_TOP,
++				height: NOTE_EXCERPT_HEIGHT,
++			},
++			datePill: {
++				alignSelf: 'flex-start',
++				marginTop: NOTE_DATE_MARGIN_TOP,
++				height: NOTE_DATE_HEIGHT,
++				justifyContent: 'center',
++				borderRadius: 5,
++				paddingHorizontal: 6,
++				backgroundColor: theme.backgroundColor4Dimmed,
++			},
++			datePillSelected: {
++				backgroundColor: theme.backgroundColor2,
++			},
++			dateText: {
++				color: theme.urlColor,
++				fontSize: 10.5,
++				fontWeight: '500',
++				lineHeight: 14,
++			},
++			thumbnail: {
++				width: NOTE_THUMBNAIL_SIZE,
++				height: NOTE_THUMBNAIL_SIZE,
++				borderRadius: 8,
++				marginLeft: 10,
++				backgroundColor: theme.backgroundColor3,
++			},
++			thumbnailPlaceholder: {
++				width: NOTE_THUMBNAIL_SIZE,
++				height: NOTE_THUMBNAIL_SIZE,
++				borderRadius: 8,
++				marginLeft: 10,
++				backgroundColor: theme.backgroundColor3,
+ 			},
+-			uncheckedOpacityStyle: { },
+ 		});
+-	}, [themeId, showTopBorder]);
++	}, [themeId]);
+ };
+ 
+ const NoteItemComponent: React.FC<Props> = memo(props => {
+-	const styles = useStyles(props.themeId, props.index !== 0);
++	const styles = useStyles(props.themeId);
+ 	const suppressPressUntilRef = useRef(0);
+ 
+ 	const todoCheckbox_change = useCallback(async (checked: boolean) => {
+@@ -162,18 +237,15 @@ const NoteItemComponent: React.FC<Props> = memo(props => {
+ 		});
+ 	}, [props.dispatch, props.note, props.noteSelectionEnabled]);
+ 
+-
+ 	const note = props.note ?? {};
+ 	const isTodo = !!Number(note.is_todo);
+ 	const checkboxChecked = !!Number(note.todo_completed);
++	const updatedTime = Number(note.user_updated_time || note.updated_time || 0);
++	const preview = useNoteListPreview(note.id, updatedTime);
+ 
+-	const checkboxStyle = styles.checkboxStyle;
+-	const listItemTextStyle = isTodo ? styles.listItemTextWithCheckbox : styles.listItemText;
+-	const opacityStyle = isTodo && checkboxChecked ? styles.checkedOpacityStyle : styles.uncheckedOpacityStyle;
++	const listItemTextStyle = styles.listItemText;
+ 	const isSelected = props.noteSelectionEnabled && props.selectedNoteIds.includes(note.id);
+ 
+-	const selectionWrapperStyle = isSelected ? styles.selectionWrapperSelected : styles.selectionWrapper;
+-
+ 	const noteTitle = Note.displayTitle(note);
+ 	const highlightedWord = props.highlightedWord;
+ 	const displayedNoteTitle = highlightedWord ? noteTitle.split(new RegExp(`(${escapeRegExp(highlightedWord)})`, 'i')).map((part, index) => {
+@@ -183,7 +255,7 @@ const NoteItemComponent: React.FC<Props> = memo(props => {
+ 	const onLongPressProps = useOnLongPressProps({ onLongPress, actionDescription: selectDeselectLabel });
+ 
+ 	const todoCheckbox = isTodo ? <Checkbox
+-		style={checkboxStyle}
++		style={styles.checkboxStyle}
+ 		checked={checkboxChecked}
+ 		onChange={todoCheckbox_change}
+ 		accessibilityLabel={_('to-do: %s', noteTitle)}
+@@ -196,18 +268,33 @@ const NoteItemComponent: React.FC<Props> = memo(props => {
+ 		accessibilityState: { selected: isSelected },
+ 		...onLongPressProps,
+ 	};
++
++	const cardStyles = [
++		styles.listItemCard,
++		isSelected ? styles.listItemCardSelected : null,
++		isTodo && checkboxChecked ? styles.checkedOpacityStyle : null,
++	];
++
++	const dateString = updatedTime ? time.formatMsToLocal(updatedTime, 'YYYY.MM.DD HH:mm') : '';
++
+ 	return (
+-		<View style={opacityStyle}>
+-			<View style={styles.listItemDivider}/>
++		<View style={cardStyles}>
+ 			<MultiTouchableOpacity
+ 				{...pressableProps}
+ 				containerProps={{
+-					style: selectionWrapperStyle,
++					style: styles.selectionWrapper,
+ 				}}
+ 				onPress={onPress}
+ 				beforePressable={todoCheckbox}
+ 			>
+-				<Text style={listItemTextStyle}>{displayedNoteTitle}</Text>
++				<View style={styles.contentRow}>
++					<View style={styles.textColumn}>
++						<Text style={listItemTextStyle} numberOfLines={1}>{displayedNoteTitle}</Text>
++						<Text style={styles.excerptText} numberOfLines={3}>{preview.excerpt || ' '}</Text>
++						{dateString ? <View style={[styles.datePill, isSelected ? styles.datePillSelected : null]}><Text style={styles.dateText}>{dateString}</Text></View> : null}
++					</View>
++					{preview.thumbnailUri ? <Image style={styles.thumbnail} source={{ uri: preview.thumbnailUri }} resizeMode="cover" resizeMethod="resize" fadeDuration={0} /> : preview.thumbnailPending ? <View style={styles.thumbnailPlaceholder}/> : null}
++				</View>
+ 			</MultiTouchableOpacity>
+ 		</View>
+ 	);
+diff --git a/packages/app-mobile/components/NoteList.tsx b/packages/app-mobile/components/NoteList.tsx
+index 7876313..76cf690 100644
+--- a/packages/app-mobile/components/NoteList.tsx
++++ b/packages/app-mobile/components/NoteList.tsx
+@@ -4,7 +4,7 @@ import { Component } from 'react';
+ 
+ import { connect } from 'react-redux';
+ import { Dispatch } from 'redux';
+-import { FlatList, Text, StyleSheet, Button, View } from 'react-native';
++import { FlatList, Text, StyleSheet, Button, View, LayoutChangeEvent } from 'react-native';
+ import { FolderEntity, NoteEntity } from '@joplin/lib/services/database/types';
+ import { AppState } from '../utils/types';
+ import getEmptyFolderMessage from '@joplin/lib/components/shared/NoteList/getEmptyFolderMessage';
+@@ -12,7 +12,11 @@ import Folder from '@joplin/lib/models/Folder';
+ 
+ import { _ } from '@joplin/lib/locale';
+ import NoteItem from './NoteItem';
++import FolderCards from './FolderCards';
++import { getTrashFolderId } from '@joplin/lib/services/trash';
+ import { themeStyle } from './global-style';
++import { clearNoteListPreviewQueue } from './NoteListPreview';
++import { NOTE_LIST_ITEM_HEIGHT, NOTE_LIST_TOP_SPACING } from './NoteListLayout';
+ 
+ interface NoteListProps {
+ 	themeId: number;
+@@ -22,9 +26,14 @@ interface NoteListProps {
+ 	folders: FolderEntity[];
+ 	noteSelectionEnabled?: boolean;
+ 	selectedFolderId: string|null;
++	notesParentType: string;
+ }
+ 
+-class NoteListComponent extends Component<NoteListProps> {
++interface NoteListState {
++	headerHeight: number;
++}
++
++class NoteListComponent extends Component<NoteListProps, NoteListState> {
+ 	private rootRef_: FlatList;
+ 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- StyleSheet.NamedStyles<T> requires T to be the style record being passed; `any` matches the existing pattern in other mobile components
+ 	private styles_: Record<string, StyleSheet.NamedStyles<any>>;
+@@ -33,13 +42,13 @@ class NoteListComponent extends Component<NoteListProps> {
+ 		super(props);
+ 
+ 		this.state = {
+-			items: [],
+-			selectedItemIds: [],
++			headerHeight: NOTE_LIST_TOP_SPACING,
+ 		};
+ 		this.rootRef_ = null;
+ 		this.styles_ = {};
+ 
+ 		this.createNotebookButton_click = this.createNotebookButton_click.bind(this);
++		this.onHeaderLayout_ = this.onHeaderLayout_.bind(this);
+ 	}
+ 
+ 	private styles() {
+@@ -62,6 +71,12 @@ class NoteListComponent extends Component<NoteListProps> {
+ 			noNotebookView: {
+ 
+ 			},
++			list: {
++				backgroundColor: theme.backgroundColor,
++			},
++			listContent: {
++				paddingBottom: 96,
++			},
+ 		};
+ 
+ 		this.styles_[themeId] = StyleSheet.create(styles);
+@@ -76,24 +91,37 @@ class NoteListComponent extends Component<NoteListProps> {
+ 		});
+ 	}
+ 
++	private onHeaderLayout_(event: LayoutChangeEvent) {
++		const headerHeight = Math.ceil(event.nativeEvent.layout.height);
++		if (headerHeight !== this.state.headerHeight) {
++			this.setState({ headerHeight });
++		}
++	}
++
++	private folderChildren() {
++		if (this.props.notesParentType !== 'Folder' || this.props.noteSelectionEnabled) return [];
++		const selectedFolderId = this.props.selectedFolderId;
++		if (!selectedFolderId || selectedFolderId === Folder.conflictFolderId() || selectedFolderId === getTrashFolderId()) return [];
++
++		return this.props.folders
++			.filter(folder => folder.parent_id === selectedFolderId && !folder.deleted_time && folder.id !== Folder.conflictFolderId())
++			.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'zh-CN'));
++	}
++
+ 	public UNSAFE_componentWillReceiveProps(newProps: NoteListProps) {
+ 		// Make sure scroll position is reset when switching from one folder to another or to a tag list.
+-		if (this.rootRef_ && newProps.notesSource !== this.props.notesSource) {
+-			this.rootRef_.scrollToOffset({ offset: 0, animated: false });
++		if (newProps.notesSource !== this.props.notesSource) {
++			clearNoteListPreviewQueue();
++			if (this.rootRef_) this.rootRef_.scrollToOffset({ offset: 0, animated: false });
+ 		}
+ 	}
+ 
+ 	public render() {
+ 		// `enableEmptySections` is to fix this warning: https://github.com/FaridSafi/react-native-gifted-listview/issues/39
++		const folderChildren = this.folderChildren();
++		const hasItems = this.props.items.length > 0;
+ 
+-		if (this.props.items.length) {
+-			return <FlatList
+-				ref={ref => { this.rootRef_ = ref; }}
+-				data={this.props.items}
+-				renderItem={({ item, index }) => <NoteItem note={item} index={index} />}
+-				keyExtractor={item => item.id}
+-			/>;
+-		} else {
++		if (!hasItems && !folderChildren.length) {
+ 			if (!Folder.atLeastOneRealFolderExists(this.props.folders)) {
+ 				const noItemMessage = _('You currently have no notebooks.');
+ 				return (
+@@ -108,6 +136,36 @@ class NoteListComponent extends Component<NoteListProps> {
+ 				</Text>;
+ 			}
+ 		}
++
++		const listHeader = <View style={{ paddingTop: NOTE_LIST_TOP_SPACING }} onLayout={this.onHeaderLayout_}>
++			{folderChildren.length ? <FolderCards
++				folders={folderChildren}
++				themeId={this.props.themeId}
++				onFolderPress={folder => this.props.dispatch({
++					type: 'NAV_GO',
++					routeName: 'Notes',
++					folderId: folder.id,
++				})}
++			/> : null}
++		</View>;
++
++		return <FlatList
++			ref={ref => { this.rootRef_ = ref; }}
++			data={this.props.items}
++			renderItem={({ item, index }) => <NoteItem note={item} index={index} />}
++			keyExtractor={item => item.id}
++			style={this.styles().list}
++			contentContainerStyle={this.styles().listContent}
++			getItemLayout={(_data, index) => ({
++				length: NOTE_LIST_ITEM_HEIGHT,
++				offset: this.state.headerHeight + NOTE_LIST_ITEM_HEIGHT * index,
++				index,
++			})}
++			ListHeaderComponent={listHeader}
++			ListEmptyComponent={<Text style={this.styles().noItemMessage}>
++				{getEmptyFolderMessage(this.props.folders, this.props.selectedFolderId)}
++			</Text>}
++		/>;
+ 	}
+ }
+ 
+@@ -120,6 +178,7 @@ const NoteList = connect((state: AppState) => {
+ 		themeId: state.settings.theme,
+ 		noteSelectionEnabled: state.noteSelectionEnabled,
+ 		selectedFolderId: state.selectedFolderId,
++		notesParentType: state.notesParentType,
+ 	};
+ })(NoteListComponent);
+ 
+diff --git a/packages/app-mobile/components/NoteListLayout.ts b/packages/app-mobile/components/NoteListLayout.ts
+new file mode 100644
+index 0000000..f12dbd2
+--- /dev/null
++++ b/packages/app-mobile/components/NoteListLayout.ts
+@@ -0,0 +1,18 @@
++// Compact card metrics: one-line title, three-line excerpt, slim date pill.
++// Keeps the row height fixed so FlatList's getItemLayout and the scrollbar stay
++// accurate while fitting at least five cards on a standard phone screen.
++export const NOTE_LIST_TOP_SPACING = 6;
++export const NOTE_THUMBNAIL_SIZE = 64;
++
++export const NOTE_TITLE_HEIGHT = 20;
++export const NOTE_EXCERPT_MARGIN_TOP = 2;
++export const NOTE_EXCERPT_LINE_HEIGHT = 17;
++export const NOTE_EXCERPT_HEIGHT = 51;
++export const NOTE_DATE_MARGIN_TOP = 3;
++export const NOTE_DATE_HEIGHT = 18;
++export const NOTE_CARD_PADDING = 16;
++export const NOTE_CARD_BORDER = 2;
++
++export const NOTE_CARD_HEIGHT = NOTE_CARD_PADDING + NOTE_TITLE_HEIGHT + NOTE_EXCERPT_MARGIN_TOP + NOTE_EXCERPT_HEIGHT + NOTE_DATE_MARGIN_TOP + NOTE_DATE_HEIGHT + NOTE_CARD_BORDER;
++export const NOTE_CARD_MARGIN_BOTTOM = 6;
++export const NOTE_LIST_ITEM_HEIGHT = NOTE_CARD_HEIGHT + NOTE_CARD_MARGIN_BOTTOM;
+diff --git a/packages/app-mobile/components/NoteListPreview.ts b/packages/app-mobile/components/NoteListPreview.ts
+new file mode 100644
+index 0000000..c0603ec
+--- /dev/null
++++ b/packages/app-mobile/components/NoteListPreview.ts
+@@ -0,0 +1,304 @@
++import Note from '@joplin/lib/models/Note';
++import Resource from '@joplin/lib/models/Resource';
++import shim from '@joplin/lib/shim';
++import Logger from '@joplin/utils/Logger';
++import resizeImage from '../utils/image/resizeImage';
++
++export interface NoteListPreview {
++	excerpt: string;
++	thumbnailUri: string | null;
++	thumbnailPending: boolean;
++}
++
++interface ThumbnailInfo {
++	resourceId: string;
++	sourcePath: string;
++	cachePath: string;
++	cacheUri: string;
++}
++
++const logger = Logger.create('NoteListPreview');
++const previewCache = new Map<string, Promise<NoteListPreview>>();
++const subscribers = new Map<string, Set<()=> void>>();
++const pendingCacheKeysByResource = new Map<string, Set<string>>();
++const queuedResourceIds = new Set<string>();
++const processingResourceIds = new Set<string>();
++const failedResourceIds = new Set<string>();
++const thumbnailReadyPaths = new Set<string>();
++const thumbnailQueue: ThumbnailInfo[] = [];
++
++let processing = false;
++let thumbnailCacheDirPromise: Promise<void> | null = null;
++
++const PREVIEW_CACHE_LIMIT = 4096;
++const THUMBNAIL_MAX_SIZE = 168;
++const THUMBNAIL_JPEG_QUALITY = 0.7;
++
++const cacheKey = (noteId: string, updatedTime: number) => `${noteId}:${updatedTime}`;
++
++const thumbnailCacheDir = () => `${shim.fsDriver().getCacheDirectoryPath()}/note-list-thumbnails`;
++
++const ensureThumbnailCacheDir = async () => {
++	if (!thumbnailCacheDirPromise) {
++		thumbnailCacheDirPromise = (async () => {
++			const dir = thumbnailCacheDir();
++			if (!(await shim.fsDriver().exists(dir))) {
++				await shim.fsDriver().mkdir(dir);
++			}
++		})();
++	}
++
++	try {
++		await thumbnailCacheDirPromise;
++	} catch (error) {
++		thumbnailCacheDirPromise = null;
++		throw error;
++	}
++};
++
++const toFileUri = (path: string) => encodeURI(path.startsWith('file://') ? path : `file://${path}`);
++
++// This is only a plain-text preview, so remove the most common Markdown/HTML
++// syntax rather than trying to render the whole note in every list row.
++const bodyToExcerpt = (body: string) => {
++	let text = (body || '');
++	text = text.replace(/```[\s\S]*?```/g, ' ');
++	text = text.replace(/`([^`]*)`/g, '$1');
++	text = text.replace(/<style[\s\S]*?<\/style>/gi, ' ');
++	text = text.replace(/<script[\s\S]*?<\/script>/gi, ' ');
++	text = text.replace(/<[^>]*>/g, ' ');
++	text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ');
++	text = text.replace(/!\[[^\]]*\]\[[^\]]*\]/g, ' ');
++	text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
++	text = text.replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1');
++	text = text.replace(/^\s{0,3}#{1,6}\s+/gm, '');
++	text = text.replace(/^\s{0,3}>\s?/gm, '');
++	text = text.replace(/^\s{0,3}[-*+]\s+\[[ xX]\]\s+/gm, '');
++	text = text.replace(/^\s{0,3}[-*+]\s+/gm, '');
++	text = text.replace(/^\s{0,3}\d+\.\s+/gm, '');
++	text = text.replace(/[*_~]+/g, '');
++	text = text.replace(/&nbsp;/gi, ' ');
++	text = text.replace(/&amp;/gi, '&');
++	text = text.replace(/&lt;/gi, '<');
++	text = text.replace(/&gt;/gi, '>');
++	text = text.replace(/&quot;/gi, '"');
++	text = text.replace(/\s+/g, ' ').trim();
++	return text.slice(0, 600);
++};
++
++const extractResourceIds = (body: string, serializedIds: string) => {
++	let ids = Note.unserializeExtractedResourceIds(serializedIds || '');
++	if (!ids.length) {
++		const found: string[] = [];
++		const re = /:\/([0-9a-f]{32})/gi;
++		let match: RegExpExecArray | null;
++		while ((match = re.exec(body || '')) !== null) found.push(match[1]);
++		ids = Array.from(new Set(found));
++	}
++	return ids;
++};
++
++const loadThumbnailInfo = async (resourceIds: string[]): Promise<ThumbnailInfo | null> => {
++	for (const resourceId of resourceIds) {
++		try {
++			const resource = await Resource.load(resourceId, {
++				fields: ['id', 'mime', 'size', 'file_extension', 'updated_time', 'blob_updated_time', 'encryption_blob_encrypted'],
++			});
++			if (!resource) continue;
++			const mime = String(resource.mime || '');
++			if (!mime.startsWith('image/') || mime === 'image/svg+xml') continue;
++			if (resource.encryption_blob_encrypted) continue;
++			if (Number(resource.size) > 8 * 1024 * 1024) continue;
++			const localState = await Resource.localState(resource);
++			if (!localState || localState.fetch_status !== Resource.FETCH_STATUS_DONE) continue;
++
++			const sourcePath = Resource.fullPath(resource);
++			const updatedTime = Number(resource.updated_time || resource.blob_updated_time || 0);
++			const cachePath = `${thumbnailCacheDir()}/${resource.id}-${updatedTime}.jpg`;
++
++			return {
++				resourceId: resource.id,
++				sourcePath,
++				cachePath,
++				cacheUri: toFileUri(cachePath),
++			};
++		} catch (error) {
++			// A missing resource should not prevent the note text from rendering.
++		}
++	}
++	return null;
++};
++
++const notifyPreviewChanged = (key: string) => {
++	const callbacks = subscribers.get(key);
++	if (!callbacks) return;
++	for (const callback of Array.from(callbacks)) callback();
++};
++
++const removeCachedPreview = (key: string) => {
++	previewCache.delete(key);
++	notifyPreviewChanged(key);
++};
++
++const requestThumbnail = (info: ThumbnailInfo, key: string) => {
++	let pendingKeys = pendingCacheKeysByResource.get(info.resourceId);
++	if (!pendingKeys) {
++		pendingKeys = new Set();
++		pendingCacheKeysByResource.set(info.resourceId, pendingKeys);
++	}
++	pendingKeys.add(key);
++
++	if (failedResourceIds.has(info.resourceId) || processingResourceIds.has(info.resourceId) || queuedResourceIds.has(info.resourceId)) {
++		return;
++	}
++
++	queuedResourceIds.add(info.resourceId);
++	thumbnailQueue.push(info);
++	void processThumbnailQueue();
++};
++
++const processThumbnailQueue = async () => {
++	if (processing) return;
++	processing = true;
++
++	try {
++		while (thumbnailQueue.length) {
++			const info = thumbnailQueue.shift();
++			queuedResourceIds.delete(info.resourceId);
++
++			const waitingKeys = pendingCacheKeysByResource.get(info.resourceId);
++			if (!waitingKeys?.size) continue;
++
++			// Only generate thumbnails for rows that are still mounted. If the
++			// user has scrolled past them, drop the pending preview so a later
++			// remount will request the thumbnail again.
++			const hasActiveSubscriber = Array.from(waitingKeys).some(key => {
++				return (subscribers.get(key)?.size || 0) > 0;
++			});
++			if (!hasActiveSubscriber) {
++				pendingCacheKeysByResource.delete(info.resourceId);
++				for (const key of waitingKeys) previewCache.delete(key);
++				continue;
++			}
++
++			processingResourceIds.add(info.resourceId);
++			try {
++				await ensureThumbnailCacheDir();
++				await resizeImage({
++					inputPath: info.sourcePath,
++					outputPath: info.cachePath,
++					maxWidth: THUMBNAIL_MAX_SIZE,
++					maxHeight: THUMBNAIL_MAX_SIZE,
++					format: 'JPEG',
++					quality: THUMBNAIL_JPEG_QUALITY,
++				});
++				if (!(await shim.fsDriver().exists(info.cachePath))) {
++					throw new Error(`Thumbnail was not written: ${info.cachePath}`);
++				}
++				thumbnailReadyPaths.add(info.cachePath);
++			} catch (error) {
++				failedResourceIds.add(info.resourceId);
++				logger.warn(`Could not generate thumbnail for ${info.resourceId}: ${error?.message || error}`);
++			}
++
++			const pendingKeys = Array.from(pendingCacheKeysByResource.get(info.resourceId) || []);
++			pendingCacheKeysByResource.delete(info.resourceId);
++			processingResourceIds.delete(info.resourceId);
++			for (const key of pendingKeys) removeCachedPreview(key);
++
++			// Give the UI a chance to render the newly cached thumbnail before
++			// starting the next image decode.
++			await new Promise(resolve => setTimeout(resolve, 50));
++		}
++	} finally {
++		processing = false;
++		if (thumbnailQueue.length) void processThumbnailQueue();
++	}
++};
++
++const loadPreview = async (noteId: string, key: string): Promise<NoteListPreview> => {
++	const row = await Note.listPreview(noteId) as { body_excerpt?: string; extracted_resource_ids?: string } | null;
++	if (!row) return { excerpt: '', thumbnailUri: null, thumbnailPending: false };
++
++	const excerpt = bodyToExcerpt(row.body_excerpt || '');
++	const resourceIds = extractResourceIds(row.body_excerpt || '', row.extracted_resource_ids || '');
++	const thumbnail = await loadThumbnailInfo(resourceIds);
++
++	if (!thumbnail) {
++		return { excerpt, thumbnailUri: null, thumbnailPending: false };
++	}
++
++	if (failedResourceIds.has(thumbnail.resourceId)) {
++		return { excerpt, thumbnailUri: toFileUri(thumbnail.sourcePath), thumbnailPending: false };
++	}
++
++	if (thumbnailReadyPaths.has(thumbnail.cachePath)) {
++		return { excerpt, thumbnailUri: thumbnail.cacheUri, thumbnailPending: false };
++	}
++
++	if (await shim.fsDriver().exists(thumbnail.cachePath)) {
++		thumbnailReadyPaths.add(thumbnail.cachePath);
++		return { excerpt, thumbnailUri: thumbnail.cacheUri, thumbnailPending: false };
++	}
++
++	requestThumbnail(thumbnail, key);
++	return { excerpt, thumbnailUri: null, thumbnailPending: true };
++};
++
++const loadPreviewSafe = async (noteId: string, key: string): Promise<NoteListPreview> => {
++	try {
++		return await loadPreview(noteId, key);
++	} catch (error) {
++		logger.warn(`Could not load preview for ${noteId}: ${error?.message || error}`);
++		return { excerpt: '', thumbnailUri: null, thumbnailPending: false };
++	}
++};
++
++const evictOldPreviewCaches = () => {
++	while (previewCache.size > PREVIEW_CACHE_LIMIT) {
++		const oldestKey = previewCache.keys().next().value;
++		previewCache.delete(oldestKey);
++	}
++};
++
++export const loadNoteListPreview = (noteId: string, updatedTime: number) => {
++	const key = cacheKey(noteId, updatedTime);
++	const cached = previewCache.get(key);
++	if (cached) {
++		previewCache.delete(key);
++		previewCache.set(key, cached);
++		return cached;
++	}
++
++	const promise = loadPreviewSafe(noteId, key);
++	previewCache.set(key, promise);
++	evictOldPreviewCaches();
++	return promise;
++};
++
++export const subscribeNoteListPreviewUpdates = (noteId: string, updatedTime: number, callback: ()=> void) => {
++	const key = cacheKey(noteId, updatedTime);
++	let callbacks = subscribers.get(key);
++	if (!callbacks) {
++		callbacks = new Set();
++		subscribers.set(key, callbacks);
++	}
++	callbacks.add(callback);
++
++	return () => {
++		const currentCallbacks = subscribers.get(key);
++		if (!currentCallbacks) return;
++		currentCallbacks.delete(callback);
++		if (!currentCallbacks.size) subscribers.delete(key);
++	};
++};
++
++export const clearNoteListPreviewQueue = () => {
++	thumbnailQueue.length = 0;
++	queuedResourceIds.clear();
++
++	for (const keys of pendingCacheKeysByResource.values()) {
++		for (const key of keys) previewCache.delete(key);
++	}
++	pendingCacheKeysByResource.clear();
++};
+diff --git a/packages/app-mobile/components/ScreenHeader/index.tsx b/packages/app-mobile/components/ScreenHeader/index.tsx
+index 9fafcb5..f1723f2 100644
+--- a/packages/app-mobile/components/ScreenHeader/index.tsx
++++ b/packages/app-mobile/components/ScreenHeader/index.tsx
+@@ -115,8 +115,9 @@ class ScreenHeaderComponent extends PureComponent<ScreenHeaderProps, ScreenHeade
+ 				flexDirection: 'row',
+ 				alignItems: 'center',
+ 				backgroundColor: theme.backgroundColor2,
+-				shadowColor: '#000000',
+-				elevation: 5,
++				borderBottomWidth: 1,
++				borderBottomColor: theme.dividerColor,
++				elevation: 0,
+ 			},
+ 			// A small border above the header: Covers the part of the shadow that would otherwise
+ 			// be shown above the header on Android.
+@@ -185,8 +186,9 @@ class ScreenHeaderComponent extends PureComponent<ScreenHeaderProps, ScreenHeade
+ 				textAlignVertical: 'center',
+ 				marginLeft: 10,
+ 				color: theme.colorBright2,
+-				fontWeight: 'bold',
+-				fontSize: theme.fontSize,
++				fontWeight: '600',
++				fontSize: theme.fontSize + 2,
++				letterSpacing: -0.2,
+ 				paddingTop: 15,
+ 				paddingBottom: 15,
+ 			},
+diff --git a/packages/app-mobile/components/global-style.ts b/packages/app-mobile/components/global-style.ts
+index ebffce7..e67b88e 100644
+--- a/packages/app-mobile/components/global-style.ts
++++ b/packages/app-mobile/components/global-style.ts
+@@ -53,10 +53,99 @@ export type ThemeStyle = BaseTheme & typeof baseStyle & {
+ 
+ const themeCache_: Record<string, ThemeStyle> = {};
+ 
++// Soft Card palette for the default Light and Dark themes. Other built-in
++// themes keep their original colours.
++const softCardPalettes: Record<number, Partial<BaseTheme>> = {
++  [Setting.THEME_LIGHT]: {
++    backgroundColor: '#F4F6FA',
++    backgroundColorTransparent: 'rgba(244,246,250,0.92)',
++    oddBackgroundColor: '#F4F6FA',
++    color: '#1D2433',
++    colorError: '#D14343',
++    colorCorrect: '#2DA44E',
++    colorWarn: '#945600',
++    colorWarnUrl: '#1D7AFC',
++    colorFaded: '#667085',
++    dividerColor: '#E4E9F1',
++    selectedColor: '#EAF2FF',
++    urlColor: '#1D7AFC',
++    colorErrorSelected: '#B42318',
++    shadowColor: 'rgba(16,24,40,0.16)',
++    backgroundColor2: '#FFFFFF',
++    color2: '#1D2433',
++    selectedColor2: '#EAF2FF',
++    colorError2: '#D14343',
++    colorPublished2: '#1D7AFC',
++    colorWarn2: '#945600',
++    colorWarn3: '#C2410C',
++    backgroundColorTransparent2: 'rgba(15,20,28,0.38)',
++    backgroundColor3: '#F4F6FA',
++    backgroundColorHover3: '#EAF2FF',
++    color3: '#667085',
++    backgroundColor4: '#FFFFFF',
++    color4: '#1D7AFC',
++    backgroundColor4Dimmed: '#EAF2FF',
++    raisedBackgroundColor: '#FFFFFF',
++    raisedColor: '#1D2433',
++    searchMarkerBackgroundColor: '#FDE68A',
++    searchMarkerColor: '#1D2433',
++    warningBackgroundColor: '#FFF6E5',
++    destructiveColor: '#D14343',
++    tableBackgroundColor: '#F8FAFD',
++    codeBackgroundColor: '#F4F6FA',
++    codeBorderColor: '#E4E9F1',
++    codeColor: '#1D2433',
++    headerBackgroundColor: '#FFFFFF',
++    textSelectionColor: '#1D7AFC',
++    colorBright2: '#1D2433',
++  },
++  [Setting.THEME_DARK]: {
++    backgroundColor: '#0F141C',
++    backgroundColorTransparent: 'rgba(15,20,28,0.92)',
++    oddBackgroundColor: '#0F141C',
++    color: '#EAF0F7',
++    colorError: '#FF7B7B',
++    colorCorrect: '#6FD38A',
++    colorWarn: '#FFD18A',
++    colorWarnUrl: '#7AB1FF',
++    colorFaded: '#9AA7B8',
++    dividerColor: '#2A3442',
++    selectedColor: '#1B3357',
++    urlColor: '#5DA0FF',
++    colorErrorSelected: '#FFD7D7',
++    shadowColor: 'rgba(0,0,0,0.5)',
++    backgroundColor2: '#171E29',
++    color2: '#EAF0F7',
++    selectedColor2: '#1B3357',
++    colorError2: '#FF7B7B',
++    colorPublished2: '#7AB1FF',
++    colorWarn2: '#FFD18A',
++    colorWarn3: '#FFD18A',
++    backgroundColorTransparent2: 'rgba(0,0,0,0.55)',
++    backgroundColor3: '#0F141C',
++    backgroundColorHover3: '#1B3357',
++    color3: '#9AA7B8',
++    backgroundColor4: '#171E29',
++    color4: '#5DA0FF',
++    backgroundColor4Dimmed: '#1B3357',
++    raisedBackgroundColor: '#171E29',
++    raisedColor: '#EAF0F7',
++    warningBackgroundColor: '#3A2A12',
++    destructiveColor: '#FF7B7B',
++    tableBackgroundColor: '#171E29',
++    codeBackgroundColor: '#171E29',
++    codeBorderColor: '#2A3442',
++    codeColor: '#EAF0F7',
++    headerBackgroundColor: '#171E29',
++    textSelectionColor: '#5DA0FF',
++    colorBright2: '#EAF0F7',
++  },
++};
++
+ function extraStyles(theme: BaseTheme) {
+ 	const icon: TextStyle = {
+ 		color: theme.color,
+-		fontSize: 30,
++		fontSize: 26,
+ 	};
+ 
+ 	const lineInput: TextStyle = {
+@@ -93,7 +182,8 @@ function extraStyles(theme: BaseTheme) {
+ 	const headerStyle: TextStyle = {
+ 		color: theme.color,
+ 		fontSize: fontSize * 1.2,
+-		fontWeight: 'bold',
++		fontWeight: '600',
++		letterSpacing: -0.2,
+ 	};
+ 
+ 	const headerWrapperStyle: TextStyle = {
+@@ -134,7 +224,7 @@ function extraStyles(theme: BaseTheme) {
+ 		backgroundColor5: theme.backgroundColor5 ?? theme.color4,
+ 
+ 		backgroundColorHover4: Color(theme.color4).alpha(0.12).rgb().string(),
+-		borderRadius: 8,
++		borderRadius: 12,
+ 
+ 		shadowColorOpaque: Color(theme.shadowColor).alpha(1).rgb().string(),
+ 		shadowOpacity: Color(theme.shadowColor).alpha(),
+@@ -166,7 +256,11 @@ function themeStyle(theme: number) {
+ 	const cacheKey = [theme].join('-');
+ 	if (themeCache_[cacheKey]) return themeCache_[cacheKey];
+ 
+-	const baseTheme = themeById(theme);
++	const softCardPalette = softCardPalettes[theme];
++	const baseTheme = {
++		...themeById(theme),
++		...(softCardPalette ?? {}),
++	};
+ 	const output: ThemeStyle = {
+ 		...baseStyle,
+ 		...baseTheme,
+diff --git a/packages/app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx b/packages/app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx
+index 57ce58d..d3fb922 100644
+--- a/packages/app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx
++++ b/packages/app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx
+@@ -24,6 +24,7 @@ import Clipboard from '@react-native-clipboard/clipboard';
+ import { ReactElement, ReactNode } from 'react';
+ import SectionHeader from './SectionHeader';
+ import ExportProfileButton, { exportProfileButtonTitle } from './NoteExportSection/ExportProfileButton';
++import ImportProfileButton from './NoteExportSection/ImportProfileButton';
+ import SettingComponent from './SettingComponent';
+ import ExportDebugReportButton, { exportDebugReportTitle } from './NoteExportSection/ExportDebugReportButton';
+ import SectionSelector from './SectionSelector';
+@@ -135,13 +136,6 @@ class ConfigScreenComponent extends BaseScreenComponent<ConfigScreenProps, Confi
+ 		void NavService.go('EncryptionConfig');
+ 	};
+ 
+-	private onShowSyncWizard_ = () => {
+-		this.props.dispatch({
+-			type: 'SYNC_WIZARD_VISIBLE_CHANGE',
+-			visible: true,
+-		});
+-	};
+-
+ 	private saveButton_press = async () => {
+ 		if (this.state.changedSettingKeys.includes('sync.target') && this.state.settings['sync.target'] === SyncTargetRegistry.nameToId('filesystem')) {
+ 			if (Platform.OS === 'android') {
+@@ -550,7 +544,6 @@ class ConfigScreenComponent extends BaseScreenComponent<ConfigScreenProps, Confi
+ 		}
+ 
+ 		if (section.name === 'sync') {
+-			addSettingButton('sync_wizard_button', _('Open Sync Wizard...'), this.onShowSyncWizard_);
+ 			addSettingButton('e2ee_config_button', _('Encryption Config'), this.e2eeConfig_);
+ 		}
+ 
+@@ -614,6 +607,10 @@ class ConfigScreenComponent extends BaseScreenComponent<ConfigScreenProps, Confi
+ 				<ExportProfileButton key='export_data' styles={this.styles()}/>,
+ 				exportProfileButtonTitle(),
+ 			);
++			addSettingComponent(
++				<ImportProfileButton key='import_data' styles={this.styles()}/>,
++				'从官方版导入配置档案',
++			);
+ 		}
+ 
+ 		if (section.name === 'moreInfo') {
+diff --git a/packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/ImportProfileButton.tsx b/packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/ImportProfileButton.tsx
+new file mode 100644
+index 0000000..ff0cdb7
+--- /dev/null
++++ b/packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/ImportProfileButton.tsx
+@@ -0,0 +1,64 @@
++import * as React from 'react';
++import { useCallback, useState } from 'react';
++import { Alert } from 'react-native';
++import shim from '@joplin/lib/shim';
++import importProfileFromExport from './utils/importProfile';
++import { ConfigScreenStyles } from '../configScreenStyles';
++import SettingsButton from '../SettingsButton';
++
++interface Props {
++	styles: ConfigScreenStyles;
++}
++
++const title = '从官方版导入配置档案';
++const description = '选择官方版“导出配置档案”生成的 JoplinProfileExport 文件夹。会在本机新建并切换到一个新的配置档案，不覆盖当前数据；笔记、图片和同步设置随档案保留，不需要重新同步。插件文件不包含在官方导出里，需要之后重新安装。';
++
++const ImportProfileButton = (props: Props) => {
++	const [importing, setImporting] = useState(false);
++	const [progress, setProgress] = useState(0);
++
++	const startImport = useCallback(async () => {
++		setImporting(true);
++		setProgress(0);
++
++		try {
++			const selectedUri = await shim.fsDriver().getExternalDirectoryPath();
++			if (!selectedUri) {
++				setImporting(false);
++				return;
++			}
++
++			await importProfileFromExport(selectedUri, files => setProgress(files));
++		} catch (error) {
++			setImporting(false);
++			Alert.alert('导入配置档案失败', error?.message ? error.message : String(error));
++		}
++	}, []);
++
++	const onPress = useCallback(() => {
++		Alert.alert(
++			title,
++			'请先在官方版 Joplin 的“配置 → 导入/导出 → 导出配置档案”中导出，然后选择导出的 JoplinProfileExport 文件夹。导入完成后应用会自动重启；原有配置档案不会被删除。',
++			[
++				{ text: '取消', style: 'cancel' },
++				{ text: '选择文件夹', onPress: () => { void startImport(); } },
++			],
++		);
++	}, [startImport]);
++
++	const importingTitle = progress > 0
++		? `正在导入配置档案… 已复制 ${progress} 个资源文件`
++		: '正在导入配置档案…';
++
++	return (
++		<SettingsButton
++			styles={props.styles}
++			title={importing ? importingTitle : title}
++			description={description}
++			clickHandler={onPress}
++			disabled={importing}
++		/>
++	);
++};
++
++export default ImportProfileButton;
+diff --git a/packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/utils/importProfile.ts b/packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/utils/importProfile.ts
+new file mode 100644
+index 0000000..33513d4
+--- /dev/null
++++ b/packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/utils/importProfile.ts
+@@ -0,0 +1,97 @@
++import shim from '@joplin/lib/shim';
++import { createNewProfile } from '@joplin/lib/services/profileConfig';
++import RNSAF, { DocumentFileDetail } from '@joplin/react-native-saf-x';
++import { getDatabaseName, getResourceDir, loadProfileConfig, saveProfileConfig } from '../../../../../services/profiles';
++import Logger from '@joplin/utils/Logger';
++
++const logger = Logger.create('importProfile');
++
++const databaseDir = '/data/data/net.cozic.joplin/databases';
++
++const ensureDir = async (path: string) => {
++	if (!(await shim.fsDriver().exists(path))) {
++		await shim.fsDriver().mkdir(path);
++	}
++};
++
++const copyDirectory = async (sourceUri: string, destination: string, stats: { files: number }, onProgress?: (files: number)=> void) => {
++	const entries: DocumentFileDetail[] = await RNSAF.listFiles(sourceUri);
++
++	for (const entry of entries) {
++		const destinationPath = `${destination}/${entry.name}`;
++
++		if (entry.type === 'directory') {
++			await ensureDir(destinationPath);
++			await copyDirectory(entry.uri, destinationPath, stats, onProgress);
++		} else if (entry.type === 'file') {
++			await shim.fsDriver().copy(entry.uri, destinationPath);
++			stats.files++;
++			if (onProgress && stats.files % 100 === 0) onProgress(stats.files);
++		}
++	}
++};
++
++const resolveProfileExportDirectory = async (selectedUri: string) => {
++	const candidates = [
++		selectedUri,
++		`${selectedUri}/JoplinProfileExport`,
++	];
++
++	for (const candidate of candidates) {
++		if (await shim.fsDriver().exists(`${candidate}/joplin.sqlite`)) {
++			return candidate;
++		}
++	}
++
++	throw new Error('所选文件夹中没有 joplin.sqlite。请选择官方版“导出配置档案”生成的 JoplinProfileExport 文件夹（或它所在的上一级文件夹）。');
++};
++
++export const importProfileFromExport = async (selectedUri: string, onProgress?: (files: number)=> void) => {
++	const sourceUri = await resolveProfileExportDirectory(selectedUri);
++	const resourcesUri = `${sourceUri}/resources`;
++
++	if (!(await shim.fsDriver().exists(resourcesUri))) {
++		throw new Error(`所选配置档案不完整，缺少 resources 目录：${sourceUri}`);
++	}
++
++	const sourceEntries: DocumentFileDetail[] = await RNSAF.listFiles(sourceUri);
++	const databaseEntries = sourceEntries.filter(entry => {
++		return entry.type === 'file' && /^joplin\.sqlite(?:-[a-z]+)?$/.test(entry.name);
++	});
++
++	if (!databaseEntries.length) {
++		throw new Error('所选配置档案中找不到 joplin.sqlite 数据库文件。');
++	}
++
++	const profileConfig = await loadProfileConfig();
++	const profileName = `官方版导入 ${new Date().toLocaleString('zh-CN', { hour12: false })}`;
++	const { newConfig, newProfile } = createNewProfile(profileConfig, profileName);
++	const targetDatabaseName = getDatabaseName(newProfile, true);
++
++	logger.info(`Importing profile export from ${sourceUri} to profile ${newProfile.id}`);
++
++	await ensureDir(databaseDir);
++
++	for (const entry of databaseEntries) {
++		const suffix = entry.name.substring('joplin.sqlite'.length);
++		await shim.fsDriver().copy(
++			entry.uri,
++			`${databaseDir}/${targetDatabaseName}${suffix}`,
++		);
++	}
++
++	const targetResourceDir = getResourceDir(newProfile, true);
++	await ensureDir(targetResourceDir);
++
++	const stats = { files: 0 };
++	await copyDirectory(resourcesUri, targetResourceDir, stats, onProgress);
++	if (onProgress) onProgress(stats.files);
++
++	newConfig.currentProfileId = newProfile.id;
++	await saveProfileConfig(newConfig);
++
++	logger.info(`Profile imported (${stats.files} resource files). Restarting application.`);
++	shim.restartApp();
++};
++
++export default importProfileFromExport;
+diff --git a/packages/app-mobile/components/screens/ConfigScreen/SettingsToggle.tsx b/packages/app-mobile/components/screens/ConfigScreen/SettingsToggle.tsx
+index ff3e044..2f1e33b 100644
+--- a/packages/app-mobile/components/screens/ConfigScreen/SettingsToggle.tsx
++++ b/packages/app-mobile/components/screens/ConfigScreen/SettingsToggle.tsx
+@@ -34,7 +34,8 @@ const SettingsToggle: FunctionComponent<Props> = props => {
+ 				<Switch
+ 					key="control"
+ 					style={styleSheet.switchSettingControl}
+-					trackColor={{ false: theme.dividerColor }}
++					trackColor={{ false: theme.dividerColor, true: theme.urlColor }}
++					thumbColor="#FFFFFF"
+ 					value={props.value}
+ 					onValueChange={(value: boolean) => void props.updateSettingValue(props.settingId, value)}
+ 					accessibilityHint={props.label}
+diff --git a/packages/app-mobile/components/screens/ConfigScreen/configScreenStyles.ts b/packages/app-mobile/components/screens/ConfigScreen/configScreenStyles.ts
+index ac5ce00..e668768 100644
+--- a/packages/app-mobile/components/screens/ConfigScreen/configScreenStyles.ts
++++ b/packages/app-mobile/components/screens/ConfigScreen/configScreenStyles.ts
+@@ -76,6 +76,7 @@ const configScreenStyles = (themeId: number): ConfigScreenStyles => {
+ 	const settingTextStyle: TextStyle = {
+ 		color: theme.color,
+ 		fontSize: theme.fontSize,
++		fontWeight: '500',
+ 		flex: 1,
+ 		paddingRight: 5,
+ 	};
+@@ -95,6 +96,9 @@ const configScreenStyles = (themeId: number): ConfigScreenStyles => {
+ 		flexDirection: 'row',
+ 		alignItems: 'center',
+ 		paddingEnd: theme.marginRight,
++		marginHorizontal: 8,
++		marginBottom: 2,
++		borderRadius: 12,
+ 	};
+ 
+ 	const sidebarButtonMainText: TextStyle = {
+@@ -198,6 +202,7 @@ const configScreenStyles = (themeId: number): ConfigScreenStyles => {
+ 		headerWrapperStyle: {
+ 			...settingContainerStyle,
+ 			...theme.headerWrapperStyle,
++			borderBottomWidth: 0,
+ 		},
+ 
+ 		switchSettingControl: {
+@@ -214,6 +219,7 @@ const configScreenStyles = (themeId: number): ConfigScreenStyles => {
+ 			backgroundColor: theme.selectedColor,
+ 		},
+ 
++
+ 		sidebarButtonMainText: sidebarButtonMainText,
+ 		sidebarIcon: {
+ 			...sidebarButtonMainText,
+diff --git a/packages/app-mobile/components/screens/Note/Note.tsx b/packages/app-mobile/components/screens/Note/Note.tsx
+index 10e5fb8..14848a5 100644
+--- a/packages/app-mobile/components/screens/Note/Note.tsx
++++ b/packages/app-mobile/components/screens/Note/Note.tsx
+@@ -482,7 +482,7 @@ class NoteScreenComponent extends BaseScreenComponent<ComponentProps, State> imp
+ 		const styles: Record<string, any> = {
+ 			screen: {
+ 				flex: 1,
+-				backgroundColor: theme.backgroundColor,
++				backgroundColor: theme.raisedBackgroundColor,
+ 			},
+ 			bodyTextInput: {
+ 				flex: 1,
+@@ -499,12 +499,13 @@ class NoteScreenComponent extends BaseScreenComponent<ComponentProps, State> imp
+ 
+ 				textAlignVertical: 'top',
+ 				color: theme.color,
+-				backgroundColor: theme.backgroundColor,
++				backgroundColor: theme.raisedBackgroundColor,
+ 				fontSize: this.props.editorFontSize,
+ 				fontFamily: editorFont(this.props.editorFont),
+ 			},
+ 			noteBodyViewer: {
+ 				flex: 1,
++				backgroundColor: theme.raisedBackgroundColor,
+ 			},
+ 			toggleSpaceButtonContent: {
+ 				flex: 1,
+@@ -535,6 +536,7 @@ class NoteScreenComponent extends BaseScreenComponent<ComponentProps, State> imp
+ 			flexDirection: 'row',
+ 			flexBasis: 'auto',
+ 			paddingLeft: theme.marginLeft,
++			backgroundColor: theme.raisedBackgroundColor,
+ 			borderBottomColor: theme.dividerColor,
+ 			borderBottomWidth: 1,
+ 			maxHeight: '40%',
+@@ -548,10 +550,11 @@ class NoteScreenComponent extends BaseScreenComponent<ComponentProps, State> imp
+ 			marginTop: 0,
+ 			paddingLeft: 0,
+ 			color: theme.color,
+-			fontWeight: 'bold',
+-			fontSize: theme.fontSize,
+-			paddingTop: theme.itemMarginTop, // Added for iOS (Not needed for Android??)
+-			paddingBottom: theme.itemMarginBottom, // Added for iOS (Not needed for Android??)
++			fontWeight: '600',
++			fontSize: theme.fontSize + 3,
++			letterSpacing: -0.2,
++			paddingTop: 12,
++			paddingBottom: 12,
+ 		};
+ 
+ 		this.styles_[cacheKey] = StyleSheet.create(styles);
+diff --git a/packages/app-mobile/components/side-menu-content.tsx b/packages/app-mobile/components/side-menu-content.tsx
+index b73cfcc..f462498 100644
+--- a/packages/app-mobile/components/side-menu-content.tsx
++++ b/packages/app-mobile/components/side-menu-content.tsx
+@@ -14,7 +14,6 @@ import { FolderEntity, FolderIcon, FolderIconType } from '@joplin/lib/services/d
+ import { AppState } from '../utils/types';
+ import Setting from '@joplin/lib/models/Setting';
+ import { reg } from '@joplin/lib/registry';
+-import { ProfileConfig } from '@joplin/lib/services/profileConfig/types';
+ import { getTrashFolderIcon, getTrashFolderId } from '@joplin/lib/services/trash';
+ import restoreItems from '@joplin/lib/services/trash/restoreItems';
+ import emptyTrash from '@joplin/lib/services/trash/emptyTrash';
+@@ -42,7 +41,6 @@ interface Props {
+ 	isOnMobileData: boolean;
+ 	notesParentType: string;
+ 	folders: FolderEntity[];
+-	profileConfig: ProfileConfig;
+ 	inboxJopId: string;
+ 	selectedFolderIds: string[];
+ }
+@@ -54,7 +52,7 @@ const syncIconRotation = syncIconRotationValue.interpolate({
+ 	outputRange: ['0deg', '360deg'],
+ });
+ 
+-const folderIconRightMargin = 10;
++const folderIconRightMargin = 6;
+ 
+ let syncIconAnimation: Animated.CompositeAnimation|null = null;
+ 
+@@ -66,27 +64,31 @@ const useStyles = (themeId: number) => {
+ 			flex: 1,
+ 			flexDirection: 'row',
+ 			flexBasis: 'auto',
+-			height: 36,
++			height: 34,
+ 			alignItems: 'center',
+-			paddingLeft: theme.marginLeft,
+-			paddingRight: theme.marginRight,
++			paddingLeft: 10,
++			paddingRight: 10,
++			marginHorizontal: 6,
++			marginBottom: 1,
++			borderRadius: 8,
+ 		};
+ 		const buttonTextStyle: TextStyle = {
+ 			flex: 1,
+ 			color: theme.color,
+-			paddingLeft: 10,
+-			fontSize: theme.fontSize,
++			paddingLeft: 8,
++			fontSize: 14,
++			fontWeight: '500',
+ 		};
+ 		const sidebarIconStyle: TextStyle = {
+-			fontSize: 22,
++			fontSize: 18,
+ 			color: theme.color,
+-			width: 26,
++			width: 22,
+ 			textAlign: 'center',
+ 			textAlignVertical: 'center',
+ 		};
+ 		const folderIconBase: ViewStyle&ImageStyle = {
+ 			marginRight: folderIconRightMargin,
+-			width: 27,
++			width: 22,
+ 		};
+ 		const folderButtonStyle: ViewStyle = {
+ 			...buttonStyle,
+@@ -104,17 +106,28 @@ const useStyles = (themeId: number) => {
+ 		const styles = StyleSheet.create({
+ 			menu: {
+ 				flex: 1,
+-				backgroundColor: theme.backgroundColor,
++				backgroundColor: theme.raisedBackgroundColor,
+ 			},
+ 			button: buttonStyle,
+ 			buttonText: buttonTextStyle,
+ 			syncStatus: {
+-				paddingLeft: theme.marginLeft,
+-				paddingRight: theme.marginRight,
++				paddingLeft: 12,
++				paddingRight: 12,
+ 				color: theme.colorFaded,
+-				fontSize: theme.fontSizeSmaller,
++				fontSize: 11.5,
+ 				flex: 0,
+ 			},
++			bottomPanelToggle: {
++				height: 30,
++				alignItems: 'center',
++				justifyContent: 'center',
++				marginHorizontal: 6,
++				borderRadius: 8,
++			},
++			bottomPanelToggleIcon: {
++				fontSize: 20,
++				color: theme.colorFaded,
++			},
+ 			sidebarIcon: sidebarIconStyle,
+ 			folderButton: folderButtonStyle,
+ 			folderButtonText: folderButtonTextStyle,
+@@ -124,12 +137,13 @@ const useStyles = (themeId: number) => {
+ 			},
+ 			folderToggleIcon: {
+ 				...theme.icon,
++				fontSize: 18,
+ 				color: theme.colorFaded,
+-				paddingTop: 3,
+ 			},
+ 			sideButton: sideButtonStyle,
+ 			sideButtonSelected: {
+ 				...sideButtonStyle,
++				backgroundColor: theme.selectedColor,
+ 			},
+ 			sideButtonText: {
+ 				...buttonTextStyle,
+@@ -145,7 +159,7 @@ const useStyles = (themeId: number) => {
+ 			},
+ 			folderImageIcon: {
+ 				...folderIconBase,
+-				height: 20,
++				height: 17,
+ 				resizeMode: 'contain',
+ 			},
+ 		});
+@@ -177,21 +191,29 @@ const FolderItem: React.FC<FolderItemProps> = props => {
+ 		const theme = themeStyle(props.themeId);
+ 
+ 		return StyleSheet.create({
+-			buttonWrapper: { flex: 1, flexDirection: 'row' },
++			buttonWrapper: {
++				flex: 1,
++				flexDirection: 'row',
++				marginHorizontal: 6,
++				marginBottom: 1,
++				borderRadius: 8,
++				overflow: 'hidden',
++				backgroundColor: props.selected ? theme.selectedColor : undefined,
++			},
+ 			folderButton: {
+ 				flex: 1,
+ 				flexDirection: 'row',
+ 				flexBasis: 'auto',
+-				height: 36,
++				height: 34,
+ 				alignItems: 'center',
+-				paddingRight: theme.marginRight,
++				paddingRight: 8,
+ 
+ 				backgroundColor: props.selected ? theme.selectedColor : undefined,
+-				paddingLeft: props.depth * 10 + theme.marginLeft,
++				paddingLeft: props.depth * 9 + 10,
+ 			},
+ 			iconWrapper: {
+-				paddingLeft: 10,
+-				paddingRight: 10,
++				paddingLeft: 6,
++				paddingRight: 6,
+ 				backgroundColor: props.selected ? theme.selectedColor : undefined,
+ 			},
+ 			conflictFolderButtonText: {
+@@ -345,6 +367,7 @@ const SideMenuContentComponent = (props: Props) => {
+ 	};
+ 
+ 	const [folderMenuVisible, setFolderMenuVisible] = useState(false);
++	const [bottomPanelExpanded, setBottomPanelExpanded] = useState(false);
+ 	const [folderMenuTitle, setFolderMenuTitle] = useState('');
+ 	const [folderMenuOptions, setFolderMenuOptions] = useState<MenuOption[]>([]);
+ 	const folder_longPress = async (folderOrAll: FolderEntity | string) => {
+@@ -478,15 +501,6 @@ const SideMenuContentComponent = (props: Props) => {
+ 		});
+ 	};
+ 
+-	const switchProfileButton_press = () => {
+-		props.dispatch({ type: 'SIDE_MENU_CLOSE' });
+-
+-		props.dispatch({
+-			type: 'NAV_GO',
+-			routeName: 'ProfileSwitcher',
+-		});
+-	};
+-
+ 	const configButton_press = () => {
+ 		props.dispatch({ type: 'SIDE_MENU_CLOSE' });
+ 		void NavService.go('Config');
+@@ -625,28 +639,12 @@ const SideMenuContentComponent = (props: Props) => {
+ 
+ 	const makeDivider = (key: string) => {
+ 		const theme = themeStyle(props.themeId);
+-		return <View role='separator' style={{ marginTop: 15, marginBottom: 15, flex: -1, borderBottomWidth: 1, borderBottomColor: theme.dividerColor }} key={key}></View>;
++		return <View role='separator' style={{ marginTop: 5, marginBottom: 5, flex: -1, borderBottomWidth: 1, borderBottomColor: theme.dividerColor }} key={key}></View>;
+ 	};
+ 
+ 	const renderBottomPanel = () => {
+-		const theme = themeStyle(props.themeId);
+-
+ 		const items = [];
+ 
+-		items.push(makeDivider('divider_1'));
+-
+-		items.push(renderSidebarButton('newFolder_button', _('New Notebook'), 'folder-open', { onPress: newFolderButton_press }));
+-
+-		items.push(renderSidebarButton('tag_button', _('Tags'), 'pricetag', { onPress: tagButton_press }));
+-
+-		if (props.profileConfig && props.profileConfig.profiles.length > 1) {
+-			items.push(renderSidebarButton('switchProfile_button', _('Switch profile'), 'people-circle-outline', { onPress: switchProfileButton_press }));
+-		}
+-
+-		items.push(renderSidebarButton('config_button', _('Configuration'), 'settings', { onPress: configButton_press }));
+-
+-		items.push(makeDivider('divider_2'));
+-
+ 		const lines = Synchronizer.reportToLines(props.syncReport);
+ 		const syncReportText = lines.join('\n');
+ 
+@@ -665,7 +663,35 @@ const SideMenuContentComponent = (props: Props) => {
+ 		if (resourceFetcherText) fullReport.push(resourceFetcherText);
+ 		if (decryptionReportText) fullReport.push(decryptionReportText);
+ 
+-		items.push(renderSidebarButton('synchronize_button', !props.syncStarted ? _('Synchronise') : _('Cancel'), 'sync', { onPress: synchronize_press }));
++		items.push(makeDivider('divider_bottom'));
++		items.push(
++			<TouchableOpacity
++				key="bottom_panel_toggle"
++				onPress={() => setBottomPanelExpanded(expanded => !expanded)}
++				style={styles_.bottomPanelToggle}
++				accessibilityRole='button'
++				accessibilityLabel={bottomPanelExpanded ? _('Hide bottom actions') : _('Show bottom actions')}
++				accessibilityState={{ expanded: bottomPanelExpanded }}
++			>
++				<Icon
++					name={`ionicon ${bottomPanelExpanded ? 'chevron-down' : 'chevron-up'}`}
++					style={styles_.bottomPanelToggleIcon}
++					accessibilityLabel={null}
++				/>
++			</TouchableOpacity>,
++		);
++
++		if (bottomPanelExpanded) {
++			items.push(renderSidebarButton('newFolder_button', _('New Notebook'), 'folder-open', { onPress: newFolderButton_press }));
++
++			items.push(renderSidebarButton('tag_button', _('Tags'), 'pricetag', { onPress: tagButton_press }));
++
++			items.push(renderSidebarButton('config_button', _('Configuration'), 'settings', { onPress: configButton_press }));
++
++			items.push(makeDivider('divider_sync'));
++
++			items.push(renderSidebarButton('synchronize_button', !props.syncStarted ? _('Synchronise') : _('Cancel'), 'sync', { onPress: synchronize_press }));
++		}
+ 
+ 		if (fullReport.length) {
+ 			items.push(
+@@ -683,7 +709,7 @@ const SideMenuContentComponent = (props: Props) => {
+ 			);
+ 		}
+ 
+-		return <View style={{ flex: 0, flexDirection: 'column', flexBasis: 'auto', paddingBottom: theme.marginBottom }}>{items}</View>;
++		return <View style={{ flex: 0, flexDirection: 'column', flexBasis: 'auto', paddingBottom: 4 }}>{items}</View>;
+ 	};
+ 
+ 	let items = [];
+@@ -692,7 +718,7 @@ const SideMenuContentComponent = (props: Props) => {
+ 
+ 	// HACK: inner height of ScrollView doesn't appear to be calculated correctly when
+ 	// using padding. So instead creating blank elements for padding bottom and top.
+-	items.push(<View style={{ height: theme.marginTop }} key="bottom_top_hack" />);
++	items.push(<View style={{ height: 4 }} key="bottom_top_hack" />);
+ 
+ 	items.push(renderSidebarButton('all_notes', _('All notes'), 'document', {
+ 		onPress: allNotesButton_press,
+@@ -760,7 +786,6 @@ export default connect((state: AppState) => {
+ 		resourceFetcher: state.resourceFetcher,
+ 		isOnMobileData: state.isOnMobileData,
+ 		syncOnlyOverWifi: state.settings['sync.mobileWifiOnly'],
+-		profileConfig: state.profileConfig,
+ 		inboxJopId: state.settings['sync.10.inboxId'],
+ 	};
+ })(SideMenuContentComponent);
+diff --git a/packages/app-mobile/root.tsx b/packages/app-mobile/root.tsx
+index e280a41..d792d25 100644
+--- a/packages/app-mobile/root.tsx
++++ b/packages/app-mobile/root.tsx
+@@ -780,8 +780,7 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
+ 		};
+ 
+ 
+-		// const statusBarStyle = theme.appearance === 'light-content';
+-		const statusBarStyle = 'light-content';
++		const statusBarStyle = theme.appearance === ThemeAppearance.Dark ? 'light-content' : 'dark-content';
+ 
+ 		const shouldShowMainContent = !biometricsEnabled(this.state.sensorInfo) || this.props.biometricsDone;
+ 
+@@ -831,6 +830,7 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
+ 					<PaperProvider theme={{
+ 						...paperTheme,
+ 						version: 3,
++						roundness: 3,
+ 						colors: {
+ 							...paperTheme.colors,
+ 
+@@ -842,14 +842,14 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
+ 							onPrimaryContainer: theme.color5,
+ 							primaryContainer: theme.backgroundColor5,
+ 
+-							outline: theme.codeBorderColor,
++							outline: theme.dividerColor,
+ 
+ 							background: theme.backgroundColor,
+ 
+-							surface: theme.backgroundColor,
++							surface: theme.raisedBackgroundColor,
+ 							onSurface: theme.color,
+ 
+-							secondaryContainer: theme.raisedBackgroundColor,
++							secondaryContainer: theme.backgroundColor4Dimmed,
+ 							onSecondaryContainer: theme.raisedColor,
+ 
+ 							surfaceVariant: theme.backgroundColor3,
+@@ -866,7 +866,7 @@ class AppComponent extends React.Component<AppComponentProps, AppComponentState>
+ 						},
+ 					}}>
+ 						<DialogManager themeId={this.props.themeId}>
+-							<StatusBar barStyle={statusBarStyle} />
++							<StatusBar barStyle={statusBarStyle} backgroundColor={theme.backgroundColor2} />
+ 							<SafeAreaProvider>
+ 								<FocusControl.MainAppContent style={{ flex: 1 }}>
+ 									{shouldShowMainContent ? mainContent : (
+diff --git a/packages/lib/locales/zh_CN.json b/packages/lib/locales/zh_CN.json
+index c0f8673..cbc496e 100644
+--- a/packages/lib/locales/zh_CN.json
++++ b/packages/lib/locales/zh_CN.json
+@@ -4999,5 +4999,11 @@
+ 	],
+ 	"— now viewing: %s —": [
+ 		""
++	],
++	"Show bottom actions": [
++		"显示底部操作"
++	],
++	"Hide bottom actions": [
++		"收起底部操作"
+ 	]
+-}
+\ No newline at end of file
++}
+diff --git a/packages/lib/models/Note.ts b/packages/lib/models/Note.ts
+index 9719b41..873ae5f 100644
+--- a/packages/lib/models/Note.ts
++++ b/packages/lib/models/Note.ts
+@@ -30,6 +30,7 @@ import { ALL_NOTES_FILTER_ID } from '../reserved-ids';
+ import NoteLockNote from '../services/noteLock/NoteLockNote';
+ import isNoteLockEnabled from '../services/noteLock/isNoteLockEnabled';
+ import { ShareType, StateShare } from '../services/share/reducer';
++import { getEncryptionEnabled } from '../services/synchronizer/syncInfoUtils';
+ 
+ export interface PreviewsOrder {
+ 	by: string;
+@@ -62,6 +63,12 @@ interface ByTitleAndParentOptions {
+ 	fields: string[];
+ }
+ 
++const getDirectlyPublishedNoteIds = (shares: StateShare[]) => {
++	return shares
++		.filter(share => share.type === ShareType.Note && !!share.note_id)
++		.map(share => share.note_id);
++};
++
+ export default class Note extends BaseItem {
+ 
+ 	public static defaultIntevalBetweenNotes = 60 * 60 * 1000;
+@@ -415,6 +422,13 @@ export default class Note extends BaseItem {
+ 		return results.length ? results[0] : null;
+ 	}
+ 
++	public static async listPreview(noteId: string) {
++		return await this.db().selectOne(
++			'SELECT substr(body, 1, 8000) AS body_excerpt, extracted_resource_ids FROM notes WHERE id = ?',
++			[noteId],
++		);
++	}
++
+ 	public static async previews(parentId: string, options: PreviewsOptions = null) {
+ 		// Note: ordering logic must be duplicated in sortNotes(), which is used
+ 		// to sort already loaded notes.
+@@ -601,17 +615,16 @@ export default class Note extends BaseItem {
+ 	}
+ 
+ 	public static async updatePublishedNotes(activeShares: StateShare[]) {
+-		const directlyPublishedNoteIds = activeShares
+-			.filter(share => share.type === ShareType.Note && !!share.note_id)
+-			.map(share => share.note_id);
++		const directlyPublishedNoteIds = getDirectlyPublishedNoteIds(activeShares);
+ 
+-		const loadUnpublishedWithDirectShare = async (): Promise<NoteEntity[]> => {
++		const loadUnpublishedNotesWithDirectShareFromServer = async (): Promise<NoteEntity[]> => {
+ 			if (directlyPublishedNoteIds.length === 0) return [];
+ 
+ 			return await this.db().selectAll(`
+ 				SELECT id, parent_id, is_shared
+ 				FROM notes
+ 				WHERE is_shared = 0 AND id IN (${this.escapeIdsForSql(directlyPublishedNoteIds)})
++					AND deleted_time = 0 AND is_conflict = 0
+ 			`);
+ 		};
+ 		const unpublishedNotesInPublishedFolders: NoteEntity[] = await this.db().selectAll(`
+@@ -621,9 +634,16 @@ export default class Note extends BaseItem {
+ 			WHERE notes.is_shared = 0 AND folders.is_shared = 1
+ 				AND notes.is_conflict = 0
+ 				AND notes.deleted_time = 0
++				AND notes.encryption_applied = 0
++				AND folders.encryption_applied = 0
+ 		`);
+ 
+-		const notesToPublish = unpublishedNotesInPublishedFolders.concat(await loadUnpublishedWithDirectShare());
++		let notesToPublish = unpublishedNotesInPublishedFolders;
++		// It's only safe to update which notes are published based on server state when E2EE is disabled:
++		if (!getEncryptionEnabled()) {
++			notesToPublish = notesToPublish.concat(await loadUnpublishedNotesWithDirectShareFromServer());
++		}
++
+ 		for (const note of notesToPublish) {
+ 			await this.updateShareStatus(
+ 				{ ...note, type_: BaseModel.TYPE_NOTE },
+@@ -632,6 +652,32 @@ export default class Note extends BaseItem {
+ 		}
+ 	}
+ 
++	public static async updateNoLongerPublishedNotes(activeShares: StateShare[]) {
++		const directlyPublishedNoteIds = new Set(getDirectlyPublishedNoteIds(activeShares));
++
++		// Exclude notes in shared folders, since share participants don't have access to
++		// the full list of published items:
++		const andConditions = 'AND notes.share_id = \'\'';
++
++		const publishedNotesInUnpublishedFolders: NoteEntity[] = await this.db().selectAll(`
++			SELECT notes.id, notes.parent_id, notes.is_shared, notes.share_id
++			FROM notes
++			JOIN folders ON notes.parent_id = folders.id
++			WHERE notes.is_shared = 1 AND folders.is_shared = 0
++				${andConditions}
++			UNION ALL -- Deleted notes
++				SELECT id, parent_id, is_shared, share_id
++				FROM notes
++				WHERE is_shared = 1 AND deleted_time > 0
++					${andConditions}
++		`);
++
++		for (const note of publishedNotesInUnpublishedFolders) {
++			if (directlyPublishedNoteIds.has(note.id)) continue;
++			await this.updateShareStatus({ ...note, type_: BaseModel.TYPE_NOTE }, false);
++		}
++	}
++
+ 	public static async updateGeolocation(noteId: string): Promise<NoteEntity | null> {
+ 		if (!Setting.value('trackLocation')) return null;
+ 		if (!Note.updateGeolocationEnabled_) return null;

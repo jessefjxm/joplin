@@ -28,8 +28,8 @@
   - `context-menu/`：笔记右键菜单顺序调整与图标
   - `empty-list-items/`：富文本保存保留空列表项
   - `checklist-clipboard/`：富文本清单复制/粘贴修复
-- `plugins/`：本地插件源码与已构建 `.jpl`
-- `theme/`：Soft Card 桌面主题（截图、变体、安装脚本）；Android 只保存源码补丁/构建脚本，APK 不入库
+- `plugins/`：本地插件源码与构建脚本；`.jpl` 构建产物不进仓库
+- `theme/`：Soft Card 桌面主题（变体、安装脚本）；截图、Android 构建产物不进入仓库
 - `tools/`：本地魔改自检脚本和登记表
 - `docs/`：各项补丁和插件的详细说明
 - `pc-to-phone-2026-12-22/`：PC profile 转手机可导入档案、adb 直写工具和限制说明
@@ -60,12 +60,14 @@
 - `plugins/folder-children/`：`local.joplin.folder-children` 1.5.4（桌面子文件夹卡片直接注入笔记列表、位于当前文件夹标题下方；手机端沿用 1.1.0 验证分支）
 - `plugins/open-containing-folder/`：`local.joplin.open-containing-folder` 1.0.0（打开所在文件夹；右键菜单位置由 app.asar 的 context-menu 补丁调整）
 - `plugins/document-colors/`：本地文档颜色面板
-- `plugins/notelistpreview/`：Note list Preview 固定高度 + 缩略图缓存/异步生成/生成后刷新版；`notelistpreview-thumbfix.jpl` 是当前构建
+- `plugins/notelistpreview/`：Note list Preview 固定高度 + 缩略图缓存/异步生成/生成后刷新版源码；按 README/构建脚本在本地生成 `.jpl`
 - `plugins/journal-localized/`、`plugins/notelistpreview-localized/`：中文版构建
+
+本仓库只保存插件源码、manifest 和构建脚本；`.jpl` 安装包请在本地按各插件 README / 构建脚本生成，不纳入 Git。文中的截图路径均指本地保留的 `screenshots/`。
 
 ## 主题
 
-`theme/desktop/` 是当前 Soft Card 桌面主题（`userchrome.css`、`userstyle.modern.css`、变体、截图、`apply.ps1` / `rollback.ps1`）。当前 userchrome v9、userstyle modern v13；包含自绘标题栏样式、普通/清单列表缩进、嵌套清单完成态和相邻清单行距修复、note-list 边缘修复等。
+`theme/desktop/` 是当前 Soft Card 桌面主题（`userchrome.css`、`userstyle.modern.css`、变体、`apply.ps1` / `rollback.ps1`）。当前 userchrome v9、userstyle modern v13；包含自绘标题栏样式、普通/清单列表缩进、嵌套清单完成态和相邻清单行距修复、note-list 边缘修复等。截图和构建产物只保存在本地工作区。
 
 `theme/android/` 保存 Android 主题源码补丁和构建脚本；生成的 186MB APK 不入库（体积原因）。
 
@@ -78,7 +80,8 @@
 ## 不存放的内容
 
 - Joplin profile、`database.sqlite`、笔记资源、`.crypted` 文件
-- 完整 `app.asar`、`app.asar.unpacked`、安装包缓存、APK
+- 完整 `app.asar`、`app.asar.unpacked`、安装包缓存、APK、`.jpl` 插件包、`.idsig`
+- 截图（保存在本地 `screenshots/`，不入库）
 - WebDAV/API 凭据、E2EE 密钥、插件日志
 - 个人快捷方式、本地备份、AutoCompress 状态
 - PC→手机转换生成的 `pc-to-phone-export/` 数据（约 40GB）和手机 push 状态
@@ -93,11 +96,16 @@
 ## Android v2
 
 - Android Soft Card v2（2026-12-22）：`android-v2/`。原生笔记列表卡片（摘要/日期/首图缩略图/待办）与内嵌子文件夹卡片；应用显示名 `Joplin云笔记`（包名仍为 `net.cozic.joplin`）；基于官方 Joplin Android 3.7.15，替换 JS bundle 与 `app_name` 资源，签名与上一版 Soft Card 相同；新增“从官方版导入配置档案”，可把官方版导出的 `JoplinProfileExport` 导入为新配置档案，保留笔记 ID、资源、同步配置和同步状态，不必重新联网同步基础数据。
-- 本仓库不存放 APK；APK `joplin-3.7.15-softcard-v2.apk`（SHA-256 `58DF4683...`）保存在工作区 `modern-card-ui-android-2026-12-22/`。与上一版自定义 Soft Card 同签名，可直接更新并继承数据；覆盖官方 Joplin 会因签名不匹配失败，需要先在官方版“导出配置档案”，再卸载、安装并导入；插件文件不随官方导出，PC 的 `JoplinProfile` 不能直接当手机档案使用。安装、限制和截图说明见 [`android-v2/README.md`](android-v2/README.md)。
+- 本仓库不存放 APK 或截图；APK `joplin-3.7.15-softcard-v2.apk`（SHA-256 `58DF4683...`）保存在工作区 `modern-card-ui-android-2026-12-22/`。与上一版自定义 Soft Card 同签名，可直接更新并继承数据；覆盖官方 Joplin 会因签名不匹配失败，需要先在官方版“导出配置档案”，再卸载、安装并导入；插件文件不随官方导出，PC 的 `JoplinProfile` 不能直接当手机档案使用。安装和限制说明见 [`android-v2/README.md`](android-v2/README.md)。
 - 长列表已固定行高（列表项 168dp、卡片 158dp）并加入持久化缩略图缓存/占位/完成后刷新；2000 条合成列表的冷缓存、到底、滚动稳定性与 A/B 结果见 `android-v2/README.md` 第 5 节和“验证”。
 - PC → Android 直接迁移工具在 [`pc-to-phone-2026-12-22/`](pc-to-phone-2026-12-22/README.md)：先转换 PC profile，再通过手机内导入或同签名 debuggable 助手 APK + adb 直写新配置档案；默认不复制 `.crypted`，WebDAV/E2EE 密码默认需重新输入，也可用可选的 `configure_phone_sync.py` 从 Windows 凭据管理器补入（完整同步尚未在实体手机验证）。
 
 ## Android v3
 
 - Android Soft Card v3（2026-12-22 晚）：`android-v3/`。在 v2 上收紧密度：列表项 118dp（卡片 112dp，1 行标题 + 3 行摘要 + 18dp 日期胶囊 + 64dp 缩略图），All notes 一屏 5 条完整卡片；侧栏行高 34dp，底部操作默认收起，移除侧栏“切换配置档案”入口。
-- 本仓库不存放 APK；APK `joplin-3.7.15-softcard-v3.apk`（SHA-256 `714F451C...`）保存在工作区 `modern-card-ui-android-2026-12-22-v3/`。与 v2 同签名，可覆盖安装并继承数据；累计源码补丁 `source-patch-v3.diff` 为 21 个文件。限制、截图和构建记录见 [`android-v3/README.md`](android-v3/README.md)。
+- 本仓库不存放 APK 或截图；APK `joplin-3.7.15-softcard-v3.apk`（SHA-256 `714F451C...`）保存在工作区 `modern-card-ui-android-2026-12-22-v3/`。与 v2 同签名，可覆盖安装并继承数据；累计源码补丁 `source-patch-v3.diff` 为 21 个文件。限制和构建记录见 [`android-v3/README.md`](android-v3/README.md)。
+
+## Android v4
+
+- Android Soft Card v4（2026-12-23 00:00）：`android-v4/`。在 v3 基础上只调整侧栏留白：顶部 20dp→4dp、底部 16dp→4dp；其余布局、功能、数据、签名与 v3 相同。
+- 本仓库不存放 APK 或截图；APK `joplin-3.7.15-softcard-v4.apk`（SHA-256 `E2120DD4...`）保存在工作区 `modern-card-ui-android-2026-12-22-v4/`。累计源码补丁 `source-patch-v4.diff` 为 21 个文件；详细数值与构建记录见 [`android-v4/README.md`](android-v4/README.md)。
