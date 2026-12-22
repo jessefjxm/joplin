@@ -4,7 +4,7 @@
     "appAsar": "D:/Program/Joplin/resources/app.asar",
     "profileDir": "D:/Program/Joplin/JoplinProfile",
     "testedVersion": "3.7.27",
-    "knownGoodAsarSha256": "c0a81d107132522187189e364b55a8872dae924e041ad859bc26beea58a8ae00"
+    "knownGoodAsarSha256": "72df15a970af584de150ad096434f96ed2371fc8283a8e49a14e45387644021f"
   },
   "notes": [
     "每项本地魔改都在 mods 中登记。Joplin 升级后运行 check-local-mods.mjs；缺失的项按 reapply/doc 重做，全部通过后把 joplin.testedVersion / knownGoodAsarSha256 更新为新版本。",
@@ -196,13 +196,14 @@
         {
           "file": "cache/local.joplin.folder-children/panel.js",
           "contains": [
-            "Put the subfolder panel above the note list"
+            "fc-inline-folders",
+            "function updateInlineFolders"
           ]
         },
         {
           "file": "cache/local.joplin.folder-children/manifest.json",
           "contains": [
-            "\"version\": \"1.3.0\""
+            "\"version\": \"1.4.0\""
           ]
         }
       ],
@@ -243,7 +244,8 @@
           "contains": [
             "/* >>> Joplin custom titlebar >>> */",
             "joplin-custom-topbar",
-            "n.setAutoHideMenuBar(!0),n.setMenuBarVisibility(!1)"
+            "n.setAutoHideMenuBar(!0),n.setMenuBarVisibility(!1)",
+            "Do not call closePopup()"
           ]
         }
       ],

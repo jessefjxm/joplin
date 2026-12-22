@@ -56,10 +56,12 @@
       const target = findMenu(label);
       if (!target || !target.submenu) return;
       const session = ++menuSession;
-      const previous = activeMenu;
       activeMenuLabel = label;
       activeMenu = target.submenu;
-      if (previous) { try { previous.closePopup(win); } catch (e) {} }
+      // Do not call closePopup() on the previous native menu here. On Windows,
+      // closing and immediately reopening menus from renderer code can make the
+      // stale native menu execute an item (observed: Joplin Quit). Opening the
+      // new submenu replaces the old one safely and keeps the app alive.
       const r = btn.getBoundingClientRect();
       target.submenu.popup({
         window: win,

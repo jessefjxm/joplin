@@ -110,6 +110,122 @@
 		}
 	`;
 
+	// Inline folder list injected into Joplin's native note list. The separate
+	// plugin panel stays hidden on desktop; keep this CSS independent from the
+	// panel iframe's html/body/#root rules.
+	const INLINE_STYLE = `
+		#fc-inline-folders {
+			flex: 0 0 auto;
+			width: 100%;
+			min-height: 0;
+			box-sizing: border-box;
+			font-family: inherit;
+		}
+		#fc-inline-folders.fc-light {
+			--text: #303134;
+			--muted: #7a7f87;
+			--card: #ffffff;
+			--card-border: #e2e5ea;
+			--hover: #f9fafb;
+			--card-hover-border: #cbd0d8;
+			--folder: #f1b541;
+			color-scheme: light;
+		}
+		#fc-inline-folders.fc-dark {
+			--text: #e8eaed;
+			--muted: #9aa0a6;
+			--card: #2a2b2e;
+			--card-border: #3c4043;
+			--hover: #34353a;
+			--card-hover-border: #56606c;
+			--folder: #f1b541;
+			color-scheme: dark;
+		}
+		#fc-inline-folders .folder-list {
+			display: flex;
+			flex-direction: column;
+			gap: 3px;
+			padding: 4px 8px 6px;
+			box-sizing: border-box;
+			overflow-y: auto;
+			overflow-x: hidden;
+			scrollbar-width: thin;
+		}
+		#fc-inline-folders .folder-list::-webkit-scrollbar {
+			width: 6px;
+		}
+		#fc-inline-folders .folder-list::-webkit-scrollbar-thumb {
+			background: rgba(128, 128, 128, .35);
+			border-radius: 3px;
+		}
+		#fc-inline-folders .folder-row {
+			flex: 0 0 auto;
+			width: 100%;
+			box-sizing: border-box;
+			display: flex;
+			align-items: center;
+			gap: 9px;
+			margin: 0;
+			padding: 4px 9px;
+			border: 1px solid var(--card-border);
+			border-radius: 8px;
+			background: var(--card);
+			color: var(--text);
+			font: inherit;
+			text-align: left;
+			cursor: pointer;
+			transition: background-color .12s ease, border-color .12s ease;
+		}
+		#fc-inline-folders .folder-row:hover {
+			background: var(--hover);
+			border-color: var(--card-hover-border);
+		}
+		#fc-inline-folders .folder-row:focus-visible {
+			outline: 2px solid #4c8df6;
+			outline-offset: -2px;
+		}
+		#fc-inline-folders .folder-row:disabled {
+			opacity: .65;
+			cursor: default;
+		}
+		#fc-inline-folders .folder-icon {
+			width: 22px;
+			height: 22px;
+			flex: 0 0 22px;
+			color: var(--folder);
+		}
+		#fc-inline-folders .folder-icon svg {
+			display: block;
+			width: 100%;
+			height: 100%;
+		}
+		#fc-inline-folders .folder-text {
+			flex: 1 1 auto;
+			min-width: 0;
+			display: flex;
+			flex-direction: column;
+		}
+		#fc-inline-folders .folder-name {
+			display: block;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-size: 13px;
+			font-weight: 600;
+			line-height: 17px;
+		}
+		#fc-inline-folders .folder-date {
+			display: block;
+			margin-top: 1px;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-size: 10.5px;
+			line-height: 12px;
+			color: var(--muted);
+		}
+	`;
+
 	function getApi() {
 		return window.webviewApi;
 	}
@@ -360,19 +476,19 @@
 			header = null;
 		}
 		if (!header) header = createHeader();
-		if (!header.parentElement) {
-			const notesList = parentDoc.querySelector('.rli-noteList #notes-list') || parentDoc.querySelector('#notes-list');
-			if (!notesList || !notesList.parentElement) return;
-			notesList.parentElement.insertBefore(header, notesList);
-		}
-
 		const notesList = parentDoc.querySelector('.rli-noteList #notes-list') || parentDoc.querySelector('#notes-list');
 		if (!notesList || !notesList.parentElement) {
 			header.remove();
 			return;
 		}
-		if (header.parentElement !== notesList.parentElement || header.nextElementSibling !== notesList) {
-			notesList.parentElement.insertBefore(header, notesList);
+		// Keep the header immediately above our inline folder list (when
+		// present), and otherwise above the native notes list.
+		const inlineFolders = parentDoc.getElementById('fc-inline-folders');
+		const anchor = inlineFolders && inlineFolders.parentElement === notesList.parentElement
+			? inlineFolders
+			: notesList;
+		if (header.parentElement !== notesList.parentElement || header.nextElementSibling !== anchor) {
+			notesList.parentElement.insertBefore(header, anchor);
 		}
 
 		const title = header.querySelector('.fc-folder-title');
@@ -390,6 +506,95 @@
 			back.disabled = !parentId;
 			back.title = parentId ? '返回上级文件夹' : '已在最上一级';
 			back.setAttribute('aria-label', parentId ? '返回上级文件夹' : '已在最上一级');
+		}
+	}
+
+	function ensureInlineStyle() {
+		if (!parentDoc || !parentDoc.head) return;
+		let style = parentDoc.getElementById('fc-inline-folders-style');
+		if (!style) {
+			style = parentDoc.createElement('style');
+			style.id = 'fc-inline-folders-style';
+			parentDoc.head.appendChild(style);
+		}
+		if (style.textContent !== INLINE_STYLE) style.textContent = INLINE_STYLE;
+	}
+
+	function readFolderListSource() {
+		const source = frameDoc.querySelector('.folder-list');
+		if (!source) return null;
+		const rows = source.querySelectorAll('.folder-row[data-folder-id]');
+		if (!rows.length) return null;
+		const root = frameDoc.getElementById('root');
+		return {
+			mode: root && root.classList.contains('fc-dark') ? 'fc-dark' : 'fc-light',
+			markup: source.innerHTML,
+		};
+	}
+
+	function measureInlineFolderList(list, maxRows) {
+		if (!parentDoc) return;
+		const rows = Array.from(list.querySelectorAll('.folder-row')).filter(row => !row.classList.contains('folder-parent-row'));
+		if (!rows.length) {
+			list.style.maxHeight = '';
+			return;
+		}
+		list.style.maxHeight = 'none';
+		const view = parentDoc.defaultView;
+		const style = view ? view.getComputedStyle(list) : null;
+		const paddingTop = style ? parseFloat(style.paddingTop) || 0 : 0;
+		const paddingBottom = style ? parseFloat(style.paddingBottom) || 0 : 0;
+		const gap = style ? parseFloat(style.rowGap) || 0 : 0;
+		const visibleCount = Math.max(1, Math.min(rows.length, normalizeMaxRows(maxRows)));
+		let height = paddingTop + paddingBottom;
+		for (let i = 0; i < visibleCount; i++) {
+			height += rows[i].getBoundingClientRect().height;
+		}
+		height += gap * Math.max(0, visibleCount - 1);
+		list.style.maxHeight = Math.ceil(height) + 'px';
+	}
+
+	function createInlineContainer() {
+		const container = parentDoc.createElement('div');
+		container.id = 'fc-inline-folders';
+		container.dataset.fcOwner = owner;
+		const list = parentDoc.createElement('div');
+		list.className = 'folder-list';
+		container.appendChild(list);
+		container.addEventListener('click', handleFolderClick, true);
+		return container;
+	}
+
+	function updateInlineFolders(context, searchActive) {
+		if (!parentDoc) return;
+		const shouldShow = !!(context && context.show && context.title && !searchActive);
+		const notesList = parentDoc.querySelector('.rli-noteList #notes-list') || parentDoc.querySelector('#notes-list');
+		let inline = parentDoc.getElementById('fc-inline-folders');
+		const source = shouldShow ? readFolderListSource() : null;
+		if (!source || !notesList || !notesList.parentElement) {
+			if (inline) inline.remove();
+			return;
+		}
+
+		ensureInlineStyle();
+		if (!inline || inline.dataset.fcOwner !== owner) {
+			if (inline) inline.remove();
+			inline = createInlineContainer();
+		}
+		const parent = notesList.parentElement;
+		if (inline.parentElement !== parent) parent.insertBefore(inline, notesList);
+		else if (inline.nextElementSibling !== notesList && notesList.parentElement === parent) {
+			parent.insertBefore(inline, notesList);
+		}
+		inline.className = source.mode;
+
+		const list = inline.querySelector('.folder-list');
+		if (!list) return;
+		const signature = source.mode + '|' + (context.maxRows || '') + '|' + source.markup;
+		if (list.dataset.fcSignature !== signature) {
+			list.innerHTML = source.markup;
+			list.dataset.fcSignature = signature;
+			measureInlineFolderList(list, context.maxRows);
 		}
 	}
 
@@ -412,7 +617,7 @@
 		const context = readContext();
 		if (context) {
 			updateHeader(context, searchActive === true);
-			if (context.platform === 'desktop' && searchActive !== true) syncPanelHeight(context);
+			if (context.platform === 'desktop') updateInlineFolders(context, searchActive === true);
 		}
 	}
 

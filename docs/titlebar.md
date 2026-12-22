@@ -3,13 +3,13 @@
 目的：替换 Joplin 原生 Electron 标题栏和原生菜单栏，使窗口顶部与 Soft Card 主题一致。
 
 实现：
-- `work/app-3.7.27-trailing-src` 为当前 app.asar 的解包源码（基线与 2026-12-21 第 4 版 trailing 补丁一致）。
+- `work/app-3.7.27-trailing-src` 为当前 app.asar 的解包源码（已含 2026-12-22 editor 第 5 版，即清单空项/空段落光标修复）。
 - `patch-titlebar.mjs`：
   - `main.bundle.js` 主窗口选项加入 `titleBarStyle:"hidden"`、`titleBarOverlay:{color:"#F6F9FE",symbolColor:"#2F3B55",height:38}`、`autoHideMenuBar:!0`。
   - `main-html.bundle.js` 的 `applyMenuBarVisibility` 固定隐藏原生菜单栏；注入 `titlebar-inject.js`。
-- `titlebar-inject.js`：在渲染层创建 `#joplin-custom-topbar`，从 Electron application menu 读取「文件/编辑/视图/跳转/笔记本/笔记/工具/帮助」按钮，并为每个菜单加 Font Awesome 图标；点击时用 `remote.Menu` 弹出对应原生子菜单；菜单打开时轮询鼠标位置，移到另一个顶栏菜单会自动关闭当前菜单并打开新菜单；保留系统 `titleBarOverlay` 最小化/最大化/关闭按钮；支持双击顶栏最大化、顶栏拖动（`-webkit-app-region: drag`），并同步 overlay 配色；把应用显示名设为 `Joplin云笔记`（连同窗口标题）。
+- `titlebar-inject.js`：在渲染层创建 `#joplin-custom-topbar`，从 Electron application menu 读取「文件/编辑/视图/跳转/笔记本/笔记/工具/帮助」按钮，并为每个菜单加 Font Awesome 图标；点击时用 `remote.Menu` 弹出对应原生子菜单；菜单打开时轮询鼠标位置，移到另一个顶栏菜单会直接打开新菜单替换旧菜单（不调用 closePopup，避免 Windows 原生菜单连续切换时触发退出）；保留系统 `titleBarOverlay` 最小化/最大化/关闭按钮；支持双击顶栏最大化、顶栏拖动（`-webkit-app-region: drag`），并同步 overlay 配色；把应用显示名设为 `Joplin云笔记`（连同窗口标题）。
 - 外观变量与容器规则在 `work/modern-card-ui/desktop/userchrome.css` 的 `#joplin-custom-topbar` 段；主题版本 v8。
-- 构建：`node work/titlebar/patch-titlebar.mjs`，然后 `node work/titlebar/build-titlebar-asar.mjs`。产物 `work/app-3.7.27-titlebar.asar`（sha256 `c0a81d107132522187189e364b55a8872dae924e041ad859bc26beea58a8ae00`）。
+- 构建：`node work/titlebar/patch-titlebar.mjs`，然后 `node work/titlebar/build-titlebar-asar.mjs`。产物 `work/app-3.7.27-titlebar.asar`（sha256 `72df15a970af584de150ad096434f96ed2371fc8283a8e49a14e45387644021f`）。
 - 安装时已停 Joplin，旧 asar 备份在 `work/titlebar/backup/app.asar-before-titlebar-20261222.asar`；旧 main 源文件备份在 `work/titlebar/backup/*.before-titlebar`。
 
 回滚：停 Joplin，把 `work/titlebar/backup/app.asar-before-titlebar-20261222.asar` 复制回 `D:\Program\Joplin\resources\app.asar`，重启；同时可把主题回退到 v8/v7 版。

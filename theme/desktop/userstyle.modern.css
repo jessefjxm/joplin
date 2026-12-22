@@ -6,7 +6,9 @@
    v8 2026-12-22: checklist top-level aligns with normal text; each Tab level
    adds 2em = 2 Chinese characters (Word-like).
    v9 2026-12-22: note-list/sidebar layout fixes live in userchrome; editor
-   typography unchanged from v7/v8. */
+   typography unchanged from v7/v8.
+   v10 2026-12-22: nested checklist lists no longer add top/bottom margins, so
+   every nesting level keeps the same vertical rhythm. */
 
 /* Rich Text Editor (TinyMCE) */
 .mce-content-body.jop-tinymce {
@@ -129,6 +131,8 @@
 }
 .mce-content-body.jop-tinymce ul.joplin-checklist .joplin-checklist {
   margin-left: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
   padding-left: 2em !important;
 }
 

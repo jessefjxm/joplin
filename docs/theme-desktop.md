@@ -94,6 +94,13 @@
   - 正式版改为**异步后台生成**：`work/notelistpreview-dynamic-async.jpl`。渲染时只给已有缩略图，缺失项进入后台单任务队列；队列限流、切换文件夹清空旧队列。正式 profile 切换 `2026年` 后 CPU 低占用，缩略图缓存数量持续增加；新缩略图会在条目下一次重绘时显示（用户允许延迟）。
   - 详情、备份与后续立即刷新方案见 `work/notelist-dynamic-README.md`。已登记自检项。
 
+## v10 / userstyle modern 修订（2026-12-22 11:10）
+
+- 嵌套 checklist 的 `ul.joplin-checklist` 不再保留默认上下 margin；所有层级的 li 间距一致，避免嵌套层级出现额外高度差。
+- 相关样式位于 `userstyle.modern.css` 的 `.mce-content-body.jop-tinymce ul.joplin-checklist .joplin-checklist`；`userchrome.css` 仍为 v9。
+- 标题栏菜单悬停切换改为“打开新菜单替换旧菜单”，不再调用 `closePopup`；已连续切换 16 次验证不再退出 Joplin（app.asar sha256 `72df15a9…`）。
+- 子文件夹插件 1.4.0 桌面端直接注入笔记列表，位于当前文件夹标题下方。
+
 ## v9 修订（2026-12-22 10:24）
 
 - 标题栏：菜单按钮加上 Font Awesome 图标；应用显示名改为 **`Joplin云笔记`**（顶栏、窗口标题/任务栏；桌面与开始菜单快捷方式已改名，原快捷方式备份在 `work/titlebar/backup/`）。Joplin 程序文件名和启动路径仍是 `Joplin.exe`，不破坏启动项/同步脚本。

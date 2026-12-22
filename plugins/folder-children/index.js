@@ -466,7 +466,10 @@ async function refreshState(forceFolders = false) {
 			themeId,
 			maxVisibleFolders,
 		};
-		const wantVisible = children.length > 0;
+		// Desktop uses the injected inline folder list inside the native note
+		// list (below the current-folder header), so the separate layout panel
+		// stays hidden there. Mobile keeps the plugin panel modal.
+		const wantVisible = isMobile && children.length > 0;
 		// Hide first when the folder list should disappear, then update the
 		// hidden iframe's context so a leaf folder keeps its injected header.
 		if (!wantVisible) await setPanelVisible(false);
