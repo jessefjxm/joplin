@@ -236,6 +236,14 @@
 		return Promise.resolve(api.postMessage(message));
 	}
 
+	// Kick the webview bridge as soon as the script loads; this also gives the
+	// parent a chance to mark the panel content script as ready.
+	try {
+		postToPlugin({ type: 'panelBoot' }).catch(() => {});
+	} catch (error) {}
+
+
+
 	function handleFolderClick(event) {
 		const target = event.target;
 		if (!target || typeof target.closest !== 'function') return;
@@ -520,6 +528,15 @@
 		if (style.textContent !== INLINE_STYLE) style.textContent = INLINE_STYLE;
 	}
 
+	function ensurePanelHidden() {
+		if (!parentDoc || !parentDoc.head) return;
+		if (parentDoc.getElementById('fc-panel-hide-style')) return;
+		const style = parentDoc.createElement('style');
+		style.id = 'fc-panel-hide-style';
+		style.textContent = '.rli-plugin-view-local\\.joplin\\.folder-children-children { display: none !important; }';
+		parentDoc.head.appendChild(style);
+	}
+
 	function readFolderListSource() {
 		const source = frameDoc.querySelector('.folder-list');
 		if (!source) return null;
@@ -599,12 +616,19 @@
 	}
 
 	let lastSearchActive = null;
+	let readyPosted = false;
 	function sync() {
 		const initialContext = readContext();
 		// On mobile the panel is a modal WebView, not an iframe inside Joplin's
 		// note list. There is no parent DOM to inject into, and the mobile panel
 		// has its own header rendered by index.js.
 		if (initialContext && initialContext.platform === 'mobile') return;
+		if (initialContext && !readyPosted) {
+			readyPosted = true;
+			postToPlugin({ type: 'panelReady' }).catch(() => {
+				readyPosted = false;
+			});
+		}
 		const searchActive = readSearchActive();
 
 		if (searchActive !== null && searchActive !== lastSearchActive) {
@@ -616,6 +640,7 @@
 
 		const context = readContext();
 		if (context) {
+			if (context.platform === 'desktop') ensurePanelHidden();
 			updateHeader(context, searchActive === true);
 			if (context.platform === 'desktop') updateInlineFolders(context, searchActive === true);
 		}

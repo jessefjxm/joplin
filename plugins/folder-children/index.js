@@ -30,6 +30,7 @@ const SettingItemType = { Int: 1 };
 
 let panel;
 let panelVisible = null;
+let panelReady = false;
 let folderCache = [];
 let folderCacheTime = 0;
 let folderRequest = null;
@@ -381,8 +382,12 @@ function buildPanelHtml(payload) {
 		+ context;
 }
 
-async function updatePanelHtml(html) {
-	if (html === lastHtml) return;
+async function updatePanelHtml(html, force = false) {
+	if (!force && html === lastHtml) return;
+	// Joplin's panel webview can skip an update when the HTML string is
+	// unchanged. While the panel has not confirmed panelReady, make each retry
+	// a different string so the iframe is forced to render it.
+	if (force) html += '\n<!-- fc-retry ' + Date.now() + ' -->';
 	await joplin.views.panels.setHtml(panel, html);
 	lastHtml = html;
 }
@@ -402,6 +407,10 @@ async function setPanelVisible(visible) {
 	if (panelVisible === visible) return;
 	await joplin.views.panels.show(panel, visible);
 	panelVisible = visible;
+	if (visible) {
+		// Retrigger the refresh loop as soon as the panel becomes visible.
+		setTimeout(() => scheduleRefresh(), 600);
+	}
 }
 
 async function refreshState(forceFolders = false) {
@@ -467,13 +476,19 @@ async function refreshState(forceFolders = false) {
 			maxVisibleFolders,
 		};
 		// Desktop uses the injected inline folder list inside the native note
-		// list (below the current-folder header), so the separate layout panel
-		// stays hidden there. Mobile keeps the plugin panel modal.
-		const wantVisible = isMobile && children.length > 0;
+		// list (below the current-folder header). Keep the panel logically
+		// visible on desktop so Joplin creates/loads its iframe (needed for
+		// panel.js' content script); userchrome.css hides the panel layout item.
+		// Mobile keeps the plugin panel modal.
+		const wantVisible = isMobile ? children.length > 0 : true;
 		// Hide first when the folder list should disappear, then update the
 		// hidden iframe's context so a leaf folder keeps its injected header.
 		if (!wantVisible) await setPanelVisible(false);
-		await updatePanelHtml(buildPanelHtml(payload));
+		// Before panel.js has confirmed that it received the payload, keep
+		// re-sending the HTML: the first messages can be lost while the panel
+		// iframe is still mounting (which left the iframe blank until the next
+		// folder change). Once panelReady is true, normal de-duping applies.
+		await updatePanelHtml(buildPanelHtml(payload), !panelReady);
 		if (wantVisible) await setPanelVisible(true);
 	} finally {
 		refreshBusy = false;
@@ -542,6 +557,10 @@ joplin.plugins.register({
 				}
 				return { ok: true };
 			}
+			if (message.type === 'panelReady') {
+				panelReady = true;
+				return { ok: true };
+			}
 			if (message.type === 'refresh') {
 				scheduleRefresh(true);
 				return { ok: true };
@@ -560,6 +579,34 @@ joplin.plugins.register({
 		await joplin.views.panels.show(panel, false);
 
 		await refreshState(true);
+		if (!isMobile) {
+			// Some Joplin startup orders render the panel view before its script
+			// is attached, leaving the iframe without panel.js. Retry a
+			// hide/show remount until panel.js confirms it has booted. Once
+			// panelReady is true, panel.js hides the panel and injects the
+			// inline folder cards into the native note list.
+			let remountAttempts = 0;
+			const ensurePanelScriptLoaded = async () => {
+				if (panelReady) return;
+				if (remountAttempts >= 8) return;
+				remountAttempts++;
+				try {
+					await joplin.views.panels.show(panel, false);
+					await new Promise(resolve => setTimeout(resolve, 150));
+					// Re-push the content script before remounting. In some
+					// startup orders the initial addScript() is consumed before
+					// the panel's webview is ready and the script never runs.
+					await joplin.views.panels.addScript(panel, './panel.js');
+					await joplin.views.panels.show(panel, true);
+					lastHtml = '';
+					scheduleRefresh();
+				} catch (error) {
+					console.warn('[folder-children] panel remount failed:', error);
+				}
+				if (!panelReady) setTimeout(ensurePanelScriptLoaded, 1000);
+			};
+			setTimeout(ensurePanelScriptLoaded, 800);
+		}
 		setInterval(() => {
 			refreshState().catch(error => console.warn('[folder-children] poll failed:', error));
 		}, POLL_MS);

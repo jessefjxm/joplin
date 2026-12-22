@@ -99,7 +99,7 @@
 - 嵌套 checklist 的 `ul.joplin-checklist` 不再保留默认上下 margin；所有层级的 li 间距一致，避免嵌套层级出现额外高度差。
 - 相关样式位于 `userstyle.modern.css` 的 `.mce-content-body.jop-tinymce ul.joplin-checklist .joplin-checklist`；`userchrome.css` 仍为 v9。
 - 标题栏菜单悬停切换改为“打开新菜单替换旧菜单”，不再调用 `closePopup`；已连续切换 16 次验证不再退出 Joplin（app.asar sha256 `72df15a9…`）。
-- 子文件夹插件 1.4.0 桌面端直接注入笔记列表，位于当前文件夹标题下方。
+- 子文件夹插件 1.5.3 桌面端直接注入笔记列表，位于当前文件夹标题下方；插件面板在脚本加载完成后自行隐藏。
 
 ## v9 修订（2026-12-22 10:24）
 
