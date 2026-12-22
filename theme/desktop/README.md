@@ -94,6 +94,20 @@
   - 正式版改为**异步后台生成**：`work/notelistpreview-dynamic-async.jpl`。渲染时只给已有缩略图，缺失项进入后台单任务队列；队列限流、切换文件夹清空旧队列。正式 profile 切换 `2026年` 后 CPU 低占用，缩略图缓存数量持续增加；新缩略图会在条目下一次重绘时显示（用户允许延迟）。
   - 详情、备份与后续立即刷新方案见 `work/notelist-dynamic-README.md`。已登记自检项。
 
+## v11 / userstyle modern 修订（2026-12-22 13:36）
+
+- 普通无序/有序列表的顶部缩进与 checklist 一样修到左边线：`ul, ol { margin-left: 0; padding-left: 1.3em; }`，嵌套列表 `li > ul / li > ol { margin-left: 2em; }`。
+- 之前普通列表同时受 Joplin 默认 `margin-left: 1.7em` 和主题 `padding-left: 1.45em` 影响，圆点/编号比正文多缩进约 2 个汉字；checklist 已在 v8 单独把 `margin-left` 归零，这次补齐其余列表。
+- 只改 `userstyle.modern.css` 的富文本规则；checklist 规则不变。验证（隔离 profile）：标题左边界 30px、`ul` 左边界 30px、一级列表文字 49.5px、二级列表文字 99px（每级 2em）；圆点/编号紧贴标题左边线。截图 `work/journal-fix/list-final.png`。
+- 正式 profile 已重启加载（`app/set up custom CSS` 日志 13:35:27）。若以后只看到 Markdown 查看器缩进，那是查看器另一套 `#rendered-md` 样式，目前未改。
+- 经验与教训汇总见 `经验心得.md` 7.9。
+
+## v12 / v13 / userstyle modern 修订（2026-12-22 17:40）
+
+- v12：嵌套清单的完成态只作用于当前 `<li>` 自身（使用 50% text fill 的 `color-mix`），父项已完成时不再把未完成的子项一起带灰，嵌套的已完成项也不会二次变浅。
+- v13：粘贴产生的多个相邻顶层清单列表（如连续的 `ul.joplin-checklist`）之间取消额外的上下 margin；用 `:has(+ ul/ol.joplin-checklist)` 和相邻选择器只在两个列表相邻时生效，不影响列表与段落/标题的间距。
+- 验证（隔离 profile）：相邻清单列表的垂直 gap 由 9.8px 降到 4.5px，与同一列表内 li 间距一致；最后一个列表的 bottom margin 保持 9.75px。正式 profile 的 `userstyle.css` 当前 sha256 `6824e83c…`；细节见 `work/checklist-style/README.md`。
+
 ## v10 / userstyle modern 修订（2026-12-22 11:10）
 
 - 嵌套 checklist 的 `ul.joplin-checklist` 不再保留默认上下 margin；所有层级的 li 间距一致，避免嵌套层级出现额外高度差。
@@ -158,5 +172,5 @@
 ## 注意
 
 - 主题依赖 Joplin 3.7.27 的 DOM class（例如 `.note-list-item`、`.title-input`、`.sidebar`、`.settings-sidebar`、`dialog.dialog-modal-layer`）。Joplin 本体升级后可能需要调整；当前自动更新已关闭。
-- Note list Preview 的本地动态高度补丁与主题共存；主题只改外观，不改动态高度逻辑。
+- Note list Preview 的本地固定 134px 高度 + 缩略图缓存/刷新补丁与主题共存；主题只改外观，不改列表高度逻辑。
 - 截图是桌面深色/浅色测试 profile 的实际截图；页面上的“主密钥需要密码”提示属于隔离测试 profile，不是主题的一部分。

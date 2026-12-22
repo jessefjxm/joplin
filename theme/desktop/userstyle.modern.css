@@ -1,3 +1,23 @@
+/* Rich Text Editor (TinyMCE) line/caret fixes.
+   Scope: only the Rich Text Editor (TinyMCE) iframe; the Markdown viewer is unchanged.
+   - Paragraph spacing = one line-height, so an empty line (paragraph gap or empty
+     paragraph) is exactly as tall as a text line.
+   - Images that are direct children of a paragraph are block-level, so a caret
+     next to a tall image is one line high instead of stretching over the whole
+     image (where it was invisible on dark images).
+   - Keep the first pixel inside the iframe so a caret at the start of a line is
+     never clipped at the content edge. */
+.mce-content-body.jop-tinymce > p {
+    margin-top: 0;
+    margin-bottom: 1.6em;
+}
+.mce-content-body.jop-tinymce > p > img {
+    display: block;
+}
+.mce-content-body.jop-tinymce {
+    padding-left: 1px;
+}
+
 /* >>> Soft Card modern typography >>> */
 /* Soft Card — modern note typography (appended to the existing userstyle.css)
    v7 2026-12-22: editor line-height 1.75 -> 1.6; first element top margin 0;
@@ -8,7 +28,16 @@
    v9 2026-12-22: note-list/sidebar layout fixes live in userchrome; editor
    typography unchanged from v7/v8.
    v10 2026-12-22: nested checklist lists no longer add top/bottom margins, so
-   every nesting level keeps the same vertical rhythm. */
+   every nesting level keeps the same vertical rhythm.
+   v11 2026-12-22: normal bullet/numbered lists get the same flush-left fix
+   as checklists (top-level marker at the heading/text edge); nested levels
+   add 2em.
+   v12 2026-12-22: completed checklist items keep their dimming only on their
+   own line; Tab-indented children are no longer dimmed by a checked parent,
+   and a completed nested item is no longer dimmed twice (0.25).
+   v13 2026-12-22: adjacent checklist lists (e.g. blocks created by pasting)
+   keep the same 0.3em li rhythm instead of inheriting Joplin's larger ul
+   top/bottom margins. */
 
 /* Rich Text Editor (TinyMCE) */
 .mce-content-body.jop-tinymce {
@@ -118,9 +147,16 @@
   margin: 1.5em 0 !important;
 }
 
+/* Normal lists: top-level marker aligns with the heading/text left edge
+   (same fix as checklist v8); each nested level adds 2em. */
 .mce-content-body.jop-tinymce ul,
 .mce-content-body.jop-tinymce ol {
-  padding-left: 1.45em !important;
+  margin-left: 0 !important;
+  padding-left: 1.3em !important;
+}
+.mce-content-body.jop-tinymce li > ul,
+.mce-content-body.jop-tinymce li > ol {
+  margin-left: 2em !important;
 }
 
 /* Checklist: top-level checkbox aligns with normal text; each Tab level adds
@@ -134,6 +170,42 @@
   margin-top: 0 !important;
   margin-bottom: 0 !important;
   padding-left: 2em !important;
+}
+
+/* Consecutive checklist lists (common after pasting a copied block) otherwise
+   inherit Joplin's ul top/bottom margins (0.6em / 0.65em), which adds a visibly
+   larger gap than the normal .3em li margin. Collapse only the margins between
+   adjacent lists, keeping spacing before/after paragraphs and other blocks. */
+.mce-content-body.jop-tinymce ul.joplin-checklist:has(+ ul.joplin-checklist),
+.mce-content-body.jop-tinymce ul.joplin-checklist:has(+ ol.joplin-checklist),
+.mce-content-body.jop-tinymce ol.joplin-checklist:has(+ ul.joplin-checklist),
+.mce-content-body.jop-tinymce ol.joplin-checklist:has(+ ol.joplin-checklist) {
+  margin-bottom: 0 !important;
+}
+.mce-content-body.jop-tinymce ul.joplin-checklist + ul.joplin-checklist,
+.mce-content-body.jop-tinymce ul.joplin-checklist + ol.joplin-checklist,
+.mce-content-body.jop-tinymce ol.joplin-checklist + ul.joplin-checklist,
+.mce-content-body.jop-tinymce ol.joplin-checklist + ol.joplin-checklist {
+  margin-top: 0 !important;
+}
+
+/* Checklist completed-state dimming: Joplin's built-in
+   `ul.joplin-checklist .checked { opacity: .5 }` applies opacity to the whole
+   <li> subtree. A checked parent therefore greyed every nested item (as if
+   completed), and a checked child under a checked parent compounded to 0.25.
+   Keep the <li> opaque and dim only its own text and checkbox; reset the
+   inherited text fill at nested lists so each level dims exactly once. */
+.mce-content-body.jop-tinymce ul.joplin-checklist li.checked {
+  opacity: 1 !important;
+  -webkit-text-fill-color: color-mix(in srgb, currentColor 50%, transparent);
+}
+.mce-content-body.jop-tinymce ul.joplin-checklist li.checked > ul,
+.mce-content-body.jop-tinymce ul.joplin-checklist li.checked > ol {
+  -webkit-text-fill-color: currentColor;
+}
+.mce-content-body.jop-tinymce ul.joplin-checklist li.checked::before {
+  -webkit-text-fill-color: currentColor;
+  opacity: 0.5;
 }
 
 .mce-content-body.jop-tinymce li {
