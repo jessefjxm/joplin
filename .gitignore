@@ -6,8 +6,11 @@
 *.log
 *.crypted
 *.apk
+*.jpl
+*.idsig
 *.pyc
 __pycache__/
+screenshots/
 node_modules/
 .env
 .DS_Store

@@ -1,5 +1,7 @@
 # Android Soft Card v2：Joplin云笔记（原生笔记卡片与内嵌子文件夹）
 
+> 截图保存在本地 `screenshots/`，不随代码仓库上传。
+
 > 后续版本：`../modern-card-ui-android-2026-12-22-v3/`（紧凑卡片 118dp 行高、一屏 5 条、紧凑侧栏、底部按钮默认收起）。本目录为 v2 基线和回退包。
 
 2026-12-22。基于官方 Joplin Android **3.7.15** 源码重新构建；替换 `assets/index.android.bundle`、把应用显示名 `app_name` 改为 `Joplin云笔记`、新增“从官方版导入配置档案”的本地迁移入口，并完成长列表固定行高、缩略图缓存和滚动稳定性优化；不改包名、版本号、原生代码和权限。
@@ -13,9 +15,7 @@
 - 与第一版 Soft Card 同签名，可直接覆盖安装上一版自定义 APK；官方 APK 因签名不同需要先卸载。
 - 源码：`work/joplin-android-3.7.15/`；累计源码补丁：`source-patch-v2.diff`（相对上游 tag `v3.7.15`，20 个文件）。
 
-![应用信息显示名](screenshots/app-label-joplin-yun.png)
 
-![从官方版导入配置档案入口](screenshots/import-profile.png)
 
 ## 本次改造
 
@@ -33,9 +33,7 @@
 
 摘要和缩略图只对当前列表可见行懒加载，结果按“笔记 id + 更新时间”缓存；修改笔记时间后会重新读取。搜索页复用同一个 `NoteItem`，所以搜索结果也有卡片摘要；但搜索页不显示子文件夹卡片。
 
-![浅色笔记列表](screenshots/light-note-list.png)
 
-![深色笔记列表](screenshots/dark-note-list.png)
 
 ### 2. 子文件夹卡片内嵌在原生列表顶部
 
@@ -48,9 +46,7 @@
 - 当前文件夹本身显示在 Android `ScreenHeader` 标题中，因此不再重复加桌面插件那条文件夹标题栏；
 - 文件夹有子文件夹但没有直接笔记时，仍显示子文件夹卡片，并在下面显示空列表提示。
 
-![浅色：子文件夹 + 笔记](screenshots/light-folder-and-notes.png)
 
-![深色：子文件夹 + 笔记](screenshots/dark-folder-and-notes.png)
 
 ### 3. Soft Card 视觉
 
@@ -81,9 +77,7 @@
 
 长列表合成测试在加载缩略图前后的对照（上：占位；下：生成完成）：
 
-![长列表缩略图加载中](screenshots/longlist-thumbnail-pending.png)
 
-![长列表缩略图生成完成](screenshots/longlist-thumbnail-loaded.png)
 
 ## 与 PC 版的差异
 
@@ -94,7 +88,7 @@
 - **PC `Note list (Preview)` 插件的完整模板/设置/渲染器**：手机端不使用插件 renderer；这里实现的是固定的原生卡片布局。PC 的 `firstLine`/`noteLine`/`lastLine`、布局 2、插件设置项没有对应实现。
 - **PC `folder-children` 插件在桌面笔记列表里注入的额外当前文件夹标题栏**：Android 的 `ScreenHeader` 已显示当前文件夹；模块里只内嵌子文件夹卡片。
 - **应用显示名已经改为 `Joplin云笔记`，但启动器图标仍是官方 Joplin 图标**；桌面窗口按钮不存在。
-- **Android 系统底部导航栏**：深色主题下系统导航栏仍可能是浅色（由 Android 系统控制），本次未改；见 [深色笔记列表](screenshots/dark-note-list.png) 底部。
+- **Android 系统底部导航栏**：深色主题下系统导航栏仍可能是浅色（由 Android 系统控制），本次未改；见本地 `screenshots/dark-note-list.png` 底部（截图不随仓库上传）。
 
 ### 实测效果有妥协、但保留的项
 
@@ -137,7 +131,7 @@
 - **到底稳定**（开发构建，同一行高和头部实现）：2000 条列表滚动到末尾后连续两次、间隔 4 秒检查，可见最后 4 条为 1997–2000，无跳回/空白；内容顶部不再额外加 padding。
 - **A/B 帧时间/内存**（同一测试 profile、同一套 10 次上滑，等待 app 启动稳定后测试；测试 JS bundle 与最终 APK 相同，仅最终包多改显示名资源）：2 次成对测量中，旧版（性能改动前）PSS 243.6–244.8 MB、jank 0.38–0.58%、50 分位 19–26 ms；新版 PSS 219.5–220.9 MB、jank 0.38–0.57%、50 分位 21–22 ms。**结论：本轮合成数据上没有观察到可重复的帧时间/卡顿率提升；内存 PSS 下降约 24 MB；行高/滚动条稳定性、占位和缓存是已确认的收益。** 模拟器使用软件 GPU，帧时间波动较大；没有用 35,000+ 个唯一图片或实体手机复测。
 
-附加截图：[子文件夹空列表](screenshots/folder-cards-empty-notes.png)、[选择模式](screenshots/selection-mode.png)、[待办卡片](screenshots/todo-card.png)、[打开笔记](screenshots/note-open.png)、[暗色侧栏](screenshots/dark-sidebar.png)。
+附加截图保存在本地 `screenshots/`，不随代码仓库上传。
 
 ## 与当前 Joplin 的冲突、更新和数据关系
 

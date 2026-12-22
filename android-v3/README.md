@@ -1,5 +1,9 @@
 # Android Soft Card v3：紧凑列表与可折叠侧栏底部
 
+> 截图保存在本地 `screenshots/`，不随代码仓库上传。
+
+> 后续版本：`../modern-card-ui-android-2026-12-22-v4/`（收掉侧栏顶部 20dp→4dp、底部 16dp→4dp 的留白）。本目录保留为 v3 基线和回退包。
+
 2026-12-22 晚。基于 v2 源码继续修改 `NoteItem`、`NoteListLayout`、`side-menu-content` 与 `zh_CN` 文案，重新打包 `assets/index.android.bundle`。不改数据库、同步、E2EE、包名、权限和签名。
 
 - APK：`joplin-3.7.15-softcard-v3.apk`
@@ -36,9 +40,7 @@
 - “All notes”页（无子文件夹头）显示 **5 条完整卡片 + 第 6 条部分露出**。
 - 带 3 个子文件夹卡片的目录页显示 4 条完整笔记 + 第 5 条部分露出；v2 在同样 3 个子文件夹卡片下只能显示 2 条完整笔记 + 第 3 条部分露出（见下方 v2 截图）。
 
-![v2 列表（带子文件夹头）](screenshots/before-v2-folder-and-notes.png)
 
-![v3 笔记列表：5 条完整卡片](screenshots/light-note-list-5cards.png)
 
 ### 2. 文件夹侧栏更紧凑
 
@@ -59,9 +61,7 @@
 - 同步报告/移动网络提示在收起时仍显示在折叠条下方，不丢失同步反馈。
 - 同步进行中，收起状态下看不到“取消”按钮，需要先展开底部按钮；这是与 PC 图 4 对齐的取舍。
 
-![侧栏默认收起](screenshots/light-sidebar-collapsed.png)
 
-![侧栏展开](screenshots/light-sidebar-expanded.png)
 
 ### 4. 移除“切换配置档案”侧栏按钮
 
@@ -69,7 +69,6 @@
 
 手机端本来就有入口：**配置 → 工具（Tools）→ 管理配置档案（Manage profiles）**，所以本轮把侧栏里的“切换配置档案”移除，不再占用底部空间；导入功能创建的第二个档案仍可从这里查看、切换或删除。
 
-![配置 → 工具 → 管理配置档案](screenshots/light-config-tools.png)
 
 ## 验证
 
