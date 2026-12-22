@@ -528,14 +528,7 @@
 		if (style.textContent !== INLINE_STYLE) style.textContent = INLINE_STYLE;
 	}
 
-	function ensurePanelHidden() {
-		if (!parentDoc || !parentDoc.head) return;
-		if (parentDoc.getElementById('fc-panel-hide-style')) return;
-		const style = parentDoc.createElement('style');
-		style.id = 'fc-panel-hide-style';
-		style.textContent = '.rli-plugin-view-local\\.joplin\\.folder-children-children { display: none !important; }';
-		parentDoc.head.appendChild(style);
-	}
+
 
 	function readFolderListSource() {
 		const source = frameDoc.querySelector('.folder-list');
@@ -640,7 +633,6 @@
 
 		const context = readContext();
 		if (context) {
-			if (context.platform === 'desktop') ensurePanelHidden();
 			updateHeader(context, searchActive === true);
 			if (context.platform === 'desktop') updateInlineFolders(context, searchActive === true);
 		}

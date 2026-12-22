@@ -4,9 +4,9 @@
 
 ## 版本
 
-- 当前版本：`1.5.3`（2026-12-22 桌面端子文件夹卡片直接注入笔记列表内，位于当前文件夹标题下方、笔记列表之前；1.3.0 的面板上移方案已被取代；1.5.3 增加面板脚本启动重试，避免启动顺序导致不注入）
+- 当前版本：`1.5.4`（2026-12-22 桌面端子文件夹卡片直接注入笔记列表内，位于当前文件夹标题下方、笔记列表之前；1.5.4 在脚本加载完成后通过 Joplin 面板 API 隐藏插件面板，释放中间列表底部空间）
 - 插件 ID：`local.joplin.folder-children`
-- 安装包：`local.joplin.folder-children-1.5.3.jpl`
+- 安装包：`local.joplin.folder-children-1.5.4.jpl`
 - 清单声明：`platforms: ["desktop", "mobile"]`，`app_min_version: 3.7.0`，`app_min_version_mobile: 3.7.0`
 
 ## 桌面端行为

@@ -7,12 +7,12 @@
 
 当前已验证：
 
-- 当前 app.asar 补丁组合哈希：`72df15a970af584de150ad096434f96ed2371fc8283a8e49a14e45387644021f`
+- 当前 app.asar 补丁组合哈希：`0e6ed9a97d2c426b58c0369f5883751267bea1db777b80b3def008c25e99a6ea`
 - 自动更新关闭（`autoUpdateEnabled=false`、`featureFlag.autoUpdaterServiceEnabled=false`）
 - 本地自检：12/12 通过（见 `tools/`，路径按本机 profile 配置）
 - 桌面主题：Soft Card v9 + userstyle modern v10（`theme/desktop/`；v10 统一嵌套 checklist 的垂直间距）
-- 插件：folder-children 1.5.3（子文件夹卡片直接注入笔记列表）、open-containing-folder 1.0.0、document-colors、Note list Preview 异步缩略图补丁
-- 标题栏菜单悬停切换已修复：不再对旧原生菜单调用 `closePopup`，连续切换不会退出 Joplin
+- 插件：folder-children 1.5.4（子文件夹卡片直接注入笔记列表；独立面板通过 API 隐藏，避免中间列出现空位）、open-containing-folder 1.0.0、document-colors、Note list Preview 异步缩略图补丁
+- 标题栏菜单改为自定义 HTML 菜单：菜单悬停即时切换，子菜单/勾选项/快捷键显示保留，不再调用原生 `Menu.popup`
 
 ## 目录
 
@@ -49,7 +49,7 @@
 
 ## 插件
 
-- `plugins/folder-children/`：`local.joplin.folder-children` 1.5.3（桌面子文件夹卡片直接注入笔记列表、位于当前文件夹标题下方；手机端沿用 1.1.0 验证分支）
+- `plugins/folder-children/`：`local.joplin.folder-children` 1.5.4（桌面子文件夹卡片直接注入笔记列表、位于当前文件夹标题下方；手机端沿用 1.1.0 验证分支）
 - `plugins/open-containing-folder/`：`local.joplin.open-containing-folder` 1.0.0（打开所在文件夹；右键菜单位置由 app.asar 的 context-menu 补丁调整）
 - `plugins/document-colors/`：本地文档颜色面板
 - `plugins/notelistpreview/`：Note list Preview 异步后台缩略图版（只读缓存渲染；缺失图后台生成）

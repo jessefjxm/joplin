@@ -476,11 +476,11 @@ async function refreshState(forceFolders = false) {
 			maxVisibleFolders,
 		};
 		// Desktop uses the injected inline folder list inside the native note
-		// list (below the current-folder header). Keep the panel logically
-		// visible on desktop so Joplin creates/loads its iframe (needed for
-		// panel.js' content script); userchrome.css hides the panel layout item.
-		// Mobile keeps the plugin panel modal.
-		const wantVisible = isMobile ? children.length > 0 : true;
+		// list (below the current-folder header). Keep the panel visible until
+		// panel.js has booted and confirmed panelReady; then hide it through
+		// Joplin's panel API so ResizableLayout releases its space. Mobile keeps
+		// the plugin panel modal.
+		const wantVisible = isMobile ? children.length > 0 : !panelReady;
 		// Hide first when the folder list should disappear, then update the
 		// hidden iframe's context so a leaf folder keeps its injected header.
 		if (!wantVisible) await setPanelVisible(false);
@@ -559,6 +559,10 @@ joplin.plugins.register({
 			}
 			if (message.type === 'panelReady') {
 				panelReady = true;
+				if (!isMobile && panelVisible) {
+					await joplin.views.panels.show(panel, false);
+					panelVisible = false;
+				}
 				return { ok: true };
 			}
 			if (message.type === 'refresh') {

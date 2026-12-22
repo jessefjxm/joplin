@@ -4,7 +4,7 @@
     "appAsar": "D:/Program/Joplin/resources/app.asar",
     "profileDir": "D:/Program/Joplin/JoplinProfile",
     "testedVersion": "3.7.27",
-    "knownGoodAsarSha256": "72df15a970af584de150ad096434f96ed2371fc8283a8e49a14e45387644021f"
+    "knownGoodAsarSha256": "0e6ed9a97d2c426b58c0369f5883751267bea1db777b80b3def008c25e99a6ea"
   },
   "notes": [
     "每项本地魔改都在 mods 中登记。Joplin 升级后运行 check-local-mods.mjs；缺失的项按 reapply/doc 重做，全部通过后把 joplin.testedVersion / knownGoodAsarSha256 更新为新版本。",
@@ -203,7 +203,7 @@
         {
           "file": "cache/local.joplin.folder-children/manifest.json",
           "contains": [
-            "\"version\": \"1.5.3\""
+            "\"version\": \"1.5.4\""
           ]
         }
       ],
@@ -245,7 +245,8 @@
             "/* >>> Joplin custom titlebar >>> */",
             "joplin-custom-topbar",
             "n.setAutoHideMenuBar(!0),n.setMenuBarVisibility(!1)",
-            "Do not call closePopup()"
+            "jt-menu-layer",
+            "buildMenuPanel"
           ]
         }
       ],
