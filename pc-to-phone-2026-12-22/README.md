@@ -31,7 +31,7 @@
 ## 为什么不能直接把 PC 的 `JoplinProfile` 拷进手机
 
 1. **设置存储位置不同**：PC 的很多 UI/同步设置保存在 profile 根目录的 `settings.json`；手机版把这些设置保存在数据库 `settings` 表里（手机端没有可用的系统密钥链，安全设置也落在库中）。
-2. **凭据不在数据库里**：PC 的 `sync.6.password` 和 `encryption.masterPassword` 在 Windows 密钥链中，脚本拿不到也不应该搬；手机导入后需要手动重新输入 WebDAV 密码和 E2EE 主密码。路径和用户名会保留。
+2. **凭据不在数据库里**：PC 的 `sync.6.password` 和 `encryption.masterPassword` 在 Windows 密钥链中，`prepare_phone_profile.py` 不会把它们写入导出库；手机导入后可以手动重新输入 WebDAV 密码和 E2EE 主密码，也可以迁移完成后使用下面的可选 `configure_phone_sync.py`。路径和用户名会保留。
 3. **`clientId` 不能共用**：直接共用会让手机和 PC 在同步协议里像同一个客户端；脚本生成新的 `clientId`。
 4. **同步状态是 PC 的**：转换后把 `sync.target` 设为 `0`（禁用），避免导入后立刻联网。等 PC 端同步完成并核对后，再在手机设置里选 WebDAV 并填密码。
 5. **`.crypted` 是同步缓存**：不是用户数据；不复制，手机需要时自行重建。
@@ -113,6 +113,19 @@
 
 技术细节（为什么不是直接 `adb shell cat`）：Windows 上 `adb shell` 的 stdin 是文本模式，遇到二进制里的 `0x1A` 会提前截断（实测 1 MiB 数据只写入 26 字节）。所以脚本用 `adb forward` 把本机 TCP 端口映到手机，由 `run-as` 下的 `nc` 建二进制通道，并在接收命令开头打印 `READY` 握手，确认手机端真正接管连接后才发送数据。
 
+## 可选：把已保存的同步凭据写入手机
+
+如果 PC 已经在当前 Windows 用户的凭据管理器中保存了 WebDAV 密码和 E2EE 主密码，并且手机当前是目标配置档案、装有同签名 debuggable 助手 APK，可以在资源传输完成后运行：
+
+```powershell
+python .\pc-to-phone-2026-12-22\configure_phone_sync.py --serial <设备序列号>
+```
+
+- 脚本只更新当前手机档案数据库里的同步字段：`sync.target=6`、`sync.6.password`、`encryption.masterPassword` 和手机端的 `keychain.supported=0`；不会输出密码。
+- 修改前会检查手机数据库没有未提交的 `-wal` / `-shm` / `-journal` 并停止应用；先把不含密码的原数据库备份到 `work/phone-sync-config/`，本地含密码的临时数据库用后覆盖并删除。
+- `--check-only` 只检查凭据、设备和当前档案，不写数据库。
+- 默认迁移流程仍保持 `sync.target=0`（关闭同步）。只有确认要连接同一同步目标时才运行本脚本；E2EE 主密码必须与 PC 一致。该自动配置和随后第一次完整同步尚未在实体手机上验证。
+
 ## 已验证 / 未验证
 
 已验证（Android 14 模拟器 `JoplinTest`，x86_64）：
@@ -125,7 +138,7 @@
 未验证：
 
 - 从未连接的实体手机；未实测 35,760 个资源 / 39.85 GB 的完整传输耗时与 USB 兼容性。
-- 未在手机上实际开启 WebDAV + E2EE 同步并验证增量同步；数据库里保留了 E2EE 密钥材料和同步上下文，但没有复制密码。
+- 未在手机上实际开启 WebDAV + E2EE 同步并验证增量同步；默认导出/直写流程复制了 E2EE 密钥材料和同步上下文，但不复制密码。可选的 `configure_phone_sync.py` 会从 PC 凭据管理器补入密码，其完整同步尚未在实体手机上验证。
 - 未测试 OEM 手机对 `run-as`、`nc`、`/proc/net/tcp` 或 `adb forward` 的差异；如果方法 B 的环境受限，使用方法 A 的定制版导入入口即可（两者的导出目录相同）。
 - 测试中启动新档案会看到 `EncryptionService: Loading master key ... failed. No valid password found.`；这是没有复制 E2EE 主密码的预期结果，本地笔记仍可正常阅读。填入主密码并开启同步前不会解密远端新数据。
 
@@ -137,7 +150,9 @@
 | `push_profile_direct.py` | 通过 USB/adb 直接写入手机应用私有目录的脚本（需先装助手 APK） |
 | `joplin-3.7.15-softcard-v2-debuggable.apk` | 同签名 debuggable 助手 APK，仅用于方法 B |
 | `build_debuggable_helper.ps1` | 从正常 v2 APK 重建助手 APK 的脚本（需要本机 keystore 与 apktool） |
-| `SHA256SUMS.txt` | 主要交付文件校验和 |
+| `configure_phone_sync.py` | 可选：从当前 Windows 凭据管理器读取 WebDAV/E2EE 密码，写入手机当前档案并设置 `sync.target=6`（需要 debuggable 助手） |
+| `fix_adb_interface_guid.ps1` | 可选：Windows 下 ADB Interface 未注册 Google ADB 设备接口 GUID 时的诊断/修复脚本；可加 `-CheckOnly`，修改可逆 |
+| `SHA256SUMS.txt` | 主要交付文件校验和（APK 不入库） |
 
 ## 重建助手 APK（可选）
 

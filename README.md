@@ -95,7 +95,7 @@
 - Android Soft Card v2（2026-12-22）：`android-v2/`。原生笔记列表卡片（摘要/日期/首图缩略图/待办）与内嵌子文件夹卡片；应用显示名 `Joplin云笔记`（包名仍为 `net.cozic.joplin`）；基于官方 Joplin Android 3.7.15，替换 JS bundle 与 `app_name` 资源，签名与上一版 Soft Card 相同；新增“从官方版导入配置档案”，可把官方版导出的 `JoplinProfileExport` 导入为新配置档案，保留笔记 ID、资源、同步配置和同步状态，不必重新联网同步基础数据。
 - 本仓库不存放 APK；APK `joplin-3.7.15-softcard-v2.apk`（SHA-256 `58DF4683...`）保存在工作区 `modern-card-ui-android-2026-12-22/`。与上一版自定义 Soft Card 同签名，可直接更新并继承数据；覆盖官方 Joplin 会因签名不匹配失败，需要先在官方版“导出配置档案”，再卸载、安装并导入；插件文件不随官方导出，PC 的 `JoplinProfile` 不能直接当手机档案使用。安装、限制和截图说明见 [`android-v2/README.md`](android-v2/README.md)。
 - 长列表已固定行高（列表项 168dp、卡片 158dp）并加入持久化缩略图缓存/占位/完成后刷新；2000 条合成列表的冷缓存、到底、滚动稳定性与 A/B 结果见 `android-v2/README.md` 第 5 节和“验证”。
-- PC → Android 直接迁移工具在 [`pc-to-phone-2026-12-22/`](pc-to-phone-2026-12-22/README.md)：先转换 PC profile，再通过手机内导入或同签名 debuggable 助手 APK + adb 直写新配置档案；不复制 `.crypted`，需要重新输入 WebDAV/E2EE 密码。
+- PC → Android 直接迁移工具在 [`pc-to-phone-2026-12-22/`](pc-to-phone-2026-12-22/README.md)：先转换 PC profile，再通过手机内导入或同签名 debuggable 助手 APK + adb 直写新配置档案；默认不复制 `.crypted`，WebDAV/E2EE 密码默认需重新输入，也可用可选的 `configure_phone_sync.py` 从 Windows 凭据管理器补入（完整同步尚未在实体手机验证）。
 
 ## Android v3
 
