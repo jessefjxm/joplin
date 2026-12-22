@@ -1,7 +1,7 @@
 # Note list (Preview) 动态高度 + 中文摘录修复（Joplin 3.7.27）
 
 > 适用：`D:\Program\Joplin`（profile `D:\Program\Joplin\JoplinProfile`）。
-> 状态：2026-12-21 已安装到正式 Joplin，并重启验证。
+> 当前正式状态（2026-12-22 15:04）：见第 9 节（固定 134px 高度 + 缩略图缓存/异步生成/刷新）。第 1–8 节是早期动态高度/异步队列的历史记录，其中的“动态高度”和“异步队列后等滚动刷新”已被第 9 节取代；`itemSizeHeight` 当前为 `134`，不再是 `106`。
 
 ## 1. 为什么不能只改插件
 
@@ -116,3 +116,35 @@ Joplin 本体的 `main-html.bundle.js`；只改 CSS 会让高度表和实际 DOM
    `io.github.jackgruber.notelistpreview.jpl`。
 3. 移走 `JoplinProfile\cache\io.github.jackgruber.notelistpreview`。
 4. 重启 Joplin，确认 API 200、插件与同步正常。
+
+## 9. 2026-12-22 15:04 缩略图稳定显示 + 固定高度 + 生成后刷新
+
+版本：`work/notelistpreview-thumbfix.jpl`（源码 `work/notelistpreview-thumbfix/`，补丁脚本 `work/notelist-thumb/patch-plugin-thumbs.mjs`）；app.asar `work/notelist-thumb/app-3.7.27-notelist-thumbfix.asar`（sha256 `7117faf0…`，补丁脚本 `work/notelist-thumb/patch-app-thumbs.mjs`，共享源码树 `work/app-3.7.27-trailing-src` 已更新）。
+
+### 症状与根因
+
+1. **缓存加载为 0 条**：Node 24（Electron 42）移除了 `Dirent.path`（改用 `Dirent.parentPath`）。插件的 `loadThumbnailCache` 用 `path.join(e.path, e.name)` 时对所有文件抛 `TypeError`；该调用在 `onStart` 中没有 `await`，异常被吞掉，内存缓存为空。结果：旧缓存缩略图完全不用，每次启动都重新把可见卡片当作“无缩略图”，无法解码时反复失败。实测：启动后 14:21 以后没有任何旧缓存文件的 `.cache` 被更新（904 个旧缩略图 0 个被访问）。
+2. **生成后不刷新**：`useRenderedNote` 的 `viewHash` 不包含插件缓存状态，`onRenderNote` 只返回已有缓存；后台生成的新缩略图没有触发重新渲染，所以卡片要等滚动/切换目录/选中变化才显示 → “有的可以，有的不行”。原 `getResourcePreview` 还会为同一笔记把所有未缓存图片都排进队列，白费大量解码。
+3. **动态高度 + 高度估算不一致导致滚动条失真和跳动**：未测量条目使用 `itemSizeHeight=106`，而主题下真实卡片高度是 133.23px；滚动过程中逐步测量会不断改变总高度。另外 `ResizeObserver`/测量会在条目 HTML 尚未异步渲染完成时读到空 DOM（约 6px），总高度瞬间缩小 → `scrollTop` 被浏览器钳制，再把列表拉回中间（拖到底看不到 1.1，只看到 6.30，滚动条回退）。
+4. **缩略图解码内存压力**：大量 4096×3072/4160×3120 WebP 用 `data:` URL + `Image.decode()` 串行解码，解码位图与 data URL 会短时间累积在插件渲染进程里，部分请求报 `The source image cannot be decoded.`（同一文件在独立 Chrome/PIL 中均可解码）。
+
+### 修复
+
+- 插件 `loadThumbnailCache` 改用 `e.parentPath || e.path`，失败时安全跳过；`onStart` 改为 `await this.loadThumbnailCache()`。
+- 只解析每篇笔记的**第一张可用图片资源**；未缓存时返回 `{path:"", pending:true}`，模板渲染一个与真实缩略图等大的占位块（`thumbnailPending`），不再把整篇笔记所有图片都排队。
+- 缩略图改用 `createImageBitmap(new Blob([bytes]))`（低内存、无巨长 data URL；失败回退 Blob URL + `Image`），生成后 `close()`/清理；每张让出 80ms。
+- 每批生成完成后，通过 app.asar 注册的运行时命令 `notelistPreviewRefreshThumbnails` 通知 NoteList；NoteList 在 `window` 上派发 `joplin-notelistpreview-refresh`；`useRenderedNote` 监听并递增本地 tick，tick 进入 `viewHash` 与 effect deps，使可见条目重新调用 `onRenderNote` 并显示新缩略图（同 HTML 不重建 DOM）。
+- 固定高度：app.asar 中 `Dy=!1` 关闭动态测量；插件 DB 设置 `itemSizeHeight=134`；插件 CSS 固定缩略图盒 `width=thumbnailSize(70), height=4.4em(≈55px), object-fit:cover`，正文 `min-height:4.5em`（约 3 行），`.thumbnail-placeholder` 同尺寸。所有卡片（含无图/短摘要）统一占 134px 槽位，总高度 = 字数×134+12（`.notes` 底边距），滚动条从首次绘制起就与真实总高度一致。
+  - 取舍：1–2 行摘要的卡片不再自动变矮，统一与 3 行卡片同高（134px）。这是为滚动条真实比例和滚动位置稳定做的取舍；如果将来要恢复“短摘要短卡片”，必须先把全部条目高度在首屏前算准（不能边滚动边测量），否则会重现滚动条回退/到底弹回中间的问题。
+- 失败重试：每张图片失败按 3s/6s/12s… 退避（最多 60s），累计 3 次后该资源在本次会话中跳过，并自动触发一次刷新；正常生成后清除失败记录。
+
+### 验证（2026-12-22 15:00–15:04，隔离 profile + 正式 profile）
+
+- 隔离实例（357 篇日记）：打开目录即显示 193 张缓存缩略图；所有可见条目 `getBoundingClientRect().height = 134`；`scrollHeight = 47850 = 357×134+12`，`clientHeight=605`，拖到底 `scrollTop=47245=max`，显示 `2026.1.1 周四 新年快乐！`（及 1.2–1.5），等待 3 秒后 `scrollTop` 不变、标题不变。
+- 删除 `ef6cc466...`（此前日志中 decode 失败的 4096×3072 WebP）的缓存后重启测试：打开其所在笔记先出现 `thumbnail-placeholder`，约 0.75 秒内替换为 `img.thumbnail`，高度仍 134，`scrollTop` 不变。
+- 正式 profile（357 篇日记）：`scrollHeight=47850`；滚到底显示 `2026.1.1`，`scrollTop=47053=max`（clientHeight 797）保持不变；未缓存卡片先显示占位块，3 秒内全部变成图片；插件日志无 decode 错误；自检 14/14 通过。
+- 旧插件缓存备份：`work/notelist-thumb/backup/io.github.jackgruber.notelistpreview.before-thumbfix.jpl`；旧 asar 备份 `work/notelist-thumb/backup/app.asar-before-notelist-thumbfix-20261222.asar`；DB 备份 `work/notelist-thumb/backup/backup-before-notelist-thumbfix-20261222.sqlite`；插件 cache 备份 `work/notelist-thumb/backup/cache-io.github.jackgruber.notelistpreview-before-thumbfix-20261222/`。
+
+### 重做 / 回滚
+
+重做见 `work/notelist-thumb/patch-plugin-thumbs.mjs`、`patch-app-thumbs.mjs`、`build-app-asar.mjs`；回滚：停 Joplin，把旧 asar 和旧 `.jpl` 复制回去，删除（送回收站）profile 插件 cache，DB 设置 `itemSizeHeight` 改回 `106`，重启。
