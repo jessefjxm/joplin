@@ -1,5 +1,7 @@
 # Android Soft Card v2：Joplin云笔记（原生笔记卡片与内嵌子文件夹）
 
+> 后续版本：`../modern-card-ui-android-2026-12-22-v3/`（紧凑卡片 118dp 行高、一屏 5 条、紧凑侧栏、底部按钮默认收起）。本目录为 v2 基线和回退包。
+
 2026-12-22。基于官方 Joplin Android **3.7.15** 源码重新构建；替换 `assets/index.android.bundle`、把应用显示名 `app_name` 改为 `Joplin云笔记`、新增“从官方版导入配置档案”的本地迁移入口，并完成长列表固定行高、缩略图缓存和滚动稳定性优化；不改包名、版本号、原生代码和权限。
 
 - APK：`joplin-3.7.15-softcard-v2.apk`
