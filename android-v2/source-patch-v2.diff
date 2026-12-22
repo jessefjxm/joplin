@@ -1,0 +1,1042 @@
+diff --git a/packages/app-mobile/components/global-style.ts b/packages/app-mobile/components/global-style.ts
+--- a/packages/app-mobile/components/global-style.ts
++++ b/packages/app-mobile/components/global-style.ts
+@@ -53,10 +53,99 @@
+ 
+ const themeCache_: Record<string, ThemeStyle> = {};
+ 
++// Soft Card palette for the default Light and Dark themes. Other built-in
++// themes keep their original colours.
++const softCardPalettes: Record<number, Partial<BaseTheme>> = {
++  [Setting.THEME_LIGHT]: {
++    backgroundColor: '#F4F6FA',
++    backgroundColorTransparent: 'rgba(244,246,250,0.92)',
++    oddBackgroundColor: '#F4F6FA',
++    color: '#1D2433',
++    colorError: '#D14343',
++    colorCorrect: '#2DA44E',
++    colorWarn: '#945600',
++    colorWarnUrl: '#1D7AFC',
++    colorFaded: '#667085',
++    dividerColor: '#E4E9F1',
++    selectedColor: '#EAF2FF',
++    urlColor: '#1D7AFC',
++    colorErrorSelected: '#B42318',
++    shadowColor: 'rgba(16,24,40,0.16)',
++    backgroundColor2: '#FFFFFF',
++    color2: '#1D2433',
++    selectedColor2: '#EAF2FF',
++    colorError2: '#D14343',
++    colorPublished2: '#1D7AFC',
++    colorWarn2: '#945600',
++    colorWarn3: '#C2410C',
++    backgroundColorTransparent2: 'rgba(15,20,28,0.38)',
++    backgroundColor3: '#F4F6FA',
++    backgroundColorHover3: '#EAF2FF',
++    color3: '#667085',
++    backgroundColor4: '#FFFFFF',
++    color4: '#1D7AFC',
++    backgroundColor4Dimmed: '#EAF2FF',
++    raisedBackgroundColor: '#FFFFFF',
++    raisedColor: '#1D2433',
++    searchMarkerBackgroundColor: '#FDE68A',
++    searchMarkerColor: '#1D2433',
++    warningBackgroundColor: '#FFF6E5',
++    destructiveColor: '#D14343',
++    tableBackgroundColor: '#F8FAFD',
++    codeBackgroundColor: '#F4F6FA',
++    codeBorderColor: '#E4E9F1',
++    codeColor: '#1D2433',
++    headerBackgroundColor: '#FFFFFF',
++    textSelectionColor: '#1D7AFC',
++    colorBright2: '#1D2433',
++  },
++  [Setting.THEME_DARK]: {
++    backgroundColor: '#0F141C',
++    backgroundColorTransparent: 'rgba(15,20,28,0.92)',
++    oddBackgroundColor: '#0F141C',
++    color: '#EAF0F7',
++    colorError: '#FF7B7B',
++    colorCorrect: '#6FD38A',
++    colorWarn: '#FFD18A',
++    colorWarnUrl: '#7AB1FF',
++    colorFaded: '#9AA7B8',
++    dividerColor: '#2A3442',
++    selectedColor: '#1B3357',
++    urlColor: '#5DA0FF',
++    colorErrorSelected: '#FFD7D7',
++    shadowColor: 'rgba(0,0,0,0.5)',
++    backgroundColor2: '#171E29',
++    color2: '#EAF0F7',
++    selectedColor2: '#1B3357',
++    colorError2: '#FF7B7B',
++    colorPublished2: '#7AB1FF',
++    colorWarn2: '#FFD18A',
++    colorWarn3: '#FFD18A',
++    backgroundColorTransparent2: 'rgba(0,0,0,0.55)',
++    backgroundColor3: '#0F141C',
++    backgroundColorHover3: '#1B3357',
++    color3: '#9AA7B8',
++    backgroundColor4: '#171E29',
++    color4: '#5DA0FF',
++    backgroundColor4Dimmed: '#1B3357',
++    raisedBackgroundColor: '#171E29',
++    raisedColor: '#EAF0F7',
++    warningBackgroundColor: '#3A2A12',
++    destructiveColor: '#FF7B7B',
++    tableBackgroundColor: '#171E29',
++    codeBackgroundColor: '#171E29',
++    codeBorderColor: '#2A3442',
++    codeColor: '#EAF0F7',
++    headerBackgroundColor: '#171E29',
++    textSelectionColor: '#5DA0FF',
++    colorBright2: '#EAF0F7',
++  },
++};
++
+ function extraStyles(theme: BaseTheme) {
+ 	const icon: TextStyle = {
+ 		color: theme.color,
+-		fontSize: 30,
++		fontSize: 26,
+ 	};
+ 
+ 	const lineInput: TextStyle = {
+@@ -93,7 +182,8 @@
+ 	const headerStyle: TextStyle = {
+ 		color: theme.color,
+ 		fontSize: fontSize * 1.2,
+-		fontWeight: 'bold',
++		fontWeight: '600',
++		letterSpacing: -0.2,
+ 	};
+ 
+ 	const headerWrapperStyle: TextStyle = {
+@@ -134,7 +224,7 @@
+ 		backgroundColor5: theme.backgroundColor5 ?? theme.color4,
+ 
+ 		backgroundColorHover4: Color(theme.color4).alpha(0.12).rgb().string(),
+-		borderRadius: 8,
++		borderRadius: 12,
+ 
+ 		shadowColorOpaque: Color(theme.shadowColor).alpha(1).rgb().string(),
+ 		shadowOpacity: Color(theme.shadowColor).alpha(),
+@@ -166,7 +256,11 @@
+ 	const cacheKey = [theme].join('-');
+ 	if (themeCache_[cacheKey]) return themeCache_[cacheKey];
+ 
+-	const baseTheme = themeById(theme);
++	const softCardPalette = softCardPalettes[theme];
++	const baseTheme = {
++		...themeById(theme),
++		...(softCardPalette ?? {}),
++	};
+ 	const output: ThemeStyle = {
+ 		...baseStyle,
+ 		...baseTheme,
+diff --git a/packages/app-mobile/components/NoteItem.tsx b/packages/app-mobile/components/NoteItem.tsx
+--- a/packages/app-mobile/components/NoteItem.tsx
++++ b/packages/app-mobile/components/NoteItem.tsx
+@@ -1,7 +1,7 @@
+ import * as React from 'react';
+-import { memo, useCallback, useMemo, useRef } from 'react';
++import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+ import { connect } from 'react-redux';
+-import { Text, StyleSheet, TextStyle, View, ViewStyle, AccessibilityInfo } from 'react-native';
++import { Text, StyleSheet, TextStyle, View, ViewStyle, AccessibilityInfo, Image } from 'react-native';
+ import Checkbox from './Checkbox';
+ import Note from '@joplin/lib/models/Note';
+ import time from '@joplin/lib/time';
+@@ -16,6 +16,7 @@
+ import isNoteLockEnabled from '@joplin/lib/services/noteLock/isNoteLockEnabled';
+ import NoteLockNote from '@joplin/lib/services/noteLock/NoteLockNote';
+ import NoteLockSession from '@joplin/lib/services/noteLock/NoteLockSession';
++import { loadNoteListPreview, NoteListPreview } from './NoteListPreview';
+ 
+ interface Props {
+ 	dispatch: Dispatch;
+@@ -27,81 +28,138 @@
+ 	index?: number;
+ }
+ 
+-const useStyles = (themeId: number, showTopBorder: boolean) => {
++const useNoteListPreview = (noteId: string, updatedTime: number) => {
++	const [preview, setPreview] = useState<NoteListPreview>({ excerpt: '', thumbnailUri: null });
++
++	useEffect(() => {
++		let cancelled = false;
++		const load = async () => {
++			const result = await loadNoteListPreview(noteId, updatedTime);
++			if (!cancelled) setPreview(result);
++		};
++		void load();
++		return () => { cancelled = true; };
++	}, [noteId, updatedTime]);
++
++	return preview;
++};
++
++const useStyles = (themeId: number) => {
+ 	return useMemo(() => {
+ 		const theme = themeStyle(themeId);
+ 
+-		const listItemDivider: ViewStyle = {
+-			borderTopWidth: showTopBorder ? 1 : 0,
+-			borderTopColor: theme.dividerColor,
+-			marginLeft: theme.marginLeft,
+-			marginRight: theme.marginRight,
+-		};
+-
+ 		const selectionWrapper: ViewStyle = {
+ 			flexDirection: 'row',
+-			// backgroundColor: theme.backgroundColor,
++			alignItems: 'flex-start',
++			flex: 1,
+ 		};
+ 
+ 		const listItemPressable: ViewStyle = {
+ 			flexGrow: 1,
+ 			flexShrink: 1,
+ 			alignSelf: 'stretch',
+-			paddingTop: theme.marginTop,
+-			paddingBottom: theme.marginBottom,
++			paddingTop: 12,
++			paddingBottom: 12,
+ 		};
+ 		const listItemPressableWithCheckbox: ViewStyle = {
+ 			...listItemPressable,
+-			paddingRight: theme.marginRight,
++			paddingLeft: 4,
++			paddingRight: 14,
+ 		};
+ 		const listItemPressableWithoutCheckbox: ViewStyle = {
+ 			...listItemPressable,
+-			paddingLeft: theme.marginLeft,
+-			paddingRight: theme.marginRight,
++			paddingLeft: 16,
++			paddingRight: 14,
+ 		};
+ 
+ 		const listItemText: TextStyle = {
+ 			flexShrink: 1,
+ 			color: theme.color,
+-			fontSize: theme.fontSize,
+-		};
+-
+-		const listItemTextWithCheckbox = { ...listItemText };
+-
+-		const selectionWrapperSelected = { ...selectionWrapper };
+-		selectionWrapperSelected.backgroundColor = theme.selectedColor;
+-		selectionWrapperSelected.borderColor = theme.selectedColor;
+-		selectionWrapperSelected.borderTopWidth = 1;
+-		selectionWrapperSelected.borderBottomWidth = 1;
+-		selectionWrapperSelected.marginVertical = -1;
++			fontSize: 15.5,
++			fontWeight: '600',
++			lineHeight: 21,
++		};
++
++		const listItemCard: ViewStyle = {
++			backgroundColor: theme.raisedBackgroundColor,
++			borderColor: theme.dividerColor,
++			borderWidth: 1,
++			borderRadius: 16,
++			marginHorizontal: 12,
++			marginBottom: 10,
++			overflow: 'hidden',
++			elevation: 1,
++		};
+ 
+ 		return StyleSheet.create({
+-			listItemDivider,
+ 			listItemText,
+ 			selectionWrapper,
+ 			listItemPressableWithoutCheckbox,
+ 			listItemPressableWithCheckbox,
+-			listItemTextWithCheckbox,
++			contentRow: {
++				flexDirection: 'row',
++				alignItems: 'flex-start',
++			},
++			textColumn: {
++				flex: 1,
++				minWidth: 0,
++			},
++			listItemCard,
++			listItemCardSelected: {
++				...listItemCard,
++				backgroundColor: theme.selectedColor,
++				borderColor: theme.urlColor,
++			},
+ 			highlightedText: {
+ 				backgroundColor: theme.searchMarkerBackgroundColor,
+ 				color: theme.searchMarkerColor,
+ 			},
+-			selectionWrapperSelected,
+ 			checkboxStyle: {
+ 				color: theme.color,
+-				paddingLeft: theme.marginLeft,
+-				paddingRight: 10,
++				paddingLeft: 12,
++				paddingTop: 12,
++				paddingRight: 0,
+ 			},
+ 			checkedOpacityStyle: {
+-				opacity: 0.4,
+-			},
+-			uncheckedOpacityStyle: { },
++				opacity: 0.55,
++			},
++			excerptText: {
++				color: theme.colorFaded,
++				fontSize: 13,
++				lineHeight: 19,
++				marginTop: 4,
++			},
++			datePill: {
++				alignSelf: 'flex-start',
++				marginTop: 8,
++				borderRadius: 6,
++				paddingHorizontal: 7,
++				paddingVertical: 3,
++				backgroundColor: theme.backgroundColor4Dimmed,
++			},
++			datePillSelected: {
++				backgroundColor: theme.backgroundColor2,
++			},
++			dateText: {
++				color: theme.urlColor,
++				fontSize: 11,
++				fontWeight: '500',
++				lineHeight: 15,
++			},
++			thumbnail: {
++				width: 84,
++				height: 84,
++				borderRadius: 10,
++				marginLeft: 12,
++				marginTop: 2,
++				backgroundColor: theme.backgroundColor3,
++			},
+ 		});
+-	}, [themeId, showTopBorder]);
++	}, [themeId]);
+ };
+ 
+ const NoteItemComponent: React.FC<Props> = memo(props => {
+-	const styles = useStyles(props.themeId, props.index !== 0);
++	const styles = useStyles(props.themeId);
+ 	const suppressPressUntilRef = useRef(0);
+ 
+ 	const todoCheckbox_change = useCallback(async (checked: boolean) => {
+@@ -162,17 +220,14 @@
+ 		});
+ 	}, [props.dispatch, props.note, props.noteSelectionEnabled]);
+ 
+-
+ 	const note = props.note ?? {};
+ 	const isTodo = !!Number(note.is_todo);
+ 	const checkboxChecked = !!Number(note.todo_completed);
+-
+-	const checkboxStyle = styles.checkboxStyle;
+-	const listItemTextStyle = isTodo ? styles.listItemTextWithCheckbox : styles.listItemText;
+-	const opacityStyle = isTodo && checkboxChecked ? styles.checkedOpacityStyle : styles.uncheckedOpacityStyle;
++	const updatedTime = Number(note.user_updated_time || note.updated_time || 0);
++	const preview = useNoteListPreview(note.id, updatedTime);
++
++	const listItemTextStyle = styles.listItemText;
+ 	const isSelected = props.noteSelectionEnabled && props.selectedNoteIds.includes(note.id);
+-
+-	const selectionWrapperStyle = isSelected ? styles.selectionWrapperSelected : styles.selectionWrapper;
+ 
+ 	const noteTitle = Note.displayTitle(note);
+ 	const highlightedWord = props.highlightedWord;
+@@ -183,7 +238,7 @@
+ 	const onLongPressProps = useOnLongPressProps({ onLongPress, actionDescription: selectDeselectLabel });
+ 
+ 	const todoCheckbox = isTodo ? <Checkbox
+-		style={checkboxStyle}
++		style={styles.checkboxStyle}
+ 		checked={checkboxChecked}
+ 		onChange={todoCheckbox_change}
+ 		accessibilityLabel={_('to-do: %s', noteTitle)}
+@@ -196,18 +251,33 @@
+ 		accessibilityState: { selected: isSelected },
+ 		...onLongPressProps,
+ 	};
++
++	const cardStyles = [
++		styles.listItemCard,
++		isSelected ? styles.listItemCardSelected : null,
++		isTodo && checkboxChecked ? styles.checkedOpacityStyle : null,
++	];
++
++	const dateString = updatedTime ? time.formatMsToLocal(updatedTime, 'YYYY.MM.DD HH:mm') : '';
++
+ 	return (
+-		<View style={opacityStyle}>
+-			<View style={styles.listItemDivider}/>
++		<View style={cardStyles}>
+ 			<MultiTouchableOpacity
+ 				{...pressableProps}
+ 				containerProps={{
+-					style: selectionWrapperStyle,
++					style: styles.selectionWrapper,
+ 				}}
+ 				onPress={onPress}
+ 				beforePressable={todoCheckbox}
+ 			>
+-				<Text style={listItemTextStyle}>{displayedNoteTitle}</Text>
++				<View style={styles.contentRow}>
++					<View style={styles.textColumn}>
++						<Text style={listItemTextStyle} numberOfLines={2}>{displayedNoteTitle}</Text>
++						{preview.excerpt ? <Text style={styles.excerptText} numberOfLines={3}>{preview.excerpt}</Text> : null}
++						{dateString ? <View style={[styles.datePill, isSelected ? styles.datePillSelected : null]}><Text style={styles.dateText}>{dateString}</Text></View> : null}
++					</View>
++					{preview.thumbnailUri ? <Image style={styles.thumbnail} source={{ uri: preview.thumbnailUri }} resizeMode="cover" resizeMethod="resize" /> : null}
++				</View>
+ 			</MultiTouchableOpacity>
+ 		</View>
+ 	);
+diff --git a/packages/app-mobile/components/NoteList.tsx b/packages/app-mobile/components/NoteList.tsx
+--- a/packages/app-mobile/components/NoteList.tsx
++++ b/packages/app-mobile/components/NoteList.tsx
+@@ -12,6 +12,8 @@
+ 
+ import { _ } from '@joplin/lib/locale';
+ import NoteItem from './NoteItem';
++import FolderCards from './FolderCards';
++import { getTrashFolderId } from '@joplin/lib/services/trash';
+ import { themeStyle } from './global-style';
+ 
+ interface NoteListProps {
+@@ -22,6 +24,7 @@
+ 	folders: FolderEntity[];
+ 	noteSelectionEnabled?: boolean;
+ 	selectedFolderId: string|null;
++	notesParentType: string;
+ }
+ 
+ class NoteListComponent extends Component<NoteListProps> {
+@@ -62,6 +65,13 @@
+ 			noNotebookView: {
+ 
+ 			},
++			list: {
++				backgroundColor: theme.backgroundColor,
++			},
++			listContent: {
++				paddingTop: 8,
++				paddingBottom: 96,
++			},
+ 		};
+ 
+ 		this.styles_[themeId] = StyleSheet.create(styles);
+@@ -76,6 +86,16 @@
+ 		});
+ 	}
+ 
++	private folderChildren() {
++		if (this.props.notesParentType !== 'Folder' || this.props.noteSelectionEnabled) return [];
++		const selectedFolderId = this.props.selectedFolderId;
++		if (!selectedFolderId || selectedFolderId === Folder.conflictFolderId() || selectedFolderId === getTrashFolderId()) return [];
++
++		return this.props.folders
++			.filter(folder => folder.parent_id === selectedFolderId && !folder.deleted_time && folder.id !== Folder.conflictFolderId())
++			.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'zh-CN'));
++	}
++
+ 	public UNSAFE_componentWillReceiveProps(newProps: NoteListProps) {
+ 		// Make sure scroll position is reset when switching from one folder to another or to a tag list.
+ 		if (this.rootRef_ && newProps.notesSource !== this.props.notesSource) {
+@@ -85,15 +105,10 @@
+ 
+ 	public render() {
+ 		// `enableEmptySections` is to fix this warning: https://github.com/FaridSafi/react-native-gifted-listview/issues/39
++		const folderChildren = this.folderChildren();
++		const hasItems = this.props.items.length > 0;
+ 
+-		if (this.props.items.length) {
+-			return <FlatList
+-				ref={ref => { this.rootRef_ = ref; }}
+-				data={this.props.items}
+-				renderItem={({ item, index }) => <NoteItem note={item} index={index} />}
+-				keyExtractor={item => item.id}
+-			/>;
+-		} else {
++		if (!hasItems && !folderChildren.length) {
+ 			if (!Folder.atLeastOneRealFolderExists(this.props.folders)) {
+ 				const noItemMessage = _('You currently have no notebooks.');
+ 				return (
+@@ -108,6 +123,27 @@
+ 				</Text>;
+ 			}
+ 		}
++
++		return <FlatList
++			ref={ref => { this.rootRef_ = ref; }}
++			data={this.props.items}
++			renderItem={({ item, index }) => <NoteItem note={item} index={index} />}
++			keyExtractor={item => item.id}
++			style={this.styles().list}
++			contentContainerStyle={this.styles().listContent}
++			ListHeaderComponent={folderChildren.length ? <FolderCards
++				folders={folderChildren}
++				themeId={this.props.themeId}
++				onFolderPress={folder => this.props.dispatch({
++					type: 'NAV_GO',
++					routeName: 'Notes',
++					folderId: folder.id,
++				})}
++			/> : null}
++			ListEmptyComponent={<Text style={this.styles().noItemMessage}>
++				{getEmptyFolderMessage(this.props.folders, this.props.selectedFolderId)}
++			</Text>}
++		/>;
+ 	}
+ }
+ 
+@@ -120,6 +156,7 @@
+ 		themeId: state.settings.theme,
+ 		noteSelectionEnabled: state.noteSelectionEnabled,
+ 		selectedFolderId: state.selectedFolderId,
++		notesParentType: state.notesParentType,
+ 	};
+ })(NoteListComponent);
+ 
+diff --git a/packages/app-mobile/components/ScreenHeader/index.tsx b/packages/app-mobile/components/ScreenHeader/index.tsx
+--- a/packages/app-mobile/components/ScreenHeader/index.tsx
++++ b/packages/app-mobile/components/ScreenHeader/index.tsx
+@@ -115,8 +115,9 @@
+ 				flexDirection: 'row',
+ 				alignItems: 'center',
+ 				backgroundColor: theme.backgroundColor2,
+-				shadowColor: '#000000',
+-				elevation: 5,
++				borderBottomWidth: 1,
++				borderBottomColor: theme.dividerColor,
++				elevation: 0,
+ 			},
+ 			// A small border above the header: Covers the part of the shadow that would otherwise
+ 			// be shown above the header on Android.
+@@ -185,8 +186,9 @@
+ 				textAlignVertical: 'center',
+ 				marginLeft: 10,
+ 				color: theme.colorBright2,
+-				fontWeight: 'bold',
+-				fontSize: theme.fontSize,
++				fontWeight: '600',
++				fontSize: theme.fontSize + 2,
++				letterSpacing: -0.2,
+ 				paddingTop: 15,
+ 				paddingBottom: 15,
+ 			},
+diff --git a/packages/app-mobile/components/side-menu-content.tsx b/packages/app-mobile/components/side-menu-content.tsx
+--- a/packages/app-mobile/components/side-menu-content.tsx
++++ b/packages/app-mobile/components/side-menu-content.tsx
+@@ -66,16 +66,20 @@
+ 			flex: 1,
+ 			flexDirection: 'row',
+ 			flexBasis: 'auto',
+-			height: 36,
++			height: 42,
+ 			alignItems: 'center',
+ 			paddingLeft: theme.marginLeft,
+ 			paddingRight: theme.marginRight,
++			marginHorizontal: 8,
++			marginBottom: 2,
++			borderRadius: 12,
+ 		};
+ 		const buttonTextStyle: TextStyle = {
+ 			flex: 1,
+ 			color: theme.color,
+ 			paddingLeft: 10,
+ 			fontSize: theme.fontSize,
++			fontWeight: '500',
+ 		};
+ 		const sidebarIconStyle: TextStyle = {
+ 			fontSize: 22,
+@@ -104,7 +108,8 @@
+ 		const styles = StyleSheet.create({
+ 			menu: {
+ 				flex: 1,
+-				backgroundColor: theme.backgroundColor,
++				backgroundColor: theme.raisedBackgroundColor,
++				paddingTop: 8,
+ 			},
+ 			button: buttonStyle,
+ 			buttonText: buttonTextStyle,
+@@ -130,6 +135,7 @@
+ 			sideButton: sideButtonStyle,
+ 			sideButtonSelected: {
+ 				...sideButtonStyle,
++				backgroundColor: theme.selectedColor,
+ 			},
+ 			sideButtonText: {
+ 				...buttonTextStyle,
+@@ -177,12 +183,20 @@
+ 		const theme = themeStyle(props.themeId);
+ 
+ 		return StyleSheet.create({
+-			buttonWrapper: { flex: 1, flexDirection: 'row' },
++			buttonWrapper: {
++				flex: 1,
++				flexDirection: 'row',
++				marginHorizontal: 8,
++				marginBottom: 2,
++				borderRadius: 12,
++				overflow: 'hidden',
++				backgroundColor: props.selected ? theme.selectedColor : undefined,
++			},
+ 			folderButton: {
+ 				flex: 1,
+ 				flexDirection: 'row',
+ 				flexBasis: 'auto',
+-				height: 36,
++				height: 42,
+ 				alignItems: 'center',
+ 				paddingRight: theme.marginRight,
+ 
+diff --git a/packages/app-mobile/components/BottomDrawer.tsx b/packages/app-mobile/components/BottomDrawer.tsx
+--- a/packages/app-mobile/components/BottomDrawer.tsx
++++ b/packages/app-mobile/components/BottomDrawer.tsx
+@@ -87,7 +87,7 @@
+ 				marginRight: menuGapRight,
+ 				marginLeft: menuGapLeft,
+ 
+-				backgroundColor: theme.backgroundColor,
++				backgroundColor: theme.raisedBackgroundColor,
+ 				borderRadius: 16,
+ 				...(menuType === MenuType.Docked ? {
+ 					borderBottomRightRadius: 0,
+diff --git a/packages/app-mobile/components/BottomDrawerMenu.tsx b/packages/app-mobile/components/BottomDrawerMenu.tsx
+--- a/packages/app-mobile/components/BottomDrawerMenu.tsx
++++ b/packages/app-mobile/components/BottomDrawerMenu.tsx
+@@ -54,10 +54,10 @@
+ 			title: {
+ 				paddingLeft: theme.marginLeft,
+ 				paddingRight: theme.marginRight,
+-				// Match the space from button text to a neighbouring divider:
+-				paddingVertical: theme.marginMedium + dividerMargin,
+-				marginBottom: theme.marginSmall,
+-
++				paddingVertical: 14,
++				marginBottom: 4,
++				color: theme.color,
++				fontWeight: '600',
+ 				lineHeight: theme.fontSizeLarger,
+ 				fontSize: theme.fontSizeLarger,
+ 
+@@ -72,9 +72,11 @@
+ 			menuContent: { flexDirection: 'column', width: '100%' },
+ 			menuItem: {
+ 				alignItems: 'flex-start',
+-				padding: theme.marginMedium,
+-				paddingLeft: theme.marginLeft,
+-				paddingRight: theme.marginRight,
++				paddingVertical: 12,
++				paddingHorizontal: 12,
++				marginHorizontal: 8,
++				marginVertical: 1,
++				borderRadius: 12,
+ 			},
+ 			menuItemContent: {
+ 				flexDirection: 'row',
+@@ -84,6 +86,7 @@
+ 			menuItemText: {
+ 				color: theme.color,
+ 				fontSize: theme.fontSize,
++				fontWeight: '500',
+ 			},
+ 			menuItemTextDisabled: {
+ 				opacity: theme.disabledOpacity,
+@@ -96,7 +99,7 @@
+ 				borderBottomWidth: 1,
+ 				borderColor: theme.dividerColor,
+ 				marginVertical: dividerMargin,
+-				marginHorizontal: theme.margin,
++				marginHorizontal: 16,
+ 			},
+ 		});
+ 	}, [themeId, windowWidth]);
+diff --git a/packages/app-mobile/components/DialogManager/index.tsx b/packages/app-mobile/components/DialogManager/index.tsx
+--- a/packages/app-mobile/components/DialogManager/index.tsx
++++ b/packages/app-mobile/components/DialogManager/index.tsx
+@@ -25,8 +25,8 @@
+ 	return useMemo(() => {
+ 		const theme = themeStyle(themeId);
+ 		const dialogContainer = {
+-			backgroundColor: theme.backgroundColor,
+-			borderRadius: theme.borderRadius,
++			backgroundColor: theme.raisedBackgroundColor,
++			borderRadius: 16,
+ 			paddingTop: theme.marginTop,
+ 			marginLeft: 'auto',
+ 			marginRight: 'auto',
+diff --git a/packages/app-mobile/root.tsx b/packages/app-mobile/root.tsx
+--- a/packages/app-mobile/root.tsx
++++ b/packages/app-mobile/root.tsx
+@@ -780,8 +780,7 @@
+ 		};
+ 
+ 
+-		// const statusBarStyle = theme.appearance === 'light-content';
+-		const statusBarStyle = 'light-content';
++		const statusBarStyle = theme.appearance === ThemeAppearance.Dark ? 'light-content' : 'dark-content';
+ 
+ 		const shouldShowMainContent = !biometricsEnabled(this.state.sensorInfo) || this.props.biometricsDone;
+ 
+@@ -831,6 +830,7 @@
+ 					<PaperProvider theme={{
+ 						...paperTheme,
+ 						version: 3,
++						roundness: 3,
+ 						colors: {
+ 							...paperTheme.colors,
+ 
+@@ -842,14 +842,14 @@
+ 							onPrimaryContainer: theme.color5,
+ 							primaryContainer: theme.backgroundColor5,
+ 
+-							outline: theme.codeBorderColor,
++							outline: theme.dividerColor,
+ 
+ 							background: theme.backgroundColor,
+ 
+-							surface: theme.backgroundColor,
++							surface: theme.raisedBackgroundColor,
+ 							onSurface: theme.color,
+ 
+-							secondaryContainer: theme.raisedBackgroundColor,
++							secondaryContainer: theme.backgroundColor4Dimmed,
+ 							onSecondaryContainer: theme.raisedColor,
+ 
+ 							surfaceVariant: theme.backgroundColor3,
+@@ -866,7 +866,7 @@
+ 						},
+ 					}}>
+ 						<DialogManager themeId={this.props.themeId}>
+-							<StatusBar barStyle={statusBarStyle} />
++							<StatusBar barStyle={statusBarStyle} backgroundColor={theme.backgroundColor2} />
+ 							<SafeAreaProvider>
+ 								<FocusControl.MainAppContent style={{ flex: 1 }}>
+ 									{shouldShowMainContent ? mainContent : (
+diff --git a/packages/app-mobile/components/screens/Note/Note.tsx b/packages/app-mobile/components/screens/Note/Note.tsx
+--- a/packages/app-mobile/components/screens/Note/Note.tsx
++++ b/packages/app-mobile/components/screens/Note/Note.tsx
+@@ -482,7 +482,7 @@
+ 		const styles: Record<string, any> = {
+ 			screen: {
+ 				flex: 1,
+-				backgroundColor: theme.backgroundColor,
++				backgroundColor: theme.raisedBackgroundColor,
+ 			},
+ 			bodyTextInput: {
+ 				flex: 1,
+@@ -499,12 +499,13 @@
+ 
+ 				textAlignVertical: 'top',
+ 				color: theme.color,
+-				backgroundColor: theme.backgroundColor,
++				backgroundColor: theme.raisedBackgroundColor,
+ 				fontSize: this.props.editorFontSize,
+ 				fontFamily: editorFont(this.props.editorFont),
+ 			},
+ 			noteBodyViewer: {
+ 				flex: 1,
++				backgroundColor: theme.raisedBackgroundColor,
+ 			},
+ 			toggleSpaceButtonContent: {
+ 				flex: 1,
+@@ -535,6 +536,7 @@
+ 			flexDirection: 'row',
+ 			flexBasis: 'auto',
+ 			paddingLeft: theme.marginLeft,
++			backgroundColor: theme.raisedBackgroundColor,
+ 			borderBottomColor: theme.dividerColor,
+ 			borderBottomWidth: 1,
+ 			maxHeight: '40%',
+@@ -548,10 +550,11 @@
+ 			marginTop: 0,
+ 			paddingLeft: 0,
+ 			color: theme.color,
+-			fontWeight: 'bold',
+-			fontSize: theme.fontSize,
+-			paddingTop: theme.itemMarginTop, // Added for iOS (Not needed for Android??)
+-			paddingBottom: theme.itemMarginBottom, // Added for iOS (Not needed for Android??)
++			fontWeight: '600',
++			fontSize: theme.fontSize + 3,
++			letterSpacing: -0.2,
++			paddingTop: 12,
++			paddingBottom: 12,
+ 		};
+ 
+ 		this.styles_[cacheKey] = StyleSheet.create(styles);
+diff --git a/packages/app-mobile/components/screens/ConfigScreen/configScreenStyles.ts b/packages/app-mobile/components/screens/ConfigScreen/configScreenStyles.ts
+--- a/packages/app-mobile/components/screens/ConfigScreen/configScreenStyles.ts
++++ b/packages/app-mobile/components/screens/ConfigScreen/configScreenStyles.ts
+@@ -76,6 +76,7 @@
+ 	const settingTextStyle: TextStyle = {
+ 		color: theme.color,
+ 		fontSize: theme.fontSize,
++		fontWeight: '500',
+ 		flex: 1,
+ 		paddingRight: 5,
+ 	};
+@@ -95,6 +96,9 @@
+ 		flexDirection: 'row',
+ 		alignItems: 'center',
+ 		paddingEnd: theme.marginRight,
++		marginHorizontal: 8,
++		marginBottom: 2,
++		borderRadius: 12,
+ 	};
+ 
+ 	const sidebarButtonMainText: TextStyle = {
+@@ -198,6 +202,7 @@
+ 		headerWrapperStyle: {
+ 			...settingContainerStyle,
+ 			...theme.headerWrapperStyle,
++			borderBottomWidth: 0,
+ 		},
+ 
+ 		switchSettingControl: {
+@@ -213,6 +218,7 @@
+ 			...sidebarButton,
+ 			backgroundColor: theme.selectedColor,
+ 		},
++
+ 
+ 		sidebarButtonMainText: sidebarButtonMainText,
+ 		sidebarIcon: {
+diff --git a/packages/app-mobile/components/screens/ConfigScreen/SettingsToggle.tsx b/packages/app-mobile/components/screens/ConfigScreen/SettingsToggle.tsx
+--- a/packages/app-mobile/components/screens/ConfigScreen/SettingsToggle.tsx
++++ b/packages/app-mobile/components/screens/ConfigScreen/SettingsToggle.tsx
+@@ -34,7 +34,8 @@
+ 				<Switch
+ 					key="control"
+ 					style={styleSheet.switchSettingControl}
+-					trackColor={{ false: theme.dividerColor }}
++					trackColor={{ false: theme.dividerColor, true: theme.urlColor }}
++					thumbColor="#FFFFFF"
+ 					value={props.value}
+ 					onValueChange={(value: boolean) => void props.updateSettingValue(props.settingId, value)}
+ 					accessibilityHint={props.label}
+diff --git a/packages/lib/models/Note.ts b/packages/lib/models/Note.ts
+--- a/packages/lib/models/Note.ts
++++ b/packages/lib/models/Note.ts
+@@ -422,6 +422,13 @@
+ 		return results.length ? results[0] : null;
+ 	}
+ 
++	public static async listPreview(noteId: string) {
++		return await this.db().selectOne(
++			'SELECT substr(body, 1, 8000) AS body_excerpt, extracted_resource_ids FROM notes WHERE id = ?',
++			[noteId],
++		);
++	}
++
+ 	public static async previews(parentId: string, options: PreviewsOptions = null) {
+ 		// Note: ordering logic must be duplicated in sortNotes(), which is used
+ 		// to sort already loaded notes.
+diff --git a/packages/app-mobile/components/NoteListPreview.ts b/packages/app-mobile/components/NoteListPreview.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/app-mobile/components/NoteListPreview.ts
+@@ -0,0 +1,104 @@
++import Note from '@joplin/lib/models/Note';
++import Resource from '@joplin/lib/models/Resource';
++
++export interface NoteListPreview {
++	excerpt: string;
++	thumbnailUri: string | null;
++}
++
++const previewCache = new Map<string, Promise<NoteListPreview>>();
++
++// This is only a plain-text preview, so remove the most common Markdown/HTML
++// syntax rather than trying to render the whole note in every list row.
++const bodyToExcerpt = (body: string) => {
++	let text = (body || '');
++	text = text.replace(/```[\s\S]*?```/g, ' ');
++	text = text.replace(/`([^`]*)`/g, '$1');
++	text = text.replace(/<style[\s\S]*?<\/style>/gi, ' ');
++	text = text.replace(/<script[\s\S]*?<\/script>/gi, ' ');
++	text = text.replace(/<[^>]*>/g, ' ');
++	text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ');
++	text = text.replace(/!\[[^\]]*\]\[[^\]]*\]/g, ' ');
++	text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
++	text = text.replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1');
++	text = text.replace(/^\s{0,3}#{1,6}\s+/gm, '');
++	text = text.replace(/^\s{0,3}>\s?/gm, '');
++	text = text.replace(/^\s{0,3}[-*+]\s+\[[ xX]\]\s+/gm, '');
++	text = text.replace(/^\s{0,3}[-*+]\s+/gm, '');
++	text = text.replace(/^\s{0,3}\d+\.\s+/gm, '');
++	text = text.replace(/[*_~]+/g, '');
++	text = text.replace(/&nbsp;/gi, ' ');
++	text = text.replace(/&amp;/gi, '&');
++	text = text.replace(/&lt;/gi, '<');
++	text = text.replace(/&gt;/gi, '>');
++	text = text.replace(/&quot;/gi, '"');
++	text = text.replace(/\s+/g, ' ').trim();
++	return text.slice(0, 600);
++};
++
++const extractResourceIds = (body: string, serializedIds: string) => {
++	let ids = Note.unserializeExtractedResourceIds(serializedIds || '');
++	if (!ids.length) {
++		const found: string[] = [];
++		const re = /:\/([0-9a-f]{32})/gi;
++		let match: RegExpExecArray | null;
++		while ((match = re.exec(body || '')) !== null) found.push(match[1]);
++		ids = Array.from(new Set(found));
++	}
++	return ids;
++};
++
++const loadThumbnailUri = async (resourceIds: string[]) => {
++	if (!resourceIds.length) return null;
++
++	for (const resourceId of resourceIds) {
++		try {
++			const resource = await Resource.load(resourceId, {
++				fields: ['id', 'mime', 'size', 'encryption_blob_encrypted'],
++			});
++			if (!resource) continue;
++			const mime = String(resource.mime || '');
++			if (!mime.startsWith('image/') || mime === 'image/svg+xml') continue;
++			if (resource.encryption_blob_encrypted) continue;
++			// The mobile app decodes list thumbnails in memory. Avoid turning
++			// a multi-megabyte attachment into a list-row memory spike.
++			if (Number(resource.size) > 8 * 1024 * 1024) continue;
++			const localState = await Resource.localState(resource);
++			if (!localState || localState.fetch_status !== Resource.FETCH_STATUS_DONE) continue;
++			const path = Resource.fullPath(resource);
++			return encodeURI(path.startsWith('file://') ? path : `file://${path}`);
++		} catch (error) {
++			// A missing resource should not prevent the note text from rendering.
++		}
++	}
++	return null;
++};
++
++const loadPreview = async (noteId: string) => {
++	const row = await Note.listPreview(noteId) as { body_excerpt?: string; extracted_resource_ids?: string } | null;
++	if (!row) return { excerpt: '', thumbnailUri: null };
++	const resourceIds = extractResourceIds(row.body_excerpt || '', row.extracted_resource_ids || '');
++	return {
++		excerpt: bodyToExcerpt(row.body_excerpt || ''),
++		thumbnailUri: await loadThumbnailUri(resourceIds),
++	};
++};
++
++const loadPreviewSafe = async (noteId: string): Promise<NoteListPreview> => {
++	try {
++		return await loadPreview(noteId);
++	} catch (error) {
++		return { excerpt: '', thumbnailUri: null };
++	}
++};
++
++export const loadNoteListPreview = (noteId: string, updatedTime: number) => {
++	const cacheKey = `${noteId}:${updatedTime}`;
++	const cached = previewCache.get(cacheKey);
++	if (cached) return cached;
++
++	if (previewCache.size > 2000) previewCache.clear();
++	const promise = loadPreviewSafe(noteId);
++	previewCache.set(cacheKey, promise);
++	return promise;
++};
+diff --git a/packages/app-mobile/components/FolderCards.tsx b/packages/app-mobile/components/FolderCards.tsx
+new file mode 100644
+--- /dev/null
++++ b/packages/app-mobile/components/FolderCards.tsx
+@@ -0,0 +1,87 @@
++import * as React from 'react';
++import { useMemo } from 'react';
++import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
++import { FolderEntity } from '@joplin/lib/services/database/types';
++import { themeStyle } from './global-style';
++import time from '@joplin/lib/time';
++import Icon from './Icon';
++
++interface Props {
++	folders: FolderEntity[];
++	themeId: number;
++	onFolderPress: (folder: FolderEntity)=> void;
++}
++
++const FolderCards: React.FC<Props> = ({ folders, themeId, onFolderPress }) => {
++	const styles = useMemo(() => {
++		const theme = themeStyle(themeId);
++		return StyleSheet.create({
++			container: {
++				paddingTop: 8,
++				paddingBottom: 2,
++			},
++			folderCard: {
++				flexDirection: 'row',
++				alignItems: 'center',
++				backgroundColor: theme.raisedBackgroundColor,
++				borderColor: theme.dividerColor,
++				borderWidth: 1,
++				borderRadius: 16,
++				marginHorizontal: 12,
++				marginBottom: 8,
++				paddingHorizontal: 14,
++				paddingVertical: 9,
++				elevation: 1,
++			},
++			folderIcon: {
++				width: 32,
++				fontSize: 26,
++				textAlign: 'center',
++				color: '#F1B541',
++			},
++			folderText: {
++				flex: 1,
++				marginLeft: 9,
++				minWidth: 0,
++			},
++			folderTitle: {
++				color: theme.color,
++				fontSize: 14,
++				fontWeight: '600',
++				lineHeight: 19,
++			},
++			folderDate: {
++				color: theme.colorFaded,
++				fontSize: 11,
++				lineHeight: 15,
++				marginTop: 1,
++			},
++		});
++	}, [themeId]);
++
++	return (
++		<View style={styles.container}>
++			{folders.map(folder => {
++				const date = folder.user_updated_time ? time.formatMsToLocal(folder.user_updated_time, 'YYYY.MM.DD') : '';
++				return (
++					<TouchableOpacity
++						key={folder.id}
++						style={styles.folderCard}
++						activeOpacity={0.72}
++						onPress={() => onFolderPress(folder)}
++						accessibilityRole="button"
++						accessibilityLabel={folder.title || ''}
++					>
++						<Icon name="ionicon folder-outline" style={styles.folderIcon} accessibilityLabel={null}/>
++						<View style={styles.folderText}>
++							<Text style={styles.folderTitle} numberOfLines={1}>{folder.title || ''}</Text>
++							{date ? <Text style={styles.folderDate}>{date}</Text> : null}
++						</View>
++					</TouchableOpacity>
++				);
++			})}
++		</View>
++	);
++};
++
++export default FolderCards;

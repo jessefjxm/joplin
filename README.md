@@ -80,3 +80,8 @@
 2. 依次重做 `patches/app-asar/` 补丁；重新构建。
 3. 更新插件、主题；运行自检；验证后在本仓更新版本/hash、打 tag。
 4. 自动更新保持关闭，由人工执行。
+
+## Android v2
+
+- Android Soft Card v2（2026-12-22）：`android-v2/`。原生笔记列表卡片（摘要/日期/首图缩略图/待办）与内嵌子文件夹卡片；基于官方 Joplin Android 3.7.15，仅替换 `assets/index.android.bundle`，签名与上一版 Soft Card 相同。
+- 本仓库不存放 APK；APK `joplin-3.7.15-softcard-v2.apk`（SHA-256 `46A930D9...`）保存在工作区 `modern-card-ui-android-2026-12-22/`。安装、限制和截图说明见 [`android-v2/README.md`](android-v2/README.md)。
