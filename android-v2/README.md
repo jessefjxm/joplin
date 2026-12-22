@@ -155,7 +155,7 @@
 4. 安装本 APK，进入 **配置 → 导入/导出 → 从官方版导入配置档案**，选择 `JoplinProfileExport` 文件夹；等待资源复制完成，应用会自动重启并切换到新配置档案。
 5. 检查笔记、图片、同步配置；如有插件，需要重新安装插件的 `.jpl` 包。导出目录建议保留到确认无误后再清理。
 6. **不要直接用 JEX 作为替换迁移**：当前 JEX 导入会重新分配 IDs，后续对同一同步目标可能造成重复项或重新上传。
-7. **PC 的 `JoplinProfile` 不能直接当手机档案**：桌面版的同步凭据、加密密码部分保存在 `settings.json`/系统密钥链而非数据库，且 PC 档案有 PC 自己的 `clientId` 和同步状态。想用 PC 数据需要额外做转换、补设置并验证，当前导入入口只面向手机官方版导出的 `JoplinProfileExport`。
+7. **PC 的 `JoplinProfile` 不能直接当手机档案**：桌面版的同步凭据、加密密码部分保存在 `settings.json`/系统密钥链而非数据库，且 PC 档案有 PC 自己的 `clientId` 和同步状态。想用 PC 数据需要先转换；2026-12-22 已提供 `../pc-to-phone-2026-12-22/`：`prepare_phone_profile.py` 生成手机可导入的 `JoplinProfileExport`，`push_profile_direct.py` + 同签名 debuggable 助手 APK 可直接通过 adb 写入（无需双倍空间）。完整 PC 库已在模拟器验证可打开；详情与限制见该目录 README。
 
 ### 官方版和上一版自定义版
 
@@ -189,3 +189,11 @@ java -jar work\tools\apktool_3.0.3.jar b work\apktool-joplin-v2 -o work\joplin-r
 ```
 
 `source-patch-v2.diff` 已用 `git apply --check` 在上游 v3.7.15 文件集上验证通过；补丁包含上一版桌面/Android Soft Card 的 12 个文件改动、`packages/lib/models/Note.ts` 的 `listPreview` 截取方法、新增的 `NoteListPreview.ts` / `FolderCards.tsx` / `NoteListLayout.ts`，长列表固定行高与缩略图缓存改动，以及 `ConfigScreen.tsx`、`ImportProfileButton.tsx`、`importProfile.ts`、`res/values/strings.xml` 的配置档案导入和 `Joplin云笔记` 显示名。
+
+## PC 数据直拷（2026-12-22）
+
+相邻的 `../pc-to-phone-2026-12-22/` 提供了不经过 JEX 的 PC → 手机迁移工具：
+
+- `prepare_phone_profile.py`：把 PC `JoplinProfile` 转成手机可导入的 `JoplinProfileExport`（`joplin.sqlite` + `resources`），已处理 PC `settings.json`/密钥链/插件设置/`clientId`/`sync.target` 差异，并跳过 `.crypted` 缓存。
+- `push_profile_direct.py`：配合同签名 debuggable 助手 APK，通过 adb `run-as` 把数据库和资源直接写入新的应用内配置档案；不需要先把 40GB 放进手机外部存储，旧配置档案不动，完成后可换回正常 APK。
+- 完整 PC 数据库（11,992 篇笔记 / 35,760 个资源记录）已在 Android 14 模拟器验证可被本 APK 打开；实体手机、完整 39.85GB 传输和手机端开启同步后的增量同步未实测。详见该目录 `README.md`。
