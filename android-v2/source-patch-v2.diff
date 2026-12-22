@@ -822,6 +822,199 @@ diff --git a/packages/app-mobile/components/screens/ConfigScreen/SettingsToggle.
  					value={props.value}
  					onValueChange={(value: boolean) => void props.updateSettingValue(props.settingId, value)}
  					accessibilityHint={props.label}
+diff --git a/packages/app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx b/packages/app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx
+--- a/packages/app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx
++++ b/packages/app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx
+@@ -24,6 +24,7 @@
+ import { ReactElement, ReactNode } from 'react';
+ import SectionHeader from './SectionHeader';
+ import ExportProfileButton, { exportProfileButtonTitle } from './NoteExportSection/ExportProfileButton';
++import ImportProfileButton from './NoteExportSection/ImportProfileButton';
+ import SettingComponent from './SettingComponent';
+ import ExportDebugReportButton, { exportDebugReportTitle } from './NoteExportSection/ExportDebugReportButton';
+ import SectionSelector from './SectionSelector';
+@@ -606,6 +607,10 @@
+ 				<ExportProfileButton key='export_data' styles={this.styles()}/>,
+ 				exportProfileButtonTitle(),
+ 			);
++			addSettingComponent(
++				<ImportProfileButton key='import_data' styles={this.styles()}/>,
++				'从官方版导入配置档案',
++			);
+ 		}
+ 
+ 		if (section.name === 'moreInfo') {
+diff --git a/packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/ImportProfileButton.tsx b/packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/ImportProfileButton.tsx
+new file mode 100644
+--- /dev/null
++++ b/packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/ImportProfileButton.tsx
+@@ -0,0 +1,64 @@
++import * as React from 'react';
++import { useCallback, useState } from 'react';
++import { Alert } from 'react-native';
++import shim from '@joplin/lib/shim';
++import importProfileFromExport from './utils/importProfile';
++import { ConfigScreenStyles } from '../configScreenStyles';
++import SettingsButton from '../SettingsButton';
++
++interface Props {
++	styles: ConfigScreenStyles;
++}
++
++const title = '从官方版导入配置档案';
++const description = '选择官方版“导出配置档案”生成的 JoplinProfileExport 文件夹。会在本机新建并切换到一个新的配置档案，不覆盖当前数据；笔记、图片和同步设置随档案保留，不需要重新同步。插件文件不包含在官方导出里，需要之后重新安装。';
++
++const ImportProfileButton = (props: Props) => {
++	const [importing, setImporting] = useState(false);
++	const [progress, setProgress] = useState(0);
++
++	const startImport = useCallback(async () => {
++		setImporting(true);
++		setProgress(0);
++
++		try {
++			const selectedUri = await shim.fsDriver().getExternalDirectoryPath();
++			if (!selectedUri) {
++				setImporting(false);
++				return;
++			}
++
++			await importProfileFromExport(selectedUri, files => setProgress(files));
++		} catch (error) {
++			setImporting(false);
++			Alert.alert('导入配置档案失败', error?.message ? error.message : String(error));
++		}
++	}, []);
++
++	const onPress = useCallback(() => {
++		Alert.alert(
++			title,
++			'请先在官方版 Joplin 的“配置 → 导入/导出 → 导出配置档案”中导出，然后选择导出的 JoplinProfileExport 文件夹。导入完成后应用会自动重启；原有配置档案不会被删除。',
++			[
++				{ text: '取消', style: 'cancel' },
++				{ text: '选择文件夹', onPress: () => { void startImport(); } },
++			],
++		);
++	}, [startImport]);
++
++	const importingTitle = progress > 0
++		? `正在导入配置档案… 已复制 ${progress} 个资源文件`
++		: '正在导入配置档案…';
++
++	return (
++		<SettingsButton
++			styles={props.styles}
++			title={importing ? importingTitle : title}
++			description={description}
++			clickHandler={onPress}
++			disabled={importing}
++		/>
++	);
++};
++
++export default ImportProfileButton;
+diff --git a/packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/utils/importProfile.ts b/packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/utils/importProfile.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/utils/importProfile.ts
+@@ -0,0 +1,97 @@
++import shim from '@joplin/lib/shim';
++import { createNewProfile } from '@joplin/lib/services/profileConfig';
++import RNSAF, { DocumentFileDetail } from '@joplin/react-native-saf-x';
++import { getDatabaseName, getResourceDir, loadProfileConfig, saveProfileConfig } from '../../../../../services/profiles';
++import Logger from '@joplin/utils/Logger';
++
++const logger = Logger.create('importProfile');
++
++const databaseDir = '/data/data/net.cozic.joplin/databases';
++
++const ensureDir = async (path: string) => {
++	if (!(await shim.fsDriver().exists(path))) {
++		await shim.fsDriver().mkdir(path);
++	}
++};
++
++const copyDirectory = async (sourceUri: string, destination: string, stats: { files: number }, onProgress?: (files: number)=> void) => {
++	const entries: DocumentFileDetail[] = await RNSAF.listFiles(sourceUri);
++
++	for (const entry of entries) {
++		const destinationPath = `${destination}/${entry.name}`;
++
++		if (entry.type === 'directory') {
++			await ensureDir(destinationPath);
++			await copyDirectory(entry.uri, destinationPath, stats, onProgress);
++		} else if (entry.type === 'file') {
++			await shim.fsDriver().copy(entry.uri, destinationPath);
++			stats.files++;
++			if (onProgress && stats.files % 100 === 0) onProgress(stats.files);
++		}
++	}
++};
++
++const resolveProfileExportDirectory = async (selectedUri: string) => {
++	const candidates = [
++		selectedUri,
++		`${selectedUri}/JoplinProfileExport`,
++	];
++
++	for (const candidate of candidates) {
++		if (await shim.fsDriver().exists(`${candidate}/joplin.sqlite`)) {
++			return candidate;
++		}
++	}
++
++	throw new Error('所选文件夹中没有 joplin.sqlite。请选择官方版“导出配置档案”生成的 JoplinProfileExport 文件夹（或它所在的上一级文件夹）。');
++};
++
++export const importProfileFromExport = async (selectedUri: string, onProgress?: (files: number)=> void) => {
++	const sourceUri = await resolveProfileExportDirectory(selectedUri);
++	const resourcesUri = `${sourceUri}/resources`;
++
++	if (!(await shim.fsDriver().exists(resourcesUri))) {
++		throw new Error(`所选配置档案不完整，缺少 resources 目录：${sourceUri}`);
++	}
++
++	const sourceEntries: DocumentFileDetail[] = await RNSAF.listFiles(sourceUri);
++	const databaseEntries = sourceEntries.filter(entry => {
++		return entry.type === 'file' && /^joplin\.sqlite(?:-[a-z]+)?$/.test(entry.name);
++	});
++
++	if (!databaseEntries.length) {
++		throw new Error('所选配置档案中找不到 joplin.sqlite 数据库文件。');
++	}
++
++	const profileConfig = await loadProfileConfig();
++	const profileName = `官方版导入 ${new Date().toLocaleString('zh-CN', { hour12: false })}`;
++	const { newConfig, newProfile } = createNewProfile(profileConfig, profileName);
++	const targetDatabaseName = getDatabaseName(newProfile, true);
++
++	logger.info(`Importing profile export from ${sourceUri} to profile ${newProfile.id}`);
++
++	await ensureDir(databaseDir);
++
++	for (const entry of databaseEntries) {
++		const suffix = entry.name.substring('joplin.sqlite'.length);
++		await shim.fsDriver().copy(
++			entry.uri,
++			`${databaseDir}/${targetDatabaseName}${suffix}`,
++		);
++	}
++
++	const targetResourceDir = getResourceDir(newProfile, true);
++	await ensureDir(targetResourceDir);
++
++	const stats = { files: 0 };
++	await copyDirectory(resourcesUri, targetResourceDir, stats, onProgress);
++	if (onProgress) onProgress(stats.files);
++
++	newConfig.currentProfileId = newProfile.id;
++	await saveProfileConfig(newConfig);
++
++	logger.info(`Profile imported (${stats.files} resource files). Restarting application.`);
++	shim.restartApp();
++};
++
++export default importProfileFromExport;
 diff --git a/packages/lib/models/Note.ts b/packages/lib/models/Note.ts
 --- a/packages/lib/models/Note.ts
 +++ b/packages/lib/models/Note.ts

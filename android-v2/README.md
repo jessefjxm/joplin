@@ -1,17 +1,19 @@
 # Android Soft Card v2：Joplin云笔记（原生笔记卡片与内嵌子文件夹）
 
-2026-12-22。基于官方 Joplin Android **3.7.15** 源码重新构建；只替换 `assets/index.android.bundle` 并把应用显示名 `app_name` 改为 `Joplin云笔记`，不改包名、版本号、原生代码和权限。
+2026-12-22。基于官方 Joplin Android **3.7.15** 源码重新构建；替换 `assets/index.android.bundle`、把应用显示名 `app_name` 改为 `Joplin云笔记`，并新增“从官方版导入配置档案”的本地迁移入口；不改包名、版本号、原生代码和权限。
 
 - APK：`joplin-3.7.15-softcard-v2.apk`
 - 应用显示名：`Joplin云笔记`（桌面/应用信息显示名；包名仍是 `net.cozic.joplin`，启动器图标仍是原 Joplin 图标）
 - 版本：`3.7.15`（versionCode `2097824`）
-- 大小：186,482,893 字节
-- SHA-256：`E96420A416C07EB68123E9CC5C58577D789FA99C0FC3E29698DC724A9C10FD0E`
+- 大小：186,499,277 字节
+- SHA-256：`2466F4E13328B0FF3079EFB3F8DE5D92369CAD9BB3306471DBC9B091A38EEF42`
 - 签名：沿用第一版 Soft Card 的 `CN=Joplin Modern Card, O=Local, C=CN`；证书 SHA-256 `2c118b2c6d77ee10b907e9dbbb7a2651d8395640170db59d7bc99fa51f7e45dd`；v2 + v3 验证通过。
 - 与第一版 Soft Card 同签名，可直接覆盖安装上一版自定义 APK；官方 APK 因签名不同需要先卸载。
-- 源码：`work/joplin-android-3.7.15/`；累计源码补丁：`source-patch-v2.diff`（相对上游 tag `v3.7.15`，16 个文件）。
+- 源码：`work/joplin-android-3.7.15/`；累计源码补丁：`source-patch-v2.diff`（相对上游 tag `v3.7.15`，19 个文件）。
 
 ![应用信息显示名](screenshots/app-label-joplin-yun.png)
+
+![从官方版导入配置档案入口](screenshots/import-profile.png)
 
 ## 本次改造
 
@@ -52,6 +54,18 @@
 
 继续使用上一版已经写入原生主题的 Soft Card 色板与圆角（浅色 `#F4F6FA / #FFFFFF / #1D7AFC`，深色 `#0F141C / #171E29 / #5DA0FF`），本次把卡片圆角、边框、阴影、日期胶囊、选中态和文件夹卡片统一到同一套视觉。没有改数据库字段、同步、E2EE、包名或权限。
 
+### 4. 从官方版导入配置档案
+
+图形界面：**配置 → 导入/导出 → 从官方版导入配置档案**。它读取官方版“导出配置档案”生成的 `JoplinProfileExport` 文件夹（其中包含 `joplin.sqlite` 和 `resources`），复制后作为新的配置档案导入并自动切换：
+
+- 不改动当前正在使用的配置档案，出错时可以直接回到原档案；
+- 数据库整库复制，笔记 ID、文件夹、标签、资源记录、同步配置和同步状态都随档案保留；
+- 资源文件逐个复制，并显示已复制的资源数量；
+- 导入完成后自动重启并切换；
+- 不需要重新从云端下载基础笔记和图片，但会先在本地完整复制一次配置档案（大库仍需要受存储速度限制的本地复制时间）。
+
+官方版的“导出配置档案”没有包含插件文件和插件数据目录，因此插件需要在定制版里重新安装；默认只按官方版的默认配置档案 `joplin.sqlite` 导入，若官方版建过多个配置档案需要先确认。**不要用 JEX 做整体替换**：本版本的 JEX 导入会重新分配 ID，后续对同一同步目标可能产生重复项或重新上传。
+
 ## 与 PC 版的差异
 
 这些是 Android 平台或本次基于官方 APK 的 JS bundle + 资源标签替换路线下没有照搬的项，不是遗漏：
@@ -80,6 +94,9 @@
 - 新 APK 安装成功，启动无 JS 致命错误；
 - Android 系统“应用信息”页显示 **Joplin云笔记**，包名仍为 `net.cozic.joplin`；
 - 在官方 Joplin 上直接安装报签名不匹配；卸载后恢复测试数据，再在上一版自定义 APK 上直接覆盖安装新 APK 成功，17 篇笔记在更新前后保持不变；
+- 在应用内实际执行“导出配置档案”，确认导出目录结构为 `JoplinProfileExport/joplin.sqlite`（以及 `resources/`）；
+- 在应用内实际执行“从官方版导入配置档案”：复制 17 篇笔记、130 个资源文件，`pragma integrity_check` 返回 `ok`；导入后的新配置档案为当前配置档案，笔记数仍为 17，`sync.target`、`sync.6.path`、`sync.6.username`、`sync.lastLocalSyncInfo`、`sync.lastRemoteSyncInfo` 与来源档案一致；
+- 导入完成自动重启、正常启动，界面仍显示卡片和子文件夹；
 - 浅色/深色主题切换；
 - 文件夹“【归档材料】”内嵌子文件夹卡片，卡片点击进入子文件夹；
 - 文件夹“项目心得”无直接笔记但有子文件夹，卡片下方显示空列表提示；
@@ -96,18 +113,29 @@
 ## 与当前 Joplin 的冲突、更新和数据关系
 
 - 包名仍是 `net.cozic.joplin`，只是显示名改为 `Joplin云笔记`；Android 不会把它当成第二个应用，安装后仍只有一个 Joplin。
-- **当前装的是官方 Joplin**：官方签名与定制版签名不同。直接在官方版上安装会失败，错误为 `INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package net.cozic.joplin signatures do not match`（本轮已在模拟器复现）。必须先卸载官方版；卸载会清空本地数据，然后重新安装本 APK，并通过 WebDAV/E2EE 同步或 JEX/数据库备份恢复数据。**这种路径不会自动继承本地数据。**
+- **当前装的是官方 Joplin**：官方签名与定制版签名不同。直接在官方版上安装会失败，错误为 `INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package net.cozic.joplin signatures do not match`（本轮已在模拟器复现）。**不能直接覆盖，但现在有本地迁移办法**：先在官方版“导出配置档案”，卸载官方版，再安装本 APK，用“从官方版导入配置档案”导入；不需要重新从云端同步基础数据。不要跳过导出直接卸载。
 - **当前装的是上一版 Soft Card 自定义 APK**：本 APK 与它同签名、同包名，直接覆盖安装即可，数据库、资源、设置和插件文件都继承。本轮在模拟器上实测：更新前 17 篇笔记，更新后仍为 17 篇，启动正常。
 - **想官方版和定制版同时存在**：需要把定制版改成独立 applicationId（例如 `net.cozic.joplin.softcard`），那会成为两套数据、两个应用，不能自动继承当前数据；本 APK 没有改包名。
 - 应用显示名改动不改变包名和签名，因此不会改变上面任何一条更新/数据规则。
 
 ## 安装与卸载
 
-1. 先同步/导出备份；定制 APK 的签名与原版不同，不能覆盖安装官方 Joplin。
-2. 如果手机上装的是官方版：卸载官方 Joplin（会清空本地数据，云端数据需重新同步），再安装本 APK。
-3. 如果手机上装的是上一版 Soft Card 自定义 APK：本 APK 同签名，可直接覆盖安装，本地数据保留。
-4. 本版不再需要手机端的 `local.joplin.mobile-note-previews` 和 `local.joplin.folder-children` 插件；如果之前装过，建议卸载以免出现额外的拼图面板/面板入口。Journal 等其他插件不受影响。
-5. 回退：保留官方 APK 和上一版 Soft Card APK；回退前先同步/导出。
+### 从官方版切换（保留本地数据，不重新同步）
+
+1. 先确保官方版已经同步，或至少确认手机上现有数据完整；建议再同步一次并保留云端备份。
+2. 在官方版进入 **配置 → 导入/导出 → 导出配置档案**，选择一个可用目录（例如在 Download 下新建一个文件夹），等待出现 “Profile has been exported!”。Android 14 不允许直接选 Download 根目录，请选一个子目录；导出后目录内会有 `JoplinProfileExport`。
+3. 确认导出完成后再卸载官方 Joplin；卸载会清空官方版的内部数据，但不会删除刚才导出到外部的 `JoplinProfileExport`。
+4. 安装本 APK，进入 **配置 → 导入/导出 → 从官方版导入配置档案**，选择 `JoplinProfileExport` 文件夹；等待资源复制完成，应用会自动重启并切换到新配置档案。
+5. 检查笔记、图片、同步配置；如有插件，需要重新安装插件的 `.jpl` 包。导出目录建议保留到确认无误后再清理。
+6. **不要直接用 JEX 作为替换迁移**：当前 JEX 导入会重新分配 IDs，后续对同一同步目标可能造成重复项或重新上传。
+7. **PC 的 `JoplinProfile` 不能直接当手机档案**：桌面版的同步凭据、加密密码部分保存在 `settings.json`/系统密钥链而非数据库，且 PC 档案有 PC 自己的 `clientId` 和同步状态。想用 PC 数据需要额外做转换、补设置并验证，当前导入入口只面向手机官方版导出的 `JoplinProfileExport`。
+
+### 官方版和上一版自定义版
+
+1. 如果手机上装的是官方版：按上面的“从官方版切换”步骤导出与导入。直接覆盖安装会因签名不同失败。
+2. 如果手机上装的是上一版 Soft Card 自定义 APK：本 APK 同签名，可直接覆盖安装，本地数据和配置档案保留。
+3. 本版不再需要手机端的 `local.joplin.mobile-note-previews` 和 `local.joplin.folder-children` 插件；如果之前装过，建议卸载以免出现额外的拼图面板/面板入口。Journal 等其他插件不受影响。
+4. 回退：保留官方 APK 和上一版 Soft Card APK；回退前先同步/导出。
 
 ## 构建
 
@@ -116,7 +144,7 @@
 ```powershell
 # 在 work\joplin-android-3.7.15 中
 node .yarn\releases\yarn-4.16.0.cjs workspace @joplin/app-mobile tsc
-node .yarn\releases\yarn-4.16.0.cjs eslint --quiet packages/app-mobile/components/NoteItem.tsx packages/app-mobile/components/NoteList.tsx packages/app-mobile/components/NoteListPreview.ts packages/app-mobile/components/FolderCards.tsx
+node .yarn\releases\yarn-4.16.0.cjs eslint --quiet packages/app-mobile/components/NoteItem.tsx packages/app-mobile/components/NoteList.tsx packages/app-mobile/components/NoteListPreview.ts packages/app-mobile/components/FolderCards.tsx packages/app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/ImportProfileButton.tsx packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/utils/importProfile.ts
 
 # 在 modern-card-ui-android-2026-12-22 中
 .\build-apk.ps1 -SourceDir D:\joplin-android-build -OutputApk .\joplin-3.7.15-softcard-v2.apk
@@ -133,4 +161,4 @@ java -jar work\tools\apktool_3.0.3.jar b work\apktool-joplin-v2 -o work\joplin-r
 # 然后 zipalign -p 4，再用 build-apk.ps1 同一把 keystore 执行 apksigner sign（v2/v3）
 ```
 
-`source-patch-v2.diff` 已用 `git apply --check` 在上游 v3.7.15 文件集上验证通过；补丁包含上一版桌面/Android Soft Card 的 12 个文件改动、`packages/lib/models/Note.ts` 的 `listPreview` 截取方法、新增的 `NoteListPreview.ts`、`FolderCards.tsx`，以及 `res/values/strings.xml` 的 `Joplin云笔记` 显示名。
+`source-patch-v2.diff` 已用 `git apply --check` 在上游 v3.7.15 文件集上验证通过；补丁包含上一版桌面/Android Soft Card 的 12 个文件改动、`packages/lib/models/Note.ts` 的 `listPreview` 截取方法、新增的 `NoteListPreview.ts`、`FolderCards.tsx`，以及 `ConfigScreen.tsx`、`ImportProfileButton.tsx`、`importProfile.ts`、`res/values/strings.xml` 的配置档案导入和 `Joplin云笔记` 显示名。

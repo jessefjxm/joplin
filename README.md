@@ -83,5 +83,5 @@
 
 ## Android v2
 
-- Android Soft Card v2（2026-12-22）：`android-v2/`。原生笔记列表卡片（摘要/日期/首图缩略图/待办）与内嵌子文件夹卡片；应用显示名 `Joplin云笔记`（包名仍为 `net.cozic.joplin`）；基于官方 Joplin Android 3.7.15，替换 JS bundle 与 `app_name` 资源，签名与上一版 Soft Card 相同。
-- 本仓库不存放 APK；APK `joplin-3.7.15-softcard-v2.apk`（SHA-256 `E96420A4...`）保存在工作区 `modern-card-ui-android-2026-12-22/`。与上一版自定义 Soft Card 同签名，可直接更新并继承数据；覆盖官方 Joplin 会因签名不匹配失败，需要先卸载并重新同步/恢复数据。安装、限制和截图说明见 [`android-v2/README.md`](android-v2/README.md)。
+- Android Soft Card v2（2026-12-22）：`android-v2/`。原生笔记列表卡片（摘要/日期/首图缩略图/待办）与内嵌子文件夹卡片；应用显示名 `Joplin云笔记`（包名仍为 `net.cozic.joplin`）；基于官方 Joplin Android 3.7.15，替换 JS bundle 与 `app_name` 资源，签名与上一版 Soft Card 相同；新增“从官方版导入配置档案”，可把官方版导出的 `JoplinProfileExport` 导入为新配置档案，保留笔记 ID、资源、同步配置和同步状态，不必重新联网同步基础数据。
+- 本仓库不存放 APK；APK `joplin-3.7.15-softcard-v2.apk`（SHA-256 `2466F4E1...`）保存在工作区 `modern-card-ui-android-2026-12-22/`。与上一版自定义 Soft Card 同签名，可直接更新并继承数据；覆盖官方 Joplin 会因签名不匹配失败，需要先在官方版“导出配置档案”，再卸载、安装并导入；插件文件不随官方导出，PC 的 `JoplinProfile` 不能直接当手机档案使用。安装、限制和截图说明见 [`android-v2/README.md`](android-v2/README.md)。
