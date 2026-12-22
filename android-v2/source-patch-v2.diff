@@ -147,21 +147,29 @@ diff --git a/packages/app-mobile/components/NoteItem.tsx b/packages/app-mobile/c
  import Checkbox from './Checkbox';
  import Note from '@joplin/lib/models/Note';
  import time from '@joplin/lib/time';
-@@ -16,6 +16,7 @@
+@@ -16,6 +16,8 @@
  import isNoteLockEnabled from '@joplin/lib/services/noteLock/isNoteLockEnabled';
  import NoteLockNote from '@joplin/lib/services/noteLock/NoteLockNote';
  import NoteLockSession from '@joplin/lib/services/noteLock/NoteLockSession';
-+import { loadNoteListPreview, NoteListPreview } from './NoteListPreview';
++import { loadNoteListPreview, NoteListPreview, subscribeNoteListPreviewUpdates } from './NoteListPreview';
++import { NOTE_CARD_HEIGHT, NOTE_DATE_HEIGHT, NOTE_DATE_MARGIN_TOP, NOTE_EXCERPT_HEIGHT, NOTE_THUMBNAIL_SIZE } from './NoteListLayout';
  
  interface Props {
  	dispatch: Dispatch;
-@@ -27,81 +28,138 @@
+@@ -27,81 +29,157 @@
  	index?: number;
  }
  
 -const useStyles = (themeId: number, showTopBorder: boolean) => {
 +const useNoteListPreview = (noteId: string, updatedTime: number) => {
-+	const [preview, setPreview] = useState<NoteListPreview>({ excerpt: '', thumbnailUri: null });
++	const [preview, setPreview] = useState<NoteListPreview>({ excerpt: '', thumbnailUri: null, thumbnailPending: false });
++	const [refreshToken, setRefreshToken] = useState(0);
++
++	useEffect(() => {
++		return subscribeNoteListPreviewUpdates(noteId, updatedTime, () => {
++			setRefreshToken(token => token + 1);
++		});
++	}, [noteId, updatedTime]);
 +
 +	useEffect(() => {
 +		let cancelled = false;
@@ -171,7 +179,7 @@ diff --git a/packages/app-mobile/components/NoteItem.tsx b/packages/app-mobile/c
 +		};
 +		void load();
 +		return () => { cancelled = true; };
-+	}, [noteId, updatedTime]);
++	}, [noteId, updatedTime, refreshToken]);
 +
 +	return preview;
 +};
@@ -243,6 +251,7 @@ diff --git a/packages/app-mobile/components/NoteItem.tsx b/packages/app-mobile/c
 +			borderRadius: 16,
 +			marginHorizontal: 12,
 +			marginBottom: 10,
++			height: NOTE_CARD_HEIGHT,
 +			overflow: 'hidden',
 +			elevation: 1,
 +		};
@@ -292,10 +301,13 @@ diff --git a/packages/app-mobile/components/NoteItem.tsx b/packages/app-mobile/c
 +				fontSize: 13,
 +				lineHeight: 19,
 +				marginTop: 4,
++				height: NOTE_EXCERPT_HEIGHT,
 +			},
 +			datePill: {
 +				alignSelf: 'flex-start',
-+				marginTop: 8,
++				marginTop: NOTE_DATE_MARGIN_TOP,
++				height: NOTE_DATE_HEIGHT,
++				justifyContent: 'center',
 +				borderRadius: 6,
 +				paddingHorizontal: 7,
 +				paddingVertical: 3,
@@ -311,8 +323,16 @@ diff --git a/packages/app-mobile/components/NoteItem.tsx b/packages/app-mobile/c
 +				lineHeight: 15,
 +			},
 +			thumbnail: {
-+				width: 84,
-+				height: 84,
++				width: NOTE_THUMBNAIL_SIZE,
++				height: NOTE_THUMBNAIL_SIZE,
++				borderRadius: 10,
++				marginLeft: 12,
++				marginTop: 2,
++				backgroundColor: theme.backgroundColor3,
++			},
++			thumbnailPlaceholder: {
++				width: NOTE_THUMBNAIL_SIZE,
++				height: NOTE_THUMBNAIL_SIZE,
 +				borderRadius: 10,
 +				marginLeft: 12,
 +				marginTop: 2,
@@ -329,7 +349,7 @@ diff --git a/packages/app-mobile/components/NoteItem.tsx b/packages/app-mobile/c
  	const suppressPressUntilRef = useRef(0);
  
  	const todoCheckbox_change = useCallback(async (checked: boolean) => {
-@@ -162,17 +220,14 @@
+@@ -162,17 +240,14 @@
  		});
  	}, [props.dispatch, props.note, props.noteSelectionEnabled]);
  
@@ -351,7 +371,7 @@ diff --git a/packages/app-mobile/components/NoteItem.tsx b/packages/app-mobile/c
  
  	const noteTitle = Note.displayTitle(note);
  	const highlightedWord = props.highlightedWord;
-@@ -183,7 +238,7 @@
+@@ -183,7 +258,7 @@
  	const onLongPressProps = useOnLongPressProps({ onLongPress, actionDescription: selectDeselectLabel });
  
  	const todoCheckbox = isTodo ? <Checkbox
@@ -360,7 +380,7 @@ diff --git a/packages/app-mobile/components/NoteItem.tsx b/packages/app-mobile/c
  		checked={checkboxChecked}
  		onChange={todoCheckbox_change}
  		accessibilityLabel={_('to-do: %s', noteTitle)}
-@@ -196,18 +251,33 @@
+@@ -196,18 +271,33 @@
  		accessibilityState: { selected: isSelected },
  		...onLongPressProps,
  	};
@@ -390,10 +410,10 @@ diff --git a/packages/app-mobile/components/NoteItem.tsx b/packages/app-mobile/c
 +				<View style={styles.contentRow}>
 +					<View style={styles.textColumn}>
 +						<Text style={listItemTextStyle} numberOfLines={2}>{displayedNoteTitle}</Text>
-+						{preview.excerpt ? <Text style={styles.excerptText} numberOfLines={3}>{preview.excerpt}</Text> : null}
++						<Text style={styles.excerptText} numberOfLines={3}>{preview.excerpt || ' '}</Text>
 +						{dateString ? <View style={[styles.datePill, isSelected ? styles.datePillSelected : null]}><Text style={styles.dateText}>{dateString}</Text></View> : null}
 +					</View>
-+					{preview.thumbnailUri ? <Image style={styles.thumbnail} source={{ uri: preview.thumbnailUri }} resizeMode="cover" resizeMethod="resize" /> : null}
++					{preview.thumbnailUri ? <Image style={styles.thumbnail} source={{ uri: preview.thumbnailUri }} resizeMode="cover" resizeMethod="resize" fadeDuration={0} /> : preview.thumbnailPending ? <View style={styles.thumbnailPlaceholder}/> : null}
 +				</View>
  			</MultiTouchableOpacity>
  		</View>
@@ -401,24 +421,60 @@ diff --git a/packages/app-mobile/components/NoteItem.tsx b/packages/app-mobile/c
 diff --git a/packages/app-mobile/components/NoteList.tsx b/packages/app-mobile/components/NoteList.tsx
 --- a/packages/app-mobile/components/NoteList.tsx
 +++ b/packages/app-mobile/components/NoteList.tsx
-@@ -12,6 +12,8 @@
+@@ -4,7 +4,7 @@
+ 
+ import { connect } from 'react-redux';
+ import { Dispatch } from 'redux';
+-import { FlatList, Text, StyleSheet, Button, View } from 'react-native';
++import { FlatList, Text, StyleSheet, Button, View, LayoutChangeEvent } from 'react-native';
+ import { FolderEntity, NoteEntity } from '@joplin/lib/services/database/types';
+ import { AppState } from '../utils/types';
+ import getEmptyFolderMessage from '@joplin/lib/components/shared/NoteList/getEmptyFolderMessage';
+@@ -12,7 +12,11 @@
  
  import { _ } from '@joplin/lib/locale';
  import NoteItem from './NoteItem';
 +import FolderCards from './FolderCards';
 +import { getTrashFolderId } from '@joplin/lib/services/trash';
  import { themeStyle } from './global-style';
++import { clearNoteListPreviewQueue } from './NoteListPreview';
++import { NOTE_LIST_ITEM_HEIGHT, NOTE_LIST_TOP_SPACING } from './NoteListLayout';
  
  interface NoteListProps {
-@@ -22,6 +24,7 @@
+ 	themeId: number;
+@@ -22,9 +26,14 @@
  	folders: FolderEntity[];
  	noteSelectionEnabled?: boolean;
  	selectedFolderId: string|null;
 +	notesParentType: string;
  }
  
- class NoteListComponent extends Component<NoteListProps> {
-@@ -62,6 +65,13 @@
+-class NoteListComponent extends Component<NoteListProps> {
++interface NoteListState {
++	headerHeight: number;
++}
++
++class NoteListComponent extends Component<NoteListProps, NoteListState> {
+ 	private rootRef_: FlatList;
+ 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- StyleSheet.NamedStyles<T> requires T to be the style record being passed; `any` matches the existing pattern in other mobile components
+ 	private styles_: Record<string, StyleSheet.NamedStyles<any>>;
+@@ -33,13 +42,13 @@
+ 		super(props);
+ 
+ 		this.state = {
+-			items: [],
+-			selectedItemIds: [],
++			headerHeight: NOTE_LIST_TOP_SPACING,
+ 		};
+ 		this.rootRef_ = null;
+ 		this.styles_ = {};
+ 
+ 		this.createNotebookButton_click = this.createNotebookButton_click.bind(this);
++		this.onHeaderLayout_ = this.onHeaderLayout_.bind(this);
+ 	}
+ 
+ 	private styles() {
+@@ -62,6 +71,12 @@
  			noNotebookView: {
  
  			},
@@ -426,16 +482,22 @@ diff --git a/packages/app-mobile/components/NoteList.tsx b/packages/app-mobile/c
 +				backgroundColor: theme.backgroundColor,
 +			},
 +			listContent: {
-+				paddingTop: 8,
 +				paddingBottom: 96,
 +			},
  		};
  
  		this.styles_[themeId] = StyleSheet.create(styles);
-@@ -76,6 +86,16 @@
+@@ -76,24 +91,37 @@
  		});
  	}
  
++	private onHeaderLayout_(event: LayoutChangeEvent) {
++		const headerHeight = Math.ceil(event.nativeEvent.layout.height);
++		if (headerHeight !== this.state.headerHeight) {
++			this.setState({ headerHeight });
++		}
++	}
++
 +	private folderChildren() {
 +		if (this.props.notesParentType !== 'Folder' || this.props.noteSelectionEnabled) return [];
 +		const selectedFolderId = this.props.selectedFolderId;
@@ -448,8 +510,13 @@ diff --git a/packages/app-mobile/components/NoteList.tsx b/packages/app-mobile/c
 +
  	public UNSAFE_componentWillReceiveProps(newProps: NoteListProps) {
  		// Make sure scroll position is reset when switching from one folder to another or to a tag list.
- 		if (this.rootRef_ && newProps.notesSource !== this.props.notesSource) {
-@@ -85,15 +105,10 @@
+-		if (this.rootRef_ && newProps.notesSource !== this.props.notesSource) {
+-			this.rootRef_.scrollToOffset({ offset: 0, animated: false });
++		if (newProps.notesSource !== this.props.notesSource) {
++			clearNoteListPreviewQueue();
++			if (this.rootRef_) this.rootRef_.scrollToOffset({ offset: 0, animated: false });
+ 		}
+ 	}
  
  	public render() {
  		// `enableEmptySections` is to fix this warning: https://github.com/FaridSafi/react-native-gifted-listview/issues/39
@@ -468,19 +535,13 @@ diff --git a/packages/app-mobile/components/NoteList.tsx b/packages/app-mobile/c
  			if (!Folder.atLeastOneRealFolderExists(this.props.folders)) {
  				const noItemMessage = _('You currently have no notebooks.');
  				return (
-@@ -108,6 +123,27 @@
+@@ -108,6 +136,36 @@
  				</Text>;
  			}
  		}
 +
-+		return <FlatList
-+			ref={ref => { this.rootRef_ = ref; }}
-+			data={this.props.items}
-+			renderItem={({ item, index }) => <NoteItem note={item} index={index} />}
-+			keyExtractor={item => item.id}
-+			style={this.styles().list}
-+			contentContainerStyle={this.styles().listContent}
-+			ListHeaderComponent={folderChildren.length ? <FolderCards
++		const listHeader = <View style={{ paddingTop: NOTE_LIST_TOP_SPACING }} onLayout={this.onHeaderLayout_}>
++			{folderChildren.length ? <FolderCards
 +				folders={folderChildren}
 +				themeId={this.props.themeId}
 +				onFolderPress={folder => this.props.dispatch({
@@ -489,6 +550,21 @@ diff --git a/packages/app-mobile/components/NoteList.tsx b/packages/app-mobile/c
 +					folderId: folder.id,
 +				})}
 +			/> : null}
++		</View>;
++
++		return <FlatList
++			ref={ref => { this.rootRef_ = ref; }}
++			data={this.props.items}
++			renderItem={({ item, index }) => <NoteItem note={item} index={index} />}
++			keyExtractor={item => item.id}
++			style={this.styles().list}
++			contentContainerStyle={this.styles().listContent}
++			getItemLayout={(_data, index) => ({
++				length: NOTE_LIST_ITEM_HEIGHT,
++				offset: this.state.headerHeight + NOTE_LIST_ITEM_HEIGHT * index,
++				index,
++			})}
++			ListHeaderComponent={listHeader}
 +			ListEmptyComponent={<Text style={this.styles().noItemMessage}>
 +				{getEmptyFolderMessage(this.props.folders, this.props.selectedFolderId)}
 +			</Text>}
@@ -496,7 +572,7 @@ diff --git a/packages/app-mobile/components/NoteList.tsx b/packages/app-mobile/c
  	}
  }
  
-@@ -120,6 +156,7 @@
+@@ -120,6 +178,7 @@
  		themeId: state.settings.theme,
  		noteSelectionEnabled: state.noteSelectionEnabled,
  		selectedFolderId: state.selectedFolderId,
@@ -504,6 +580,425 @@ diff --git a/packages/app-mobile/components/NoteList.tsx b/packages/app-mobile/c
  	};
  })(NoteListComponent);
  
+diff --git a/packages/app-mobile/components/NoteListLayout.ts b/packages/app-mobile/components/NoteListLayout.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/app-mobile/components/NoteListLayout.ts
+@@ -0,0 +1,13 @@
++export const NOTE_LIST_TOP_SPACING = 8;
++export const NOTE_THUMBNAIL_SIZE = 84;
++
++export const NOTE_TITLE_HEIGHT = 42;
++export const NOTE_EXCERPT_HEIGHT = 57;
++export const NOTE_DATE_MARGIN_TOP = 8;
++export const NOTE_DATE_HEIGHT = 21;
++export const NOTE_CARD_PADDING = 24;
++export const NOTE_CARD_BORDER = 2;
++
++export const NOTE_CARD_HEIGHT = NOTE_CARD_PADDING + NOTE_TITLE_HEIGHT + 4 + NOTE_EXCERPT_HEIGHT + NOTE_DATE_MARGIN_TOP + NOTE_DATE_HEIGHT + NOTE_CARD_BORDER;
++export const NOTE_CARD_MARGIN_BOTTOM = 10;
++export const NOTE_LIST_ITEM_HEIGHT = NOTE_CARD_HEIGHT + NOTE_CARD_MARGIN_BOTTOM;
+diff --git a/packages/app-mobile/components/NoteListPreview.ts b/packages/app-mobile/components/NoteListPreview.ts
+new file mode 100644
+--- /dev/null
++++ b/packages/app-mobile/components/NoteListPreview.ts
+@@ -0,0 +1,304 @@
++import Note from '@joplin/lib/models/Note';
++import Resource from '@joplin/lib/models/Resource';
++import shim from '@joplin/lib/shim';
++import Logger from '@joplin/utils/Logger';
++import resizeImage from '../utils/image/resizeImage';
++
++export interface NoteListPreview {
++	excerpt: string;
++	thumbnailUri: string | null;
++	thumbnailPending: boolean;
++}
++
++interface ThumbnailInfo {
++	resourceId: string;
++	sourcePath: string;
++	cachePath: string;
++	cacheUri: string;
++}
++
++const logger = Logger.create('NoteListPreview');
++const previewCache = new Map<string, Promise<NoteListPreview>>();
++const subscribers = new Map<string, Set<()=> void>>();
++const pendingCacheKeysByResource = new Map<string, Set<string>>();
++const queuedResourceIds = new Set<string>();
++const processingResourceIds = new Set<string>();
++const failedResourceIds = new Set<string>();
++const thumbnailReadyPaths = new Set<string>();
++const thumbnailQueue: ThumbnailInfo[] = [];
++
++let processing = false;
++let thumbnailCacheDirPromise: Promise<void> | null = null;
++
++const PREVIEW_CACHE_LIMIT = 4096;
++const THUMBNAIL_MAX_SIZE = 168;
++const THUMBNAIL_JPEG_QUALITY = 0.7;
++
++const cacheKey = (noteId: string, updatedTime: number) => `${noteId}:${updatedTime}`;
++
++const thumbnailCacheDir = () => `${shim.fsDriver().getCacheDirectoryPath()}/note-list-thumbnails`;
++
++const ensureThumbnailCacheDir = async () => {
++	if (!thumbnailCacheDirPromise) {
++		thumbnailCacheDirPromise = (async () => {
++			const dir = thumbnailCacheDir();
++			if (!(await shim.fsDriver().exists(dir))) {
++				await shim.fsDriver().mkdir(dir);
++			}
++		})();
++	}
++
++	try {
++		await thumbnailCacheDirPromise;
++	} catch (error) {
++		thumbnailCacheDirPromise = null;
++		throw error;
++	}
++};
++
++const toFileUri = (path: string) => encodeURI(path.startsWith('file://') ? path : `file://${path}`);
++
++// This is only a plain-text preview, so remove the most common Markdown/HTML
++// syntax rather than trying to render the whole note in every list row.
++const bodyToExcerpt = (body: string) => {
++	let text = (body || '');
++	text = text.replace(/```[\s\S]*?```/g, ' ');
++	text = text.replace(/`([^`]*)`/g, '$1');
++	text = text.replace(/<style[\s\S]*?<\/style>/gi, ' ');
++	text = text.replace(/<script[\s\S]*?<\/script>/gi, ' ');
++	text = text.replace(/<[^>]*>/g, ' ');
++	text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ');
++	text = text.replace(/!\[[^\]]*\]\[[^\]]*\]/g, ' ');
++	text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
++	text = text.replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1');
++	text = text.replace(/^\s{0,3}#{1,6}\s+/gm, '');
++	text = text.replace(/^\s{0,3}>\s?/gm, '');
++	text = text.replace(/^\s{0,3}[-*+]\s+\[[ xX]\]\s+/gm, '');
++	text = text.replace(/^\s{0,3}[-*+]\s+/gm, '');
++	text = text.replace(/^\s{0,3}\d+\.\s+/gm, '');
++	text = text.replace(/[*_~]+/g, '');
++	text = text.replace(/&nbsp;/gi, ' ');
++	text = text.replace(/&amp;/gi, '&');
++	text = text.replace(/&lt;/gi, '<');
++	text = text.replace(/&gt;/gi, '>');
++	text = text.replace(/&quot;/gi, '"');
++	text = text.replace(/\s+/g, ' ').trim();
++	return text.slice(0, 600);
++};
++
++const extractResourceIds = (body: string, serializedIds: string) => {
++	let ids = Note.unserializeExtractedResourceIds(serializedIds || '');
++	if (!ids.length) {
++		const found: string[] = [];
++		const re = /:\/([0-9a-f]{32})/gi;
++		let match: RegExpExecArray | null;
++		while ((match = re.exec(body || '')) !== null) found.push(match[1]);
++		ids = Array.from(new Set(found));
++	}
++	return ids;
++};
++
++const loadThumbnailInfo = async (resourceIds: string[]): Promise<ThumbnailInfo | null> => {
++	for (const resourceId of resourceIds) {
++		try {
++			const resource = await Resource.load(resourceId, {
++				fields: ['id', 'mime', 'size', 'file_extension', 'updated_time', 'blob_updated_time', 'encryption_blob_encrypted'],
++			});
++			if (!resource) continue;
++			const mime = String(resource.mime || '');
++			if (!mime.startsWith('image/') || mime === 'image/svg+xml') continue;
++			if (resource.encryption_blob_encrypted) continue;
++			if (Number(resource.size) > 8 * 1024 * 1024) continue;
++			const localState = await Resource.localState(resource);
++			if (!localState || localState.fetch_status !== Resource.FETCH_STATUS_DONE) continue;
++
++			const sourcePath = Resource.fullPath(resource);
++			const updatedTime = Number(resource.updated_time || resource.blob_updated_time || 0);
++			const cachePath = `${thumbnailCacheDir()}/${resource.id}-${updatedTime}.jpg`;
++
++			return {
++				resourceId: resource.id,
++				sourcePath,
++				cachePath,
++				cacheUri: toFileUri(cachePath),
++			};
++		} catch (error) {
++			// A missing resource should not prevent the note text from rendering.
++		}
++	}
++	return null;
++};
++
++const notifyPreviewChanged = (key: string) => {
++	const callbacks = subscribers.get(key);
++	if (!callbacks) return;
++	for (const callback of Array.from(callbacks)) callback();
++};
++
++const removeCachedPreview = (key: string) => {
++	previewCache.delete(key);
++	notifyPreviewChanged(key);
++};
++
++const requestThumbnail = (info: ThumbnailInfo, key: string) => {
++	let pendingKeys = pendingCacheKeysByResource.get(info.resourceId);
++	if (!pendingKeys) {
++		pendingKeys = new Set();
++		pendingCacheKeysByResource.set(info.resourceId, pendingKeys);
++	}
++	pendingKeys.add(key);
++
++	if (failedResourceIds.has(info.resourceId) || processingResourceIds.has(info.resourceId) || queuedResourceIds.has(info.resourceId)) {
++		return;
++	}
++
++	queuedResourceIds.add(info.resourceId);
++	thumbnailQueue.push(info);
++	void processThumbnailQueue();
++};
++
++const processThumbnailQueue = async () => {
++	if (processing) return;
++	processing = true;
++
++	try {
++		while (thumbnailQueue.length) {
++			const info = thumbnailQueue.shift();
++			queuedResourceIds.delete(info.resourceId);
++
++			const waitingKeys = pendingCacheKeysByResource.get(info.resourceId);
++			if (!waitingKeys?.size) continue;
++
++			// Only generate thumbnails for rows that are still mounted. If the
++			// user has scrolled past them, drop the pending preview so a later
++			// remount will request the thumbnail again.
++			const hasActiveSubscriber = Array.from(waitingKeys).some(key => {
++				return (subscribers.get(key)?.size || 0) > 0;
++			});
++			if (!hasActiveSubscriber) {
++				pendingCacheKeysByResource.delete(info.resourceId);
++				for (const key of waitingKeys) previewCache.delete(key);
++				continue;
++			}
++
++			processingResourceIds.add(info.resourceId);
++			try {
++				await ensureThumbnailCacheDir();
++				await resizeImage({
++					inputPath: info.sourcePath,
++					outputPath: info.cachePath,
++					maxWidth: THUMBNAIL_MAX_SIZE,
++					maxHeight: THUMBNAIL_MAX_SIZE,
++					format: 'JPEG',
++					quality: THUMBNAIL_JPEG_QUALITY,
++				});
++				if (!(await shim.fsDriver().exists(info.cachePath))) {
++					throw new Error(`Thumbnail was not written: ${info.cachePath}`);
++				}
++				thumbnailReadyPaths.add(info.cachePath);
++			} catch (error) {
++				failedResourceIds.add(info.resourceId);
++				logger.warn(`Could not generate thumbnail for ${info.resourceId}: ${error?.message || error}`);
++			}
++
++			const pendingKeys = Array.from(pendingCacheKeysByResource.get(info.resourceId) || []);
++			pendingCacheKeysByResource.delete(info.resourceId);
++			processingResourceIds.delete(info.resourceId);
++			for (const key of pendingKeys) removeCachedPreview(key);
++
++			// Give the UI a chance to render the newly cached thumbnail before
++			// starting the next image decode.
++			await new Promise(resolve => setTimeout(resolve, 50));
++		}
++	} finally {
++		processing = false;
++		if (thumbnailQueue.length) void processThumbnailQueue();
++	}
++};
++
++const loadPreview = async (noteId: string, key: string): Promise<NoteListPreview> => {
++	const row = await Note.listPreview(noteId) as { body_excerpt?: string; extracted_resource_ids?: string } | null;
++	if (!row) return { excerpt: '', thumbnailUri: null, thumbnailPending: false };
++
++	const excerpt = bodyToExcerpt(row.body_excerpt || '');
++	const resourceIds = extractResourceIds(row.body_excerpt || '', row.extracted_resource_ids || '');
++	const thumbnail = await loadThumbnailInfo(resourceIds);
++
++	if (!thumbnail) {
++		return { excerpt, thumbnailUri: null, thumbnailPending: false };
++	}
++
++	if (failedResourceIds.has(thumbnail.resourceId)) {
++		return { excerpt, thumbnailUri: toFileUri(thumbnail.sourcePath), thumbnailPending: false };
++	}
++
++	if (thumbnailReadyPaths.has(thumbnail.cachePath)) {
++		return { excerpt, thumbnailUri: thumbnail.cacheUri, thumbnailPending: false };
++	}
++
++	if (await shim.fsDriver().exists(thumbnail.cachePath)) {
++		thumbnailReadyPaths.add(thumbnail.cachePath);
++		return { excerpt, thumbnailUri: thumbnail.cacheUri, thumbnailPending: false };
++	}
++
++	requestThumbnail(thumbnail, key);
++	return { excerpt, thumbnailUri: null, thumbnailPending: true };
++};
++
++const loadPreviewSafe = async (noteId: string, key: string): Promise<NoteListPreview> => {
++	try {
++		return await loadPreview(noteId, key);
++	} catch (error) {
++		logger.warn(`Could not load preview for ${noteId}: ${error?.message || error}`);
++		return { excerpt: '', thumbnailUri: null, thumbnailPending: false };
++	}
++};
++
++const evictOldPreviewCaches = () => {
++	while (previewCache.size > PREVIEW_CACHE_LIMIT) {
++		const oldestKey = previewCache.keys().next().value;
++		previewCache.delete(oldestKey);
++	}
++};
++
++export const loadNoteListPreview = (noteId: string, updatedTime: number) => {
++	const key = cacheKey(noteId, updatedTime);
++	const cached = previewCache.get(key);
++	if (cached) {
++		previewCache.delete(key);
++		previewCache.set(key, cached);
++		return cached;
++	}
++
++	const promise = loadPreviewSafe(noteId, key);
++	previewCache.set(key, promise);
++	evictOldPreviewCaches();
++	return promise;
++};
++
++export const subscribeNoteListPreviewUpdates = (noteId: string, updatedTime: number, callback: ()=> void) => {
++	const key = cacheKey(noteId, updatedTime);
++	let callbacks = subscribers.get(key);
++	if (!callbacks) {
++		callbacks = new Set();
++		subscribers.set(key, callbacks);
++	}
++	callbacks.add(callback);
++
++	return () => {
++		const currentCallbacks = subscribers.get(key);
++		if (!currentCallbacks) return;
++		currentCallbacks.delete(callback);
++		if (!currentCallbacks.size) subscribers.delete(key);
++	};
++};
++
++export const clearNoteListPreviewQueue = () => {
++	thumbnailQueue.length = 0;
++	queuedResourceIds.clear();
++
++	for (const keys of pendingCacheKeysByResource.values()) {
++		for (const key of keys) previewCache.delete(key);
++	}
++	pendingCacheKeysByResource.clear();
++};
+diff --git a/packages/app-mobile/components/FolderCards.tsx b/packages/app-mobile/components/FolderCards.tsx
+new file mode 100644
+--- /dev/null
++++ b/packages/app-mobile/components/FolderCards.tsx
+@@ -0,0 +1,87 @@
++import * as React from 'react';
++import { useMemo } from 'react';
++import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
++import { FolderEntity } from '@joplin/lib/services/database/types';
++import { themeStyle } from './global-style';
++import time from '@joplin/lib/time';
++import Icon from './Icon';
++
++interface Props {
++	folders: FolderEntity[];
++	themeId: number;
++	onFolderPress: (folder: FolderEntity)=> void;
++}
++
++const FolderCards: React.FC<Props> = ({ folders, themeId, onFolderPress }) => {
++	const styles = useMemo(() => {
++		const theme = themeStyle(themeId);
++		return StyleSheet.create({
++			container: {
++				paddingTop: 8,
++				paddingBottom: 2,
++			},
++			folderCard: {
++				flexDirection: 'row',
++				alignItems: 'center',
++				backgroundColor: theme.raisedBackgroundColor,
++				borderColor: theme.dividerColor,
++				borderWidth: 1,
++				borderRadius: 16,
++				marginHorizontal: 12,
++				marginBottom: 8,
++				paddingHorizontal: 14,
++				paddingVertical: 9,
++				elevation: 1,
++			},
++			folderIcon: {
++				width: 32,
++				fontSize: 26,
++				textAlign: 'center',
++				color: '#F1B541',
++			},
++			folderText: {
++				flex: 1,
++				marginLeft: 9,
++				minWidth: 0,
++			},
++			folderTitle: {
++				color: theme.color,
++				fontSize: 14,
++				fontWeight: '600',
++				lineHeight: 19,
++			},
++			folderDate: {
++				color: theme.colorFaded,
++				fontSize: 11,
++				lineHeight: 15,
++				marginTop: 1,
++			},
++		});
++	}, [themeId]);
++
++	return (
++		<View style={styles.container}>
++			{folders.map(folder => {
++				const date = folder.user_updated_time ? time.formatMsToLocal(folder.user_updated_time, 'YYYY.MM.DD') : '';
++				return (
++					<TouchableOpacity
++						key={folder.id}
++						style={styles.folderCard}
++						activeOpacity={0.72}
++						onPress={() => onFolderPress(folder)}
++						accessibilityRole="button"
++						accessibilityLabel={folder.title || ''}
++					>
++						<Icon name="ionicon folder-outline" style={styles.folderIcon} accessibilityLabel={null}/>
++						<View style={styles.folderText}>
++							<Text style={styles.folderTitle} numberOfLines={1}>{folder.title || ''}</Text>
++							{date ? <Text style={styles.folderDate}>{date}</Text> : null}
++						</View>
++					</TouchableOpacity>
++				);
++			})}
++		</View>
++	);
++};
++
++export default FolderCards;
 diff --git a/packages/app-mobile/components/ScreenHeader/index.tsx b/packages/app-mobile/components/ScreenHeader/index.tsx
 --- a/packages/app-mobile/components/ScreenHeader/index.tsx
 +++ b/packages/app-mobile/components/ScreenHeader/index.tsx
@@ -1032,207 +1527,6 @@ diff --git a/packages/lib/models/Note.ts b/packages/lib/models/Note.ts
  	public static async previews(parentId: string, options: PreviewsOptions = null) {
  		// Note: ordering logic must be duplicated in sortNotes(), which is used
  		// to sort already loaded notes.
-diff --git a/packages/app-mobile/components/NoteListPreview.ts b/packages/app-mobile/components/NoteListPreview.ts
-new file mode 100644
---- /dev/null
-+++ b/packages/app-mobile/components/NoteListPreview.ts
-@@ -0,0 +1,104 @@
-+import Note from '@joplin/lib/models/Note';
-+import Resource from '@joplin/lib/models/Resource';
-+
-+export interface NoteListPreview {
-+	excerpt: string;
-+	thumbnailUri: string | null;
-+}
-+
-+const previewCache = new Map<string, Promise<NoteListPreview>>();
-+
-+// This is only a plain-text preview, so remove the most common Markdown/HTML
-+// syntax rather than trying to render the whole note in every list row.
-+const bodyToExcerpt = (body: string) => {
-+	let text = (body || '');
-+	text = text.replace(/```[\s\S]*?```/g, ' ');
-+	text = text.replace(/`([^`]*)`/g, '$1');
-+	text = text.replace(/<style[\s\S]*?<\/style>/gi, ' ');
-+	text = text.replace(/<script[\s\S]*?<\/script>/gi, ' ');
-+	text = text.replace(/<[^>]*>/g, ' ');
-+	text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ');
-+	text = text.replace(/!\[[^\]]*\]\[[^\]]*\]/g, ' ');
-+	text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
-+	text = text.replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1');
-+	text = text.replace(/^\s{0,3}#{1,6}\s+/gm, '');
-+	text = text.replace(/^\s{0,3}>\s?/gm, '');
-+	text = text.replace(/^\s{0,3}[-*+]\s+\[[ xX]\]\s+/gm, '');
-+	text = text.replace(/^\s{0,3}[-*+]\s+/gm, '');
-+	text = text.replace(/^\s{0,3}\d+\.\s+/gm, '');
-+	text = text.replace(/[*_~]+/g, '');
-+	text = text.replace(/&nbsp;/gi, ' ');
-+	text = text.replace(/&amp;/gi, '&');
-+	text = text.replace(/&lt;/gi, '<');
-+	text = text.replace(/&gt;/gi, '>');
-+	text = text.replace(/&quot;/gi, '"');
-+	text = text.replace(/\s+/g, ' ').trim();
-+	return text.slice(0, 600);
-+};
-+
-+const extractResourceIds = (body: string, serializedIds: string) => {
-+	let ids = Note.unserializeExtractedResourceIds(serializedIds || '');
-+	if (!ids.length) {
-+		const found: string[] = [];
-+		const re = /:\/([0-9a-f]{32})/gi;
-+		let match: RegExpExecArray | null;
-+		while ((match = re.exec(body || '')) !== null) found.push(match[1]);
-+		ids = Array.from(new Set(found));
-+	}
-+	return ids;
-+};
-+
-+const loadThumbnailUri = async (resourceIds: string[]) => {
-+	if (!resourceIds.length) return null;
-+
-+	for (const resourceId of resourceIds) {
-+		try {
-+			const resource = await Resource.load(resourceId, {
-+				fields: ['id', 'mime', 'size', 'encryption_blob_encrypted'],
-+			});
-+			if (!resource) continue;
-+			const mime = String(resource.mime || '');
-+			if (!mime.startsWith('image/') || mime === 'image/svg+xml') continue;
-+			if (resource.encryption_blob_encrypted) continue;
-+			// The mobile app decodes list thumbnails in memory. Avoid turning
-+			// a multi-megabyte attachment into a list-row memory spike.
-+			if (Number(resource.size) > 8 * 1024 * 1024) continue;
-+			const localState = await Resource.localState(resource);
-+			if (!localState || localState.fetch_status !== Resource.FETCH_STATUS_DONE) continue;
-+			const path = Resource.fullPath(resource);
-+			return encodeURI(path.startsWith('file://') ? path : `file://${path}`);
-+		} catch (error) {
-+			// A missing resource should not prevent the note text from rendering.
-+		}
-+	}
-+	return null;
-+};
-+
-+const loadPreview = async (noteId: string) => {
-+	const row = await Note.listPreview(noteId) as { body_excerpt?: string; extracted_resource_ids?: string } | null;
-+	if (!row) return { excerpt: '', thumbnailUri: null };
-+	const resourceIds = extractResourceIds(row.body_excerpt || '', row.extracted_resource_ids || '');
-+	return {
-+		excerpt: bodyToExcerpt(row.body_excerpt || ''),
-+		thumbnailUri: await loadThumbnailUri(resourceIds),
-+	};
-+};
-+
-+const loadPreviewSafe = async (noteId: string): Promise<NoteListPreview> => {
-+	try {
-+		return await loadPreview(noteId);
-+	} catch (error) {
-+		return { excerpt: '', thumbnailUri: null };
-+	}
-+};
-+
-+export const loadNoteListPreview = (noteId: string, updatedTime: number) => {
-+	const cacheKey = `${noteId}:${updatedTime}`;
-+	const cached = previewCache.get(cacheKey);
-+	if (cached) return cached;
-+
-+	if (previewCache.size > 2000) previewCache.clear();
-+	const promise = loadPreviewSafe(noteId);
-+	previewCache.set(cacheKey, promise);
-+	return promise;
-+};
-diff --git a/packages/app-mobile/components/FolderCards.tsx b/packages/app-mobile/components/FolderCards.tsx
-new file mode 100644
---- /dev/null
-+++ b/packages/app-mobile/components/FolderCards.tsx
-@@ -0,0 +1,87 @@
-+import * as React from 'react';
-+import { useMemo } from 'react';
-+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-+import { FolderEntity } from '@joplin/lib/services/database/types';
-+import { themeStyle } from './global-style';
-+import time from '@joplin/lib/time';
-+import Icon from './Icon';
-+
-+interface Props {
-+	folders: FolderEntity[];
-+	themeId: number;
-+	onFolderPress: (folder: FolderEntity)=> void;
-+}
-+
-+const FolderCards: React.FC<Props> = ({ folders, themeId, onFolderPress }) => {
-+	const styles = useMemo(() => {
-+		const theme = themeStyle(themeId);
-+		return StyleSheet.create({
-+			container: {
-+				paddingTop: 8,
-+				paddingBottom: 2,
-+			},
-+			folderCard: {
-+				flexDirection: 'row',
-+				alignItems: 'center',
-+				backgroundColor: theme.raisedBackgroundColor,
-+				borderColor: theme.dividerColor,
-+				borderWidth: 1,
-+				borderRadius: 16,
-+				marginHorizontal: 12,
-+				marginBottom: 8,
-+				paddingHorizontal: 14,
-+				paddingVertical: 9,
-+				elevation: 1,
-+			},
-+			folderIcon: {
-+				width: 32,
-+				fontSize: 26,
-+				textAlign: 'center',
-+				color: '#F1B541',
-+			},
-+			folderText: {
-+				flex: 1,
-+				marginLeft: 9,
-+				minWidth: 0,
-+			},
-+			folderTitle: {
-+				color: theme.color,
-+				fontSize: 14,
-+				fontWeight: '600',
-+				lineHeight: 19,
-+			},
-+			folderDate: {
-+				color: theme.colorFaded,
-+				fontSize: 11,
-+				lineHeight: 15,
-+				marginTop: 1,
-+			},
-+		});
-+	}, [themeId]);
-+
-+	return (
-+		<View style={styles.container}>
-+			{folders.map(folder => {
-+				const date = folder.user_updated_time ? time.formatMsToLocal(folder.user_updated_time, 'YYYY.MM.DD') : '';
-+				return (
-+					<TouchableOpacity
-+						key={folder.id}
-+						style={styles.folderCard}
-+						activeOpacity={0.72}
-+						onPress={() => onFolderPress(folder)}
-+						accessibilityRole="button"
-+						accessibilityLabel={folder.title || ''}
-+					>
-+						<Icon name="ionicon folder-outline" style={styles.folderIcon} accessibilityLabel={null}/>
-+						<View style={styles.folderText}>
-+							<Text style={styles.folderTitle} numberOfLines={1}>{folder.title || ''}</Text>
-+							{date ? <Text style={styles.folderDate}>{date}</Text> : null}
-+						</View>
-+					</TouchableOpacity>
-+				);
-+			})}
-+		</View>
-+	);
-+};
-+
-+export default FolderCards;
 diff --git a/packages/app-mobile/android/app/src/main/res/values/strings.xml b/packages/app-mobile/android/app/src/main/res/values/strings.xml
 --- a/packages/app-mobile/android/app/src/main/res/values/strings.xml
 +++ b/packages/app-mobile/android/app/src/main/res/values/strings.xml

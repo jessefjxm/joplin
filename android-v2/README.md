@@ -1,15 +1,15 @@
 # Android Soft Card v2：Joplin云笔记（原生笔记卡片与内嵌子文件夹）
 
-2026-12-22。基于官方 Joplin Android **3.7.15** 源码重新构建；替换 `assets/index.android.bundle`、把应用显示名 `app_name` 改为 `Joplin云笔记`，并新增“从官方版导入配置档案”的本地迁移入口；不改包名、版本号、原生代码和权限。
+2026-12-22。基于官方 Joplin Android **3.7.15** 源码重新构建；替换 `assets/index.android.bundle`、把应用显示名 `app_name` 改为 `Joplin云笔记`、新增“从官方版导入配置档案”的本地迁移入口，并完成长列表固定行高、缩略图缓存和滚动稳定性优化；不改包名、版本号、原生代码和权限。
 
 - APK：`joplin-3.7.15-softcard-v2.apk`
 - 应用显示名：`Joplin云笔记`（桌面/应用信息显示名；包名仍是 `net.cozic.joplin`，启动器图标仍是原 Joplin 图标）
 - 版本：`3.7.15`（versionCode `2097824`）
 - 大小：186,499,277 字节
-- SHA-256：`2466F4E13328B0FF3079EFB3F8DE5D92369CAD9BB3306471DBC9B091A38EEF42`
+- SHA-256：`58DF4683166C1F734DAF32578C643BD431C9BFEED76EC766D7D52E24ED4DDFE1`
 - 签名：沿用第一版 Soft Card 的 `CN=Joplin Modern Card, O=Local, C=CN`；证书 SHA-256 `2c118b2c6d77ee10b907e9dbbb7a2651d8395640170db59d7bc99fa51f7e45dd`；v2 + v3 验证通过。
 - 与第一版 Soft Card 同签名，可直接覆盖安装上一版自定义 APK；官方 APK 因签名不同需要先卸载。
-- 源码：`work/joplin-android-3.7.15/`；累计源码补丁：`source-patch-v2.diff`（相对上游 tag `v3.7.15`，19 个文件）。
+- 源码：`work/joplin-android-3.7.15/`；累计源码补丁：`source-patch-v2.diff`（相对上游 tag `v3.7.15`，20 个文件）。
 
 ![应用信息显示名](screenshots/app-label-joplin-yun.png)
 
@@ -24,7 +24,7 @@
 - 标题（最多 2 行）；
 - 正文摘要（最多 3 行；由本地数据库截取正文后做 Markdown/HTML 纯文本清理）；
 - 蓝色日期/时间胶囊；
-- 第一张可用图片的方形缩略图（84dp；不是桌面插件那种异步缩略图缓存）；
+- 第一张可用图片的方形缩略图（84dp；优先使用本地持久化缩略图缓存，见第 5 节）；
 - 待办复选框与完成态；
 - 选中状态：柔和蓝底、蓝色边框、日期胶囊改用卡片表面色；
 - 搜索高亮标题仍然保留。
@@ -66,6 +66,23 @@
 
 官方版的“导出配置档案”没有包含插件文件和插件数据目录，因此插件需要在定制版里重新安装；默认只按官方版的默认配置档案 `joplin.sqlite` 导入，若官方版建过多个配置档案需要先确认。**不要用 JEX 做整体替换**：本版本的 JEX 导入会重新分配 ID，后续对同一同步目标可能产生重复项或重新上传。
 
+### 5. 长列表固定行高、缩略图缓存与滚动稳定
+
+按 PC 版 `work/notelist-dynamic-README.md` 第 9 节同一问题域，补上 Android 列表的布局和缩略图管线：
+
+- **固定列表行高**：`NoteListLayout.ts` 定义卡片 158dp、列表项 168dp。`NoteItem` 固定卡片高度、3 行摘要槽和日期槽，标题本身不再强制占两行；加载摘要或缩略图时，行高和上下位置不变化。
+- **固定位置缩略图**：缩略图固定 84×84dp；缺失时先显示同尺寸占位块，再替换为缩略图，不产生横向/纵向跳动。卡片内不再为了占位额外套一层视图，避免每行增加无谓的渲染节点。
+- **持久化缩略图缓存**：只取笔记首张可用图片，生成 168px 方形 JPEG（质量 0.7，约数 KB 一张），存到应用 cache 的 `note-list-thumbnails/<resourceId>-<updatedTime>.jpg`。生成一次后跨重启复用；生成任务串行、之间有 50ms 让步；只为仍挂载且仍在等待的行保留任务，滚过的行不会长期占着队列。
+- **生成后刷新可见行**：每个等待中的卡片订阅自己的缩略图缓存键；后台生成完成后失效对应预览缓存并通知订阅者重新读取，无需重启列表。生成失败回退原图；超过 8MB、加密、SVG 或尚未下载的资源仍不生成缩略图。
+- **滚动条映射**：`FlatList` 使用固定 168dp 行高；文件夹头部的高度通过 `onLayout` 实测（初始 8dp 顶部间距也包括在头部高度里），`getItemLayout` 的偏移按“实测头部高度 + 索引 × 168dp”计算；列表 contentContainer 不再单独加顶部 padding。这样有/无子文件夹头部时，偏移都与真实内容位置一致。
+- **保持默认窗口参数**：开发中试过缩小 `windowSize`/`maxToRenderPerBatch`，但在模拟器合成数据上看不到可重复的帧收益，因此最终保留 `FlatList` 默认窗口和批次参数。
+
+长列表合成测试在加载缩略图前后的对照（上：占位；下：生成完成）：
+
+![长列表缩略图加载中](screenshots/longlist-thumbnail-pending.png)
+
+![长列表缩略图生成完成](screenshots/longlist-thumbnail-loaded.png)
+
 ## 与 PC 版的差异
 
 这些是 Android 平台或本次基于官方 APK 的 JS bundle + 资源标签替换路线下没有照搬的项，不是遗漏：
@@ -79,8 +96,9 @@
 
 ### 实测效果有妥协、但保留的项
 
-- **单屏可读条数下降**：为了接近 PC，保留 3 行摘要、日期胶囊和 84dp 缩略图，带缩略图的卡片明显比旧标题列表高（见两张笔记列表截图）。若以后更在乎密度，可再提供“2 行摘要 / 无缩略图”的紧凑版。
-- **缩略图不是缓存缩略图**：直接让 React Native `Image` 加载原图的 `file://` 路径并裁成 84dp 方形；超过 8MB、未下载、加密或 SVG 的图片不显示缩略图。大目录连续滚动可能比桌面版更容易占用内存。
+- **单屏可读条数下降、短笔记留白**：为了接近 PC 并稳住滚动条，列表项固定 168dp、卡片固定 158dp；保留 3 行摘要、日期胶囊和 84dp 缩略图。标题只有 1 行或摘要不足 3 行的笔记会在卡片下方/摘要槽里留下空白，卡片密度低于旧标题列表。若以后更在乎密度，可再提供“2 行摘要 / 无缩略图”的紧凑版。
+- **缩略图只处理首图和有限格式**：缩略图取首张可用图片，生成 168px JPEG 缓存；超过 8MB、未下载、加密或 SVG 的图片不生成缩略图，生成失败时回退原图。缩略图存在应用 cache 里，系统清除 cache 后会重新生成。当前只在 18 个图片资源（16 个生成成功）的合成测试集上验证，不代表正式库 35,000+ 个唯一图片的规模。
+- **固定高度以默认系统字体缩放为准**：卡片/摘要槽按默认字号设计；系统“大字号/无障碍字体缩放”、横屏和平板宽度没有单独测试，放大字体后固定高度可能裁切文字。这是当前版本的主要未验风险。
 - **摘要不是完整渲染**：只做纯文本清理，不渲染表格、代码块高亮、链接样式或图片替代文字。
 - **子文件夹卡片不设桌面插件那种“最多显示 5 行”的滚动上限**：当前会把当前文件夹的全部直接子文件夹铺在列表头部；子文件夹很多时，首屏会更长。
 - **搜索高亮只作用于标题**：摘要中的搜索词不会高亮。
@@ -107,6 +125,15 @@
 - 点击笔记卡片打开笔记；
 - 返回列表、暗色模式切换后卡片/缩略图继续正常；
 - APK `apksigner` v2/v3、`zipalign` 通过。
+
+长列表与缩略图缓存专项（Android 14 模拟器，`-gpu swiftshader_indirect`，1080×2340，440 dpi）：
+
+- 测试 profile：2000 条合成笔记 + 3 个直接子文件夹；18 个图片资源（16 个 ≤8MB 能生成缩略图，2 个超过 8MB 按设计跳过）；标题/摘要/待办混合，部分笔记重复引用图片。
+- **行高固定**：长按/点击区域的 `uiautomator` 边界显示每条列表项起点相差 462px，即 168dp；卡片可点击区域高 429px（约 156dp，含内边距），3 行摘要、日期胶囊和缩略图加载前后位置不变。旧版是变量行高。
+- **冷缓存**：清空/移走缩略图 cache 后启动最终签名 APK；约 1.3 秒截图可见图片卡片显示 84dp 灰色占位块，约 7 秒后缩略图全部替换；文件夹头、笔记行位置一致，cache 生成 16 个文件。
+- **带子文件夹头部滚动**：`getItemLayout` 使用实测头部高度（3 个子文件夹卡片约 600px）；20 次快速滑动无空白卡片、无顶部偏移。
+- **到底稳定**：2000 条列表滚动到末尾后连续两次、间隔 4 秒检查，可见最后 4 条为 1997–2000，无跳回/空白；内容顶部不再额外加 padding。
+- **A/B 帧时间/内存**（同一测试 profile、同一套 10 次上滑，等待 app 启动稳定后测试；测试 JS bundle 与最终 APK 相同，仅最终包多改显示名资源）：2 次成对测量中，旧版（性能改动前）PSS 243.6–244.8 MB、jank 0.38–0.58%、50 分位 19–26 ms；新版 PSS 219.5–220.9 MB、jank 0.38–0.57%、50 分位 21–22 ms。**结论：本轮合成数据上没有观察到可重复的帧时间/卡顿率提升；内存 PSS 下降约 24 MB；行高/滚动条稳定性、占位和缓存是已确认的收益。** 模拟器使用软件 GPU，帧时间波动较大；没有用 35,000+ 个唯一图片或实体手机复测。
 
 附加截图：[子文件夹空列表](screenshots/folder-cards-empty-notes.png)、[选择模式](screenshots/selection-mode.png)、[待办卡片](screenshots/todo-card.png)、[打开笔记](screenshots/note-open.png)、[暗色侧栏](screenshots/dark-sidebar.png)。
 
@@ -144,7 +171,7 @@
 ```powershell
 # 在 work\joplin-android-3.7.15 中
 node .yarn\releases\yarn-4.16.0.cjs workspace @joplin/app-mobile tsc
-node .yarn\releases\yarn-4.16.0.cjs eslint --quiet packages/app-mobile/components/NoteItem.tsx packages/app-mobile/components/NoteList.tsx packages/app-mobile/components/NoteListPreview.ts packages/app-mobile/components/FolderCards.tsx packages/app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/ImportProfileButton.tsx packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/utils/importProfile.ts
+node .yarn\releases\yarn-4.16.0.cjs eslint --quiet packages/app-mobile/components/NoteItem.tsx packages/app-mobile/components/NoteList.tsx packages/app-mobile/components/NoteListLayout.ts packages/app-mobile/components/NoteListPreview.ts packages/app-mobile/components/FolderCards.tsx packages/app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/ImportProfileButton.tsx packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/utils/importProfile.ts
 
 # 在 modern-card-ui-android-2026-12-22 中
 .\build-apk.ps1 -SourceDir D:\joplin-android-build -OutputApk .\joplin-3.7.15-softcard-v2.apk
@@ -161,4 +188,4 @@ java -jar work\tools\apktool_3.0.3.jar b work\apktool-joplin-v2 -o work\joplin-r
 # 然后 zipalign -p 4，再用 build-apk.ps1 同一把 keystore 执行 apksigner sign（v2/v3）
 ```
 
-`source-patch-v2.diff` 已用 `git apply --check` 在上游 v3.7.15 文件集上验证通过；补丁包含上一版桌面/Android Soft Card 的 12 个文件改动、`packages/lib/models/Note.ts` 的 `listPreview` 截取方法、新增的 `NoteListPreview.ts`、`FolderCards.tsx`，以及 `ConfigScreen.tsx`、`ImportProfileButton.tsx`、`importProfile.ts`、`res/values/strings.xml` 的配置档案导入和 `Joplin云笔记` 显示名。
+`source-patch-v2.diff` 已用 `git apply --check` 在上游 v3.7.15 文件集上验证通过；补丁包含上一版桌面/Android Soft Card 的 12 个文件改动、`packages/lib/models/Note.ts` 的 `listPreview` 截取方法、新增的 `NoteListPreview.ts` / `FolderCards.tsx` / `NoteListLayout.ts`，长列表固定行高与缩略图缓存改动，以及 `ConfigScreen.tsx`、`ImportProfileButton.tsx`、`importProfile.ts`、`res/values/strings.xml` 的配置档案导入和 `Joplin云笔记` 显示名。
