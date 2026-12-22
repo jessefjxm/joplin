@@ -1,7 +1,7 @@
 # 富文本编辑器中文输入法（IME）修复（Joplin 3.7.27，本地 app.asar 补丁）
 
 > 状态（2026-12-21 20:48）：**已安装到正式 Joplin 并重启**（`app.asar` sha256 `ef645eb9…3bff`，API 200，插件正常启动）。  
-> 后续：2026-12-21 22:01 起正式 `app.asar` 叠加了 `editor-trailing-paragraph` 第 4 版（末尾图片后可编辑行 + 粘贴/上下键/空段落光标，Joplin #14622），当前 sha256 `977ee796…b108`；本 IME 补丁仍在包内。详见 `work/editor-bug/README.md`。
+> 后续：2026-12-22 20:25 正式 `app.asar` 叠加了 `editor-trailing-paragraph` 第 7 版（末尾图片后可编辑行 + 粘贴/上下键/空段落/清单空项光标 + 图片加载后滚动 + 末尾图片段落向下键落点，Joplin #14622），2026-12-22 15:04 又叠加 Note list 固定高度/缩略图刷新，当前正式 asar sha256 `d7a696bd…`；本 IME 补丁仍在包内。详见 `work/editor-bug/README.md` 与 `work/notelist-dynamic-README.md` 第 9 节。
 > 安装前 `app.asar` 备份：`work/ime-fix/backup/app-3.7.27-before-ime-install-20261221-204748.asar`（sha256 `8afeb094…30fb`）。
 > 正式实例的同步在安装前已确认空闲；重启后未做真实输入法端到端验证。
 > 2026-12-21 20:57 已关闭 Joplin 自动更新；升级后用 `node work/local-mods/check-local-mods.mjs` 检查本补丁仍在，清单和重做顺序见 `本地魔改事项.md`。
