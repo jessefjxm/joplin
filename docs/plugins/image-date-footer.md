@@ -10,15 +10,16 @@ Joplin 本地插件，ID：`local.joplin.image-date-footer`。实现方案 A「�
 - 无日期标题且没有 EXIF 的图片（如 `image.webp`、`截图.webp`）保持原样，不加脚注条。
 - 使用 CSS `::before/::after` + `data-date` / `data-source` 显示文字，因此在富文本编辑器里保存时不会把脚注写回 Markdown 正文（已在隔离 profile 中验证）。
 - 删除图片时自动清理空脚注：`tinyMceCleanup.js` 被 TinyMCE 作为 JS 资源加载，用 `MutationObserver` 移除没有 `<img>` 子元素的 `.joplin-image-date-frame` wrapper；另有 CSS `:not(:has(> img))` 兜底隐藏。
+- 在图片前换行后输入的文字不会再被吸进脚注框：`tinyMceCleanup.js` 会把误进入 wrapper 的非图片节点（IMG 之前/之后的文本等）移出到独立的 `<p>`（之前优先复用紧邻的空段落，否则新建；之后新建），并恢复光标；IME 组合期间暂停移动，组合结束后再处理。
 - 深色/浅色主题通过 `--joplin-*` CSS 变量自适应。
 
 ## 文件
 
 - `manifest.json` / `index.js`：插件入口，注册 `markdownItPlugin` 内容脚本。
 - `markdownItPlugin.js`：解析资源标题/EXIF、包装图片输出、内联 CSS。
-- `tinyMceCleanup.js`：富文本编辑器里删除图片后清理空 wrapper 的 MutationObserver 脚本。
+- `tinyMceCleanup.js`：富文本编辑器里删除图片后清理空 wrapper、把误入 wrapper 的文字移回独立段落的 MutationObserver 脚本。
 - `build.py`：打包成 `local.joplin.image-date-footer.jpl`。
-- `local.joplin.image-date-footer.jpl`：已构建的安装包（当前 1.1.1）。
+- `local.joplin.image-date-footer.jpl`：已构建的安装包（当前 1.1.2）。
 
 ## 构建与安装
 
@@ -53,4 +54,5 @@ copy local.joplin.image-date-footer.jpl D:\Program\Joplin\JoplinProfile\plugins\
 - 在富文本编辑器中追加文字并保存后，Markdown 正文仍是 `![](:/资源ID)`，日期/来源没有被写进正文。
 - 截图：`work/image-date-exif-20261229/test-exif-caption.png`、`work/image-date-footer-20261229/test-richtext-caption.png`。
 - 删除图片清理（v1.1.1）：隔离 profile 2 张图，删除第一张后 `imgs=1`、`wrappers=1`，第二个脚注保留；真实编辑保存后 DB 正文只有 1 个图片引用且不含 `joplin-image-date-frame`/日期。详见 `work/date-footer-delete-20261229/README.md`。
-- 正式 profile 已安装 v1.1.1（2026-12-29），日志确认插件启动。
+- 图片前换行输入（v1.1.2）：光标放在 wrapper 开头，换行后输入“俯瞰”，DOM 变成独立 `<p>俯瞰</p>` 在前、`<p><span wrapper><img></span></p>` 在后；wrapper 的 `textContent` 为空，继续输入仍留在独立段落；删除图片仍能清空 wrapper。详见 `work/date-footer-newline-20261229/README.md`。
+- 正式 profile 已安装 v1.1.2（2026-12-29），日志确认插件启动。
