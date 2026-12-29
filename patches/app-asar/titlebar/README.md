@@ -28,3 +28,7 @@ body:has(.user-webview-dialog) #joplin-custom-topbar {
 ```
 
 对话框关闭后规则自动失效，顶栏恢复拖动/点击。详见 `work/drawing-tool-fix-20261224/README.md`；改顶栏高度、拖拽区或对话框层级时要保留这条规则。
+
+## 单独打开笔记窗口（2026-12-29）
+
+单独打开的笔记窗口是 `window.open('about:blank')` 的 secondary window，原先没有走这套顶栏，而且 `userchrome.css` 的 `#react-root { padding-top: 38px }` 仍会生效，表现为原生标题栏 + 多出一行空白。修复见 `work/secondary-window-topbar-20261229/README.md`：主进程给 about:blank 窗口加同样的 `titleBarStyle:"hidden"`/`titleBarOverlay`/`autoHideMenuBar` 并启用 `@electron/remote`；`utils/window/eventHandlerOverrides.js` 在 `window.opener` 存在时追加注入同一份 `titlebar-inject.js`；CSS 改为 `body:has(> #joplin-custom-topbar) #react-root { padding-top: 38px !important }`（没有顶栏的窗口不再留空行）。

@@ -1,7 +1,7 @@
 # 本地魔改事项
 
 适用：`D:\Program\Joplin`（Joplin 3.7.27，profile `D:\Program\Joplin\JoplinProfile`）。
-最后更新：2026-12-29 18:25。
+最后更新：2026-12-29 18:30。
 
 本地改动与关键文档必须同步归档到 `D:\工作综合区\joplin`（GitHub `https://github.com/jessefjxm/joplin`）；打包出的 `app.asar`、`.jpl`、APK、数据库、备份、截图等二次产物不入库。流程见 `AGENTS.md` 的「Git 仓库归档」一节。
 
@@ -13,7 +13,7 @@
 
 ## 升级后自检
 
-> 当前自检状态（2026-12-29 18:25）：35/35 项正常；自动更新已关闭；正式 asar sha256 `894a886c…`（crypted-cleanup + titlebar + 右键菜单 + 空列表项保留 + editor 第 8 版 + Note list 固定高度/缩略图刷新 + checklist 复制粘贴 + 禁用表格列/行 resize 条 + 创建副本后自动打开副本 + 创建无图副本 + 主界面布局预留 38px 顶栏高度 + 搜索索引定时自愈 + `.crypted` E2EE 上传缓存定时清理 + 图片旋转/笔记区菜单图标/WebP MIME（`image-rotate-menu`，与并发会话 `image-date-footer` 的 `/* joplin-image-date-resources v1 */` 合并）+ 图片日期脚注资源传递（`image-date-resources`））；桌面 Soft Card 主题 v9 + userstyle modern v13 + 表格内 checklist 紧凑行高 + 分割线上下间距紧凑；顶栏菜单为自定义 HTML 菜单（悬停即时切换）；右键菜单上移加图标、图标显示大小改为 Chrome 菜单的 16×16；子文件夹 1.6.0 直接注入笔记列表，并在搜索框中匹配笔记本（1.6.0，2026-12-28），面板通过 API 隐藏；Journal 插件已安装汉化版（2.7.0）；Note list Preview 条目改为固定 134px 高、缩略图异步生成并在生成后刷新可见卡片；卡片底部新增图片张数与笔记大小（`{{noteMeta}}`，窄卡片按容器宽度降级，2026-12-29）；全屏绘图对话框顶栏拖拽区修复（`drawing-dialog-topbar-drag-fix`，2026-12-24 23:50 重启生效）；Freehand Drawing 插件完整汉化（`drawing-l10n-zh`，2026-12-25 07:36 重启生效）；绘图退出确认框紧凑化与空白/已保存画布直接退出（`drawing-exit-ux`，2026-12-25 07:57 重启生效）；其余补丁见清单。
+> 当前自检状态（2026-12-29 18:30）：37/37 项正常；自动更新已关闭；正式 asar sha256 `3fdafd9e…`（crypted-cleanup + titlebar + 右键菜单 + 空列表项保留 + editor 第 8 版 + Note list 固定高度/缩略图刷新 + checklist 复制粘贴 + 禁用表格列/行 resize 条 + 创建副本后自动打开副本 + 创建无图副本 + 主界面布局预留 38px 顶栏高度 + 搜索索引定时自愈 + `.crypted` E2EE 上传缓存定时清理 + 图片旋转/笔记区菜单图标/WebP MIME（`image-rotate-menu`，与并发会话 `image-date-footer` 的 `/* joplin-image-date-resources v1 */` 合并）+ 图片日期脚注资源传递（`image-date-resources`）+ 单独打开笔记窗口使用同一自绘顶栏（`secondary-window-topbar`），且 `#react-root` 仅在存在自绘顶栏时预留 38px（`secondary-window-topbar-css`））；桌面 Soft Card 主题 v9 + userstyle modern v13 + 表格内 checklist 紧凑行高 + 分割线上下间距紧凑；顶栏菜单为自定义 HTML 菜单（悬停即时切换）；右键菜单上移加图标、图标显示大小改为 Chrome 菜单的 16×16；子文件夹 1.6.0 直接注入笔记列表，并在搜索框中匹配笔记本（1.6.0，2026-12-28），面板通过 API 隐藏；Journal 插件已安装汉化版（2.7.0）；Note list Preview 条目改为固定 134px 高、缩略图异步生成并在生成后刷新可见卡片；卡片底部新增图片张数与笔记大小（`{{noteMeta}}`，窄卡片按容器宽度降级，2026-12-29）；全屏绘图对话框顶栏拖拽区修复（`drawing-dialog-topbar-drag-fix`，2026-12-24 23:50 重启生效）；Freehand Drawing 插件完整汉化（`drawing-l10n-zh`，2026-12-25 07:36 重启生效）；绘图退出确认框紧凑化与空白/已保存画布直接退出（`drawing-exit-ux`，2026-12-25 07:57 重启生效）；其余补丁见清单。
 
 命令（Joplin 运行时也可以跑，只读检查）：
 
@@ -52,6 +52,7 @@ node work\local-mods\check-local-mods.mjs
    - 搜索索引定时自愈：在含前面全部补丁的解包树上运行 `SELFHEAL_SRC=<解包目录> node work/search-index-selfheal-20261224/patch-search-index-selfheal.mjs`，再 `SELFHEAL_SRC=<解包目录> SELFHEAL_DEST=<输出.asar> node work/search-index-selfheal-20261224/build-asar.mjs`（默认间隔 1 小时，可用 `SELFHEAL_INTERVAL_MS` 覆盖；见 `work/search-index-selfheal-20261224/README.md`）。
    - `.crypted` 定时清理：在含前面全部补丁的解包树上运行 `CRYPT_SRC=<解包目录> node work/crypt-cleanup-20261228/patch-crypt-cleanup.mjs`，再 `CRYPT_SRC=<解包目录> CRYPT_DEST=<输出.asar> node work/crypt-cleanup-20261228/build-asar.mjs`（挂在 ResourceService.maintenance；见 `work/crypt-cleanup-20261228/README.md`）。
    - 图片日期脚注资源传递（`image-date-resources`）：在含前面全部补丁的解包树上运行 `IMG_DATE_SRC=<解包目录> node work/image-date-footer-20261229/patch-app-asar.mjs`，再 `IMG_DATE_SRC=<解包目录> IMG_DATE_DEST=<输出.asar> node work/image-date-footer-20261229/build-asar.mjs`；同时安装插件 `joplin-plugins/image-date-footer/local.joplin.image-date-footer.jpl`（见 `work/image-date-footer-20261229/README.md`、`joplin-plugins/image-date-footer/README.md`）。
+   - 单独打开笔记窗口自绘顶栏：在含前面全部补丁的解包树上运行 `SECONDARY_TOP_SRC=<解包目录> node work/secondary-window-topbar-20261229/patch-secondary-topbar.mjs`（默认会同步改正式 profile 与 git theme 的 userchrome.css；可用 `SECONDARY_TOP_CSS` 指定），再 `SECONDARY_TOP_SRC=<解包目录> node work/secondary-window-topbar-20261229/build-asar.mjs`；见 `work/secondary-window-topbar-20261229/README.md`。
    注意补丁脚本都按**当前 asar 解包树**的精确字符串匹配，必须按各自 README 先解包、再依次打补丁；不要直接覆盖成旧版本的 `app.asar`。**多个会话可能同时改 app.asar**：动手前核对当前正式包 hash 与 `registry.json` 的 `knownGoodAsarSha256`、查看 `work/` 最近新增补丁目录，必须基于最新正式包解包；装完同时检查并发补丁标记和文件清单无增删。
 4. 停 Joplin，备份当前 `app.asar`，替换新包，重启（由启动项/计划任务启动）。
 5. 再跑一次自检，必须全部通过；然后更新 `registry.json` 的 `testedVersion` 和 `knownGoodAsarSha256`。
@@ -78,6 +79,7 @@ node work\local-mods\check-local-mods.mjs
 | `table-resize-fix` | 富文本表格：关闭 TinyMCE 隐藏的列/行 resize 条，并从对象缩放移除表格；点击表格边界不再自动写成 `width:100%`/百分比列宽导致宽高跳变 | `table_resize_bars:!1,object_resizing:"img,figure.image,video,iframe"` | `work/table-resize-fix/README.md` |
 | `duplicate-open-copy` | 笔记右键「创建副本」后自动选中并打开刚创建的副本（多选时打开最后创建的副本） | `/* joplin-duplicate-open-copy v1 */`、`joplinDuplicateOpenCopyV1` | `work/duplicate-open-copy-2026-12-23/README.md` |
 | `duplicate-without-images` | 笔记右键「创建无图副本」：复制时去掉正文图片（`<img>` 与 Markdown 图片语法，保留代码块/行内代码），复制完打开副本 | `/* joplin-duplicate-without-images v1 */`、`Duplicate without images`、`duplicateNoteWithoutImages`、`window.__joplinStripImagesFromBody` | `work/duplicate-without-images-2026-12-23/README.md` |
+| `secondary-window-topbar` | 单独打开笔记的窗口（about:blank portal）使用与主窗口相同的自绘顶栏，隐藏原生标题栏/菜单栏并启用 @electron/remote；保留笔记标题任务栏标题 | `/* joplin-secondary-window-topbar v1 */`、`overrideBrowserWindowOptions:{titleBarStyle:"hidden",titleBarOverlay`、`/* joplin-secondary-window-titlebar v1 */`、`if (window.opener) {` | `work/secondary-window-topbar-20261229/README.md` |
 | `topbar-layout-reserve` | 主界面布局高度预留 38px 自绘顶栏空间，避免布局根 `100vh` 溢出导致整页上移、菜单栏遮挡内容 | `/* joplin-layout-topbar-reserve v1 */`、`Math.min(this.props.style.height,window.innerHeight-joplinCustomTopbarHeight)` | `work/topbar-layout-fix-2026-12-23/README.md` |
 | `checklist-css` | 富文本清单样式（profile）：已完成项只对自身灰一次，嵌套子项不再被父项带灰；相邻清单列表（粘贴产生的多个 `ul`）之间取消多余上下 margin | userstyle.css 含 `color-mix(in srgb, currentColor 50%, transparent)`、`:has(+ ul.joplin-checklist)`、`margin-bottom: 0 !important;` | `work/checklist-style/README.md` |
 
@@ -91,6 +93,7 @@ node work\local-mods\check-local-mods.mjs
 | `table-compact-css` | 富文本表格内 checklist 紧凑行高（表格内 `ul`/`li` 上下 margin + 含 checklist 的 `td`/`th` 上下 padding） | `userstyle.css` 含 `Compact checklist cells inside Rich Text tables`、`.mce-content-body.jop-tinymce table ul.joplin-checklist`、`table td:has(> ul.joplin-checklist)` | `work/table-resize-fix/README.md` |
 | `hr-compact-css` | 富文本分割线上下间距紧凑（`hr` margin 0.6em、`hr` 后标题 `margin-top` 0.35em） | `userstyle.css` 含 `Compact horizontal-rule spacing in Rich Text`、`.mce-content-body.jop-tinymce hr + h1` | `work/table-resize-fix/README.md` |
 | `soft-card-theme` | 桌面 Soft Card 现代界面主题（userchrome.css + userstyle.css 现代排版段落） | `userchrome.css` 含 `Joplin "Soft Card" desktop UI theme`、`--mc-accent: #1D7AFC`、`.note-list-item .content`；`userstyle.css` 含现代排版起止标记且保留原富文本规则 | `modern-card-ui-2026-12-21/desktop/README.md`；重装/回滚用同目录 `apply.ps1` / `rollback.ps1`（2026-12-21 22:14 正式安装并重启） |
+| `secondary-window-topbar-css` | 仅当窗口存在自绘顶栏时为 `#react-root` 预留 38px；单独打开的笔记窗口不再多出空白行 | `userchrome.css` 含 `body:has(> #joplin-custom-topbar) #react-root`、`padding-top: 38px !important;` | `work/secondary-window-topbar-20261229/README.md` |
 | `topbar-scroll-clip` | 禁止整页滚动：`html/body/#react-root` 使用 `overflow: clip`（防止程序化滚动把内容整体上移 38px 被顶栏遮住） | `userchrome.css` 含 `overflow: clip !important;` 与 `height: calc(100vh - 38px) !important;` | `work/topbar-layout-fix-2026-12-23/README.md` |
 | `drawing-dialog-topbar-drag-fix` | 全屏插件对话框（Freehand Drawing）打开时关闭顶栏拖拽区与指针事件，修复顶部工具栏“退出/保存/画笔”点击无反应 | `userchrome.css` 含 `body:has(.user-webview-dialog) #joplin-custom-topbar` 及 `-webkit-app-region: no-drag !important;`、`pointer-events: none !important;` | `work/drawing-tool-fix-20261224/README.md` |
 | `drawing-l10n-zh` | Freehand Drawing（js-draw）完整汉化：宿主命令/设置、保存退出确认界面、29 条悬浮帮助文本，并修正“粘v贴”“未v删除”错字 | 默认插件 `.jpl` 含 `joplin-plugin-zh-completion v1`；缓存 `index.js` 含 `insertDrawing: "插入绘图"`、`settingsSectionName: "手绘绘图"`；缓存 `webview.js` 含 `penDropdown__baseHelpText: "此工具用于绘制形状或徒手线条。"` | `work/drawing-l10n-fix-20261224/README.md` |

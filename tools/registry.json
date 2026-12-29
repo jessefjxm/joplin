@@ -4,7 +4,7 @@
     "appAsar": "D:/Program/Joplin/resources/app.asar",
     "profileDir": "D:/Program/Joplin/JoplinProfile",
     "testedVersion": "3.7.27",
-    "knownGoodAsarSha256": "894a886cfa96db7032bc84b8671ef697c2c0223495cd8f61a00e1f79cc4e5594"
+    "knownGoodAsarSha256": "3fdafd9e5095e836003a0a2f0862485f3312651d4b14ee6e59ed3969ebff6064"
   },
   "notes": [
     "每项本地魔改都在 mods 中登记。Joplin 升级后运行 check-local-mods.mjs；缺失的项按 reapply/doc 重做，全部通过后把 joplin.testedVersion / knownGoodAsarSha256 更新为新版本。",
@@ -760,6 +760,46 @@
       ],
       "doc": "joplin-plugins/image-date-footer/README.md、work/image-date-exif-20261229/README.md",
       "reapply": "把 joplin-plugins/image-date-footer/local.joplin.image-date-footer.jpl 复制到 JoplinProfile/plugins/，重启 Joplin；若缓存未更新，清掉 JoplinProfile/cache/local.joplin.image-date-footer 后重启"
+    },
+    {
+      "id": "secondary-window-topbar",
+      "name": "单独打开笔记的窗口使用同一自绘顶栏（隐藏原生标题栏）",
+      "layer": "app.asar",
+      "check": [
+        {
+          "entry": "main.bundle.js",
+          "contains": [
+            "/* joplin-secondary-window-topbar v1 */",
+            "titleBarStyle:\"hidden\",titleBarOverlay:{color:\"#F6F9FE\",symbolColor:\"#2F3B55\",height:38},autoHideMenuBar:!0,webPreferences:{nodeIntegration:!1,preload:I3.resolve(__dirname,\"./utils/window/secondaryWindowPreload.js\")}"
+          ]
+        },
+        {
+          "entry": "utils\\window\\eventHandlerOverrides.js",
+          "contains": [
+            "/* joplin-secondary-window-titlebar v1 */",
+            "if (window.opener) {",
+            "window.__joplinCustomTitlebarInstalled"
+          ]
+        }
+      ],
+      "doc": "work/secondary-window-topbar-20261229/README.md",
+      "reapply": "从当前 app.asar 解包到临时目录，运行 SECONDARY_TOP_SRC=<解包目录> SECONDARY_TOP_CSS=<profile userchrome 路径> node work/secondary-window-topbar-20261229/patch-secondary-topbar.mjs，再用 SECONDARY_TOP_SRC=<解包目录> node work/secondary-window-topbar-20261229/build-asar.mjs 打包并核对文件清单无增删；停 Joplin 后替换 app.asar（先备份）并重启。注意与并发补丁合并。"
+    },
+    {
+      "id": "secondary-window-topbar-css",
+      "name": "仅在存在自绘顶栏的窗口预留 38px（单独打开笔记窗口不留空行）",
+      "layer": "profile",
+      "check": [
+        {
+          "file": "userchrome.css",
+          "contains": [
+            "body:has(> #joplin-custom-topbar) #react-root",
+            "padding-top: 38px !important;"
+          ]
+        }
+      ],
+      "doc": "work/secondary-window-topbar-20261229/README.md",
+      "reapply": "把 JoplinProfile/userchrome.css 顶层 #react-root 的 padding-top:38px 规则改成 body:has(> #joplin-custom-topbar) #react-root { padding-top: 38px !important; }（同步 git 仓库 theme/desktop/userchrome.css），重启 Joplin。"
     }
   ]
 }
