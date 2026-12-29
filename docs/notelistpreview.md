@@ -181,14 +181,17 @@ Joplin 本体的 `main-html.bundle.js`；只改 CSS 会让高度表和实际 DOM
 - 回滚：停 Joplin，把 `before-syncfix-20261223.jpl` 复制回插件文件，移走插件 cache，重启；app.asar 无需回滚。
 - 注意：安装时曾先用临时计划任务启动（清除 DSH 继承的 `ELECTRON_RUN_AS_NODE` 才能启动成功）；临时任务 `DSH-JoplinRestart-Temp` 已删除。
 
-## 11. 2026-12-29 卡片底部元数据：图片张数 + 笔记大小
+## 11. 2026-12-29 卡片底部元数据：图片张数 + 笔记总占用（含图片附件）
 
-版本：`work/notelist-meta-20261229/notelistpreview-meta.jpl`（源码 `work/notelist-meta-20261229/plugin/`，补丁脚本 `work/notelist-meta-20261229/patch-plugin-meta.mjs`，基于 `work/notelistpreview-thumbfix-v2/`；cache `index.js` sha256 `0D66A93E4A0ED9D22B33E2615AE420D6D42BB9EF77ED99CAA368626181A9F363`）。
+版本：`work/notelist-meta-20261229/notelistpreview-meta.jpl`（v2，源码 `work/notelist-meta-20261229/plugin/`，补丁脚本 `work/notelist-meta-20261229/patch-plugin-meta.mjs`，基于 `work/notelistpreview-thumbfix-v2/`；cache `index.js` sha256 `8853053CBDB98F8BBB6E2D37EEF0B3544FC200B49DF8B3E1ECB77216283D7848`）。
 
-- 插件新增 `getNoteMetaHtml()` 与 `{{noteMeta}}` 占位符：正文里唯一图片引用数（Markdown `![](:/id)` 与 HTML `<img src=":/id">`，与缩略图正则一致）与正文 UTF-8 字节大小（B/KB/MB，**不含图片附件文件**）；无图时只显示大小。输出 `.noteMeta.has-images > .noteMeta-images + .noteMeta-sep + .noteMeta-size`。
+- 插件新增 `{{noteMeta}}` 占位符与 `getImageIds` / `getResourceFileMap` / `buildNoteStats` / `getNoteStats` / `formatNoteMeta`：正文唯一图片引用数 + 笔记大小 = **正文 UTF-8 字节 + 正文引用的图片附件文件大小**（B/KB/MB）；无图只显示正文大小；`title` 给出拆分（正文 X + 图片 Y）。输出 `.noteMeta.has-images > .noteMeta-images + .noteMeta-sep + .noteMeta-size`。`{{noteMeta}}` 通过 `onRenderNoteCall` 提前计算并以增强后的 ctx 传入 firstLine/noteLine/lastLine 的占位符替换。
+- 大小来源不依赖 `note_resources`（实测 2026 日记 2293 个正文图片引用，`note_resources` 只有 124 条）：主路径读 profile `resources/<id>.<ext>` 的 `statSync().size`；目录映射首次 `readdir`（36551 文件 15ms）并缓存；文件缺失时退回资源记录 `size`（无记录按 0）。`_noteStatsCache` 按 note id + user_updated_time 缓存；`onResourceChange` / `onSyncComplete` 防抖后清 stats 缓存与文件映射。缩略图路径复用原有 `notes/:id/resources` 查询（顺带 `size` 字段）、无资源引用时跳过查询，不增加额外 IPC 查询。
 - DB 设置 `plugin-io.github.jackgruber.notelistpreview.lastLine` 改为 `{{updatedTime}} {{noteMeta}}`；插件设置说明的占位符列表加入 `{{noteMeta}}`。
 - `userchrome.css`（及平面版 `variants/userchrome.flat-v9.css`）：`.note-list-item .content` 设为 `container-type: inline-size; container-name: noteCard`；`.lastLine` 改 flex，日期胶囊 `flex:0 0 auto`，`.noteMeta` 右对齐、可收缩 ellipsis。容器查询降级：`>195px` 完整；`150–195px` 有图时只留「N 张图」、无图仍留大小；`≤150px` 隐藏整个 meta。
-- 验证：Chrome 无头 `layout-test.html` 七档卡片宽度 × 三组 meta 全部无横向溢出；隔离 Joplin 实例（复制正式 DB，`sync.target=0`，CDP 9351）真实卡片显示 `20 张图 · 2.2 KB` / `37 张图 · 6.0 KB` / `4.9 KB` 等，257→160px 窄宽度按三档降级；正式实例重启后 ping 200、插件 onStart 完成、cache hash 一致、本地自检 35/35。
-- 回滚：停 Joplin，恢复 `work/notelist-meta-20261229/backup/io.github.jackgruber.notelistpreview.before-meta.jpl` 与 `cache-before-meta`，DB lastLine 改回 `{{updatedTime}}`，`userchrome.css` 回退到旧版，重启。
+- 重负载性能（364 篇 2026 日记文件夹、2293 张占位图片、预热缩略图缓存、CDP 实测；脚本 `work/notelist-meta-20261229/run-bench.mjs`，结果 `bench-baseline.json` / `bench-meta-total*.json`）：刷新事件 1.6s 内 97/97 帧、平均 16.7ms、最大 16.8–17.0ms、无 >50ms 帧（基线 16.8–17.1ms / 0 帧）；6 张可见卡片插件 `onRenderNoteCall` 总耗时 0.165–0.224s（基线 0.146–0.297s）；卡片高度全部 134px、`scrollHeight=48788=364×134+12`、`.lastLine` 无横向溢出。
+- 总大小核算：测试 profile 首卡 `46 张图 · 17 KB`（正文 14688 B + 占位图 2944 B = 17632 B），正式真实文件为 44,694,694 B → 应显示 `46 张图 · 42.6 MB`。
+- 验证：Chrome 无头 `layout-test.html` 七档卡片宽度 × 三组 meta 无横向溢出；隔离 Joplin 实例（复制正式 DB、`sync.target=0`、CDP 9361–9363）验证 meta、总大小、窄宽度降级和刷新/切换性能；正式实例重启后 ping 200、插件 onStart 完成、cache hash 一致。
+- 回滚：停 Joplin，恢复 `work/notelist-meta-20261229/backup/io.github.jackgruber.notelistpreview.before-meta-total.jpl` 与 `backup/cache-before-meta-total`，DB lastLine 改回 `{{updatedTime}}`，`userchrome.css` 回退到不含 `.noteMeta` 的版本，重启。
 
 详细记录：`work/notelist-meta-20261229/README.md`。

@@ -162,14 +162,16 @@
     },
     {
       "id": "notelist-card-meta",
-      "name": "笔记卡片底部显示图片张数与笔记大小（Note list Preview 插件 + Soft Card CSS）",
+      "name": "笔记卡片底部显示图片张数（正文+图片附件总大小）与笔记大小（Note list Preview 插件 + Soft Card CSS）",
       "layer": "profile",
       "check": [
         {
           "file": "cache/io.github.jackgruber.notelistpreview/index.js",
           "contains": [
-            "getNoteMetaHtml(e){",
-            "case\"notemeta\":n=this.getNoteMetaHtml(t.note.body);break;",
+            "getResourceFileMap(){",
+            "buildNoteStats(e,t,r){",
+            "formatNoteMeta(e){",
+            "case\"notemeta\":n=t.noteMeta||\"\";break;",
             "noteMeta-images",
             "has-images",
             "{{noteMeta}}"
