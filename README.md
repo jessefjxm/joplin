@@ -47,7 +47,7 @@
   - `js-draw-localized/`：Freehand Drawing 插件汉化、退出确认框紧凑化、顶栏拖拽区修复说明与补丁脚本
 - `theme/`：Soft Card 桌面主题（当前 `userchrome.css`、`userstyle.modern.css`、变体、安装脚本）；截图、Android 构建产物不进入仓库
 - `tools/`：本地魔改自检脚本和登记表（`check-local-mods.mjs`、`registry.json`）
-- `docs/`：各项补丁和插件的详细说明（部分与对应 README 同步副本）
+- `docs/`：各项补丁和插件的详细说明（部分与对应 README 同步副本；`docs/local-mods.md` 为本地魔改台账、`docs/lessons.md` 为经验心得）
 - `android-v2/`～`android-v4/`：历史 Android Soft Card 源码补丁与构建说明
 - `android-v42/`：当前 Android Soft Card v42 说明、累计源码补丁与构建脚本
 - `pc-to-phone-2026-12-22/`：PC profile 转手机可导入档案、adb 直写工具和限制说明

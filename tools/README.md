@@ -9,4 +9,4 @@ locally installed profile (`D:\Program\Joplin\JoplinProfile`) and
 `doc` / `reapply` paths in `registry.json` are the original workspace paths;
 the matching source scripts and READMEs are mirrored in this repository under
 `patches/app-asar/`, `plugins/`, `theme/`, `android-*/` and `docs/` (including
-`docs/local-mods.md`, a copy of the workspace `本地魔改事项.md` ledger).
+`docs/local-mods.md` and `docs/lessons.md`, copies of the workspace `本地魔改事项.md` / `经验心得.md`).

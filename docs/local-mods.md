@@ -3,6 +3,8 @@
 适用：`D:\Program\Joplin`（Joplin 3.7.27，profile `D:\Program\Joplin\JoplinProfile`）。
 最后更新：2026-12-29 11:20。
 
+本地改动与关键文档必须同步归档到 `D:\工作综合区\joplin`（GitHub `https://github.com/jessefjxm/joplin`）；打包出的 `app.asar`、`.jpl`、APK、数据库、备份、截图等二次产物不入库。流程见 `AGENTS.md` 的「Git 仓库归档」一节。
+
 这里登记**所有本地修改 Joplin 的事项**。原则：
 
 - `app.asar` 层补丁在 Joplin 本体升级时会被整体覆盖（翻译、Note list、搜索范围、IME、末尾图片光标都在这层）。
