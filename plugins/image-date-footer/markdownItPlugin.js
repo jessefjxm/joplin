@@ -1,9 +1,10 @@
 // Image date footer — Markdown-It content script.
 //
 // Renders a compact metadata bar below images whose resource title contains a
-// recognizable date/time. The caption is exposed through CSS ::before/::after
-// using data attributes, so it is display-only and is not serialized back into
-// the note when the Rich Text editor saves.
+// recognizable date/time, or (for photos with a date-less filename) whose JPEG
+// EXIF block contains a capture time. The caption is exposed through CSS
+// ::before/::after using data attributes, so it is display-only and is not
+// serialized back into the note when the Rich Text editor saves.
 
 const CSS = `
 .joplin-image-date-frame {
@@ -140,6 +141,239 @@ function parseImageMeta(title) {
 	return null;
 }
 
+// ---------------------------------------------------------------------------
+// EXIF fallback for photos whose resource title has no date (e.g. DSC_0001.jpg,
+// IMG_1234.jpg or other renamed photos). Joplin's resource metadata has no
+// EXIF fields, so the content script reads the JPEG/EXIF header directly from
+// the profile resources directory (resourceBaseUrl is provided by Joplin).
+// ---------------------------------------------------------------------------
+
+function nodeRequire(name) {
+	try {
+		if (typeof require === 'function') return require(name);
+	} catch (error) {
+		// fall through to module.require
+	}
+	try {
+		if (typeof module !== 'undefined' && module && typeof module.require === 'function') {
+			return module.require(name);
+		}
+	} catch (error) {
+		// not running in a Node module context
+	}
+	return null;
+}
+
+function resourceDirFromBase(base) {
+	let s = String(base || '');
+	if (!s) return '';
+	s = s.replace(/^joplin-content:\/\/note-viewer\//, '');
+	s = s.replace(/^file:\/\/\//, '').replace(/^file:\/\//, '');
+	s = s.replace(/\/+$/, '');
+	if (/^\/[A-Za-z]:\//.test(s)) s = s.slice(1);
+	try {
+		s = decodeURIComponent(s);
+	} catch (error) {
+		// keep the undecoded path if it contains a literal '%'
+	}
+	return s;
+}
+
+function resourceFilePath(pluginOptions, info) {
+	const item = info && info.item;
+	if (!item || !item.id) return null;
+	const base = resourceDirFromBase(pluginOptions && pluginOptions.resourceBaseUrl);
+	if (!base) return null;
+	const fs = nodeRequire('fs');
+	if (!fs || typeof fs.existsSync !== 'function') return null;
+
+	const extensions = [];
+	if (item.file_extension) {
+		extensions.push(String(item.file_extension).replace(/^\./, ''));
+	} else {
+		const titleExt = /\.([A-Za-z0-9]+)$/.exec(item.title || '');
+		if (titleExt) extensions.push(titleExt[1]);
+	}
+	if (!extensions.length) extensions.push('jpg', 'jpeg');
+
+	for (const ext of extensions) {
+		const filePath = `${base}/${item.id}.${ext}`;
+		try {
+			if (fs.existsSync(filePath)) return filePath;
+		} catch (error) {
+			// try the next extension
+		}
+	}
+	return null;
+}
+
+function normalizeExifDate(value) {
+	if (!value) return null;
+	const match = /^\s*(\d{4})[:\-/](\d{2})[:\-/](\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(String(value));
+	if (!match) return null;
+	const y = Number(match[1]);
+	const mo = Number(match[2]);
+	const d = Number(match[3]);
+	const hh = Number(match[4]);
+	const mm = Number(match[5]);
+	const ss = Number(match[6]);
+	if (!isValidDate(y, mo, d)) return null;
+	if (hh > 23 || mm > 59 || ss > 59) return null;
+	return `${y}-${pad2(mo)}-${pad2(d)} ${pad2(hh)}:${pad2(mm)}:${pad2(ss)}`;
+}
+
+function parseExifDateBuffer(buf) {
+	if (!buf || buf.length < 12) return null;
+	if (buf[0] !== 0xff || buf[1] !== 0xd8) return null; // JPEG SOI
+
+	let offset = 2;
+	while (offset + 4 <= buf.length) {
+		if (buf[offset] !== 0xff) {
+			offset += 1;
+			continue;
+		}
+		const marker = buf[offset + 1];
+		if (marker === 0xff) {
+			offset += 1;
+			continue;
+		}
+		if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) {
+			offset += 2;
+			continue;
+		}
+		if (marker === 0xda) break; // start of image scan
+		const length = (buf[offset + 2] << 8) | buf[offset + 3];
+		if (length < 2) break;
+		const segStart = offset + 4;
+		const segEnd = offset + 2 + length;
+		if (segEnd > buf.length) break;
+		if (marker === 0xe1 && segEnd - segStart >= 6 &&
+			buf[segStart] === 0x45 && buf[segStart + 1] === 0x78 &&
+			buf[segStart + 2] === 0x69 && buf[segStart + 3] === 0x66 &&
+			buf[segStart + 4] === 0x00 && buf[segStart + 5] === 0x00) {
+			const date = parseTiffExifDate(buf, segStart + 6, segEnd);
+			if (date) return date;
+		}
+		offset = segEnd;
+	}
+	return null;
+}
+
+function parseTiffExifDate(buf, tiffStart, end) {
+	if (tiffStart + 8 > end) return null;
+	const byteOrder0 = buf[tiffStart];
+	const byteOrder1 = buf[tiffStart + 1];
+	let littleEndian;
+	if (byteOrder0 === 0x49 && byteOrder1 === 0x49) littleEndian = true;
+	else if (byteOrder0 === 0x4d && byteOrder1 === 0x4d) littleEndian = false;
+	else return null;
+
+	const readU16 = (pos) => {
+		if (pos < 0 || pos + 2 > end) return -1;
+		return littleEndian
+			? (buf[pos] | (buf[pos + 1] << 8))
+			: ((buf[pos] << 8) | buf[pos + 1]);
+	};
+	const readU32 = (pos) => {
+		if (pos < 0 || pos + 4 > end) return -1;
+		return littleEndian
+			? ((buf[pos] | (buf[pos + 1] << 8) | (buf[pos + 2] << 16) | (buf[pos + 3] << 24)) >>> 0)
+			: (((buf[pos] << 24) | (buf[pos + 1] << 16) | (buf[pos + 2] << 8) | buf[pos + 3]) >>> 0);
+	};
+	const readAscii = (valuePos, count) => {
+		if (count <= 0 || count > 256) return '';
+		const start = count <= 4 ? valuePos : tiffStart + readU32(valuePos);
+		if (start < 0 || start + count > end) return '';
+		let value = '';
+		for (let i = 0; i < count; i++) {
+			const ch = buf[start + i];
+			if (ch === 0) break;
+			value += String.fromCharCode(ch);
+		}
+		return value;
+	};
+	const readIfd = (relativeOffset) => {
+		const result = {};
+		if (!relativeOffset) return result;
+		const ifdPos = tiffStart + relativeOffset;
+		if (ifdPos < 0 || ifdPos + 2 > end) return result;
+		const count = readU16(ifdPos);
+		if (count <= 0 || count > 512) return result;
+		for (let i = 0; i < count; i++) {
+			const entry = ifdPos + 2 + i * 12;
+			if (entry + 12 > end) break;
+			const tag = readU16(entry);
+			const type = readU16(entry + 2);
+			const valueCount = readU32(entry + 4);
+			if (tag < 0 || type < 0 || valueCount < 0) continue;
+			if ((tag === 0x0132 || tag === 0x9003 || tag === 0x9004) && type === 2) {
+				const value = readAscii(entry + 8, valueCount);
+				if (value) result[tag] = value;
+			} else if (tag === 0x8769 && type === 4 && valueCount >= 1) {
+				result.exifIfd = readU32(entry + 8);
+			}
+		}
+		return result;
+	};
+
+	if (readU16(tiffStart + 2) !== 42) return null;
+	const ifd0 = readIfd(readU32(tiffStart + 4));
+	const exifIfd = ifd0.exifIfd ? readIfd(ifd0.exifIfd) : {};
+	const candidates = [
+		exifIfd[0x9003], // DateTimeOriginal
+		exifIfd[0x9004], // DateTimeDigitized
+		ifd0[0x9003],
+		ifd0[0x9004],
+		ifd0[0x0132], // DateTime (modify time) as last fallback
+	];
+	for (const candidate of candidates) {
+		const date = normalizeExifDate(candidate);
+		if (date) return date;
+	}
+	return null;
+}
+
+function readExifDateFromFile(filePath) {
+	try {
+		const fs = nodeRequire('fs');
+		if (!fs || typeof fs.openSync !== 'function') return null;
+		const fd = fs.openSync(filePath, 'r');
+		try {
+			const stat = fs.fstatSync(fd);
+			const size = Math.min(Number(stat.size) || 0, 1024 * 1024);
+			if (size < 4) return null;
+			const buffer = Buffer.alloc(size);
+			const bytesRead = fs.readSync(fd, buffer, 0, size, 0);
+			return parseExifDateBuffer(buffer.subarray(0, bytesRead));
+		} finally {
+			fs.closeSync(fd);
+		}
+	} catch (error) {
+		return null;
+	}
+}
+
+const EXIF_CACHE = new Map();
+
+function getExifMeta(pluginOptions, info) {
+	const item = info && info.item;
+	if (!item || !item.id) return null;
+	const key = `${item.id}:${item.updated_time || ''}:${item.size || ''}:${item.file_extension || ''}`;
+	if (EXIF_CACHE.has(key)) return EXIF_CACHE.get(key);
+	let meta = null;
+	try {
+		const filePath = resourceFilePath(pluginOptions, info);
+		if (filePath) {
+			const date = readExifDateFromFile(filePath);
+			if (date) meta = { date, source: 'EXIF' };
+		}
+	} catch (error) {
+		meta = null;
+	}
+	EXIF_CACHE.set(key, meta);
+	return meta;
+}
+
 function escapeAttr(value) {
 	return String(value)
 		.replace(/&/g, '&amp;')
@@ -181,7 +415,12 @@ module.exports = {
 						if (!resourceId) return html;
 						const info = pluginOptions.resources[resourceId];
 						const title = info && info.item ? info.item.title : '';
-						const meta = parseImageMeta(title);
+						let meta = parseImageMeta(title);
+						if (!meta) {
+							// Filename has no date: fall back to the photo's internal
+							// EXIF capture time (DateTimeOriginal / DateTimeDigitized).
+							meta = getExifMeta(pluginOptions, info);
+						}
 						if (!meta) return html;
 						return `<span class="joplin-image-date-frame" data-date="${escapeAttr(meta.date)}" data-source="${escapeAttr(meta.source)}">${html}</span>`;
 					} catch (error) {
@@ -197,3 +436,5 @@ module.exports = {
 };
 
 module.exports._parseImageMeta = parseImageMeta;
+module.exports._parseExifDateBuffer = parseExifDateBuffer;
+module.exports._readExifDateFromFile = readExifDateFromFile;

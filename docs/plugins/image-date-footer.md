@@ -1,0 +1,53 @@
+# 图片日期脚注（image-date-footer）
+
+Joplin 本地插件，ID：`local.joplin.image-date-footer`。实现方案 A「底部元数据条」：在笔记中的图片下方显示一条很窄的元数据栏，左侧是解析出的日期时间，右侧是截图中除日期外的来源文件名（没有来源时自动隐藏）。
+
+## 显示效果
+
+- 图片本身不变，不修改资源文件，也不修改笔记正文。
+- 优先从**资源标题**解析日期（支持 `2021-10-04 23-58-25`、`2021-10-04 23:58:25`、`2023-10-06 10 11 38`、`IMG_20230407_154044`、`Screenshot_20190318-124215`、纯日期等）。
+- 标题看不出日期时，**回退读取 JPEG 的 EXIF 拍摄时间**（`DateTimeOriginal` → `DateTimeDigitized` → `DateTime`），右侧来源显示 `EXIF`；当前库中约 924 张无日期标题 JPG 会因此显示日期。
+- 无日期标题且没有 EXIF 的图片（如 `image.webp`、`截图.webp`）保持原样，不加脚注条。
+- 使用 CSS `::before/::after` + `data-date` / `data-source` 显示文字，因此在富文本编辑器里保存时不会把脚注写回 Markdown 正文（已在隔离 profile 中验证）。
+- 深色/浅色主题通过 `--joplin-*` CSS 变量自适应。
+
+## 文件
+
+- `manifest.json` / `index.js`：插件入口，注册 `markdownItPlugin` 内容脚本。
+- `markdownItPlugin.js`：解析资源标题、包装图片输出、内联 CSS。
+- `build.py`：打包成 `local.joplin.image-date-footer.jpl`。
+- `local.joplin.image-date-footer.jpl`：已构建的安装包。
+
+## 构建与安装
+
+```bash
+python build.py
+copy local.joplin.image-date-footer.jpl D:\Program\Joplin\JoplinProfile\plugins\
+```
+
+重启 Joplin 即可。若修改了内容脚本且插件缓存未更新，删除
+`JoplinProfile\cache\local.joplin.image-date-footer\` 后重启。
+
+## 依赖的 app.asar 辅助补丁
+
+富文本编辑器（TinyMCE）渲染前会把 `:/id` 换成 `file:///.../resources/<id>.<ext>`，并且原先不走 `resources` 资源信息；本插件还需要 `app.asar` 中一项很小的补丁
+`/* joplin-image-date-resources v1 */`（`useMarkupToHtml` 始终把 `resourceInfos` 传给渲染器），否则富文本模式下拿不到资源标题。补丁脚本见
+`work/image-date-footer-20261229/patch-app-asar.mjs`。当前正式 asar 已合并该补丁（也合并了并发的图片右键旋转补丁）。
+
+## 限制
+
+- 只影响桌面端笔记显示（Markdown 查看器 + 富文本编辑器），不改变手机端、Joplin 导出的 Markdown 文本或图片文件本身。
+- 日期来源优先级：资源标题 > JPEG EXIF。**标题和 EXIF 都没有日期**的图片（如 `image.webp`、`截图.webp`）不会显示。
+- 只解析 JPEG 的 EXIF；当前库的 WebP 在迁移压缩时已剥离 EXIF（只读检查为 0），PNG/GIF/HEIC 等不解析。损坏或 EXIF 段超过 1 MiB 的图片会安静跳过。
+- EXIF 按图片内记录的本地时间显示，不做时区换算；标题已有日期时不会用 EXIF 覆盖标题。
+- 有日期的照片（如 `IMG_20230407_154044`、`Screenshot_...`）和只有 EXIF 的相机照片同样会自动显示脚注，因此也可以用于照片。
+
+## 验证记录
+
+隔离 profile 测试（Joplin 3.7.27）：
+
+- 5 张测试图（2026-12-29 加入 EXIF 用例）：3 张生成脚注条（2 张标题日期 + 1 张无日期标题但 EXIF 为 `2023-09-07 16:27:52` / 来源 `EXIF`），2 张无日期且无 EXIF 的图片保持原样。
+- EXIF 解析器与 Pillow 对照随机 200 个 JPG：66 个有日期、134 个无日期，0 不一致。
+- 在富文本编辑器中追加文字并保存后，Markdown 正文仍是 `![](:/资源ID)`，日期/来源没有被写进正文。
+- 截图：`work/image-date-exif-20261229/test-exif-caption.png`、`work/image-date-footer-20261229/test-richtext-caption.png`。
+- 正式 profile 已安装 v1.1.0（2026-12-29），日志确认插件启动。

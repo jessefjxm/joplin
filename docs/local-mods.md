@@ -1,7 +1,7 @@
 # 本地魔改事项
 
 适用：`D:\Program\Joplin`（Joplin 3.7.27，profile `D:\Program\Joplin\JoplinProfile`）。
-最后更新：2026-12-29 11:20。
+最后更新：2026-12-29 18:00。
 
 本地改动与关键文档必须同步归档到 `D:\工作综合区\joplin`（GitHub `https://github.com/jessefjxm/joplin`）；打包出的 `app.asar`、`.jpl`、APK、数据库、备份、截图等二次产物不入库。流程见 `AGENTS.md` 的「Git 仓库归档」一节。
 
@@ -13,7 +13,7 @@
 
 ## 升级后自检
 
-> 当前自检状态（2026-12-29 11:20）：34/34 项正常；自动更新已关闭；正式 asar sha256 `894a886c…`（crypted-cleanup + titlebar + 右键菜单 + 空列表项保留 + editor 第 8 版 + Note list 固定高度/缩略图刷新 + checklist 复制粘贴 + 禁用表格列/行 resize 条 + 创建副本后自动打开副本 + 创建无图副本 + 主界面布局预留 38px 顶栏高度 + 搜索索引定时自愈 + `.crypted` E2EE 上传缓存定时清理 + 图片旋转/笔记区菜单图标/WebP MIME（`image-rotate-menu`，与并发会话 `image-date-footer` 的 `/* joplin-image-date-resources v1 */` 合并）+ 图片日期脚注资源传递（`image-date-resources`））；桌面 Soft Card 主题 v9 + userstyle modern v13 + 表格内 checklist 紧凑行高 + 分割线上下间距紧凑；顶栏菜单为自定义 HTML 菜单（悬停即时切换）；右键菜单上移加图标、图标显示大小改为 Chrome 菜单的 16×16；子文件夹 1.6.0 直接注入笔记列表，并在搜索框中匹配笔记本（1.6.0，2026-12-28），面板通过 API 隐藏；Journal 插件已安装汉化版（2.7.0）；Note list Preview 条目改为固定 134px 高、缩略图异步生成并在生成后刷新可见卡片；全屏绘图对话框顶栏拖拽区修复（`drawing-dialog-topbar-drag-fix`，2026-12-24 23:50 重启生效）；Freehand Drawing 插件完整汉化（`drawing-l10n-zh`，2026-12-25 07:36 重启生效）；绘图退出确认框紧凑化与空白/已保存画布直接退出（`drawing-exit-ux`，2026-12-25 07:57 重启生效）；其余补丁见清单。
+> 当前自检状态（2026-12-29 18:00）：34/34 项正常；自动更新已关闭；正式 asar sha256 `894a886c…`（crypted-cleanup + titlebar + 右键菜单 + 空列表项保留 + editor 第 8 版 + Note list 固定高度/缩略图刷新 + checklist 复制粘贴 + 禁用表格列/行 resize 条 + 创建副本后自动打开副本 + 创建无图副本 + 主界面布局预留 38px 顶栏高度 + 搜索索引定时自愈 + `.crypted` E2EE 上传缓存定时清理 + 图片旋转/笔记区菜单图标/WebP MIME（`image-rotate-menu`，与并发会话 `image-date-footer` 的 `/* joplin-image-date-resources v1 */` 合并）+ 图片日期脚注资源传递（`image-date-resources`））；桌面 Soft Card 主题 v9 + userstyle modern v13 + 表格内 checklist 紧凑行高 + 分割线上下间距紧凑；顶栏菜单为自定义 HTML 菜单（悬停即时切换）；右键菜单上移加图标、图标显示大小改为 Chrome 菜单的 16×16；子文件夹 1.6.0 直接注入笔记列表，并在搜索框中匹配笔记本（1.6.0，2026-12-28），面板通过 API 隐藏；Journal 插件已安装汉化版（2.7.0）；Note list Preview 条目改为固定 134px 高、缩略图异步生成并在生成后刷新可见卡片；全屏绘图对话框顶栏拖拽区修复（`drawing-dialog-topbar-drag-fix`，2026-12-24 23:50 重启生效）；Freehand Drawing 插件完整汉化（`drawing-l10n-zh`，2026-12-25 07:36 重启生效）；绘图退出确认框紧凑化与空白/已保存画布直接退出（`drawing-exit-ux`，2026-12-25 07:57 重启生效）；其余补丁见清单。
 
 命令（Joplin 运行时也可以跑，只读检查）：
 
@@ -95,7 +95,7 @@ node work\local-mods\check-local-mods.mjs
 | `drawing-l10n-zh` | Freehand Drawing（js-draw）完整汉化：宿主命令/设置、保存退出确认界面、29 条悬浮帮助文本，并修正“粘v贴”“未v删除”错字 | 默认插件 `.jpl` 含 `joplin-plugin-zh-completion v1`；缓存 `index.js` 含 `insertDrawing: "插入绘图"`、`settingsSectionName: "手绘绘图"`；缓存 `webview.js` 含 `penDropdown__baseHelpText: "此工具用于绘制形状或徒手线条。"` | `work/drawing-l10n-fix-20261224/README.md` |
 | `drawing-exit-ux` | Freehand Drawing 退出确认框紧凑化（min 560px × 220px，居中卡片）+ 空白/已保存画布退出直接关闭、新画布落笔前不算未保存 | 默认插件 `.jpl` 和缓存 `webview.js` 含 `joplin-plugin-exit-ux direct v1`、`let isSaveUpToDate = true;`；`userchrome.css` 含 `.user-webview-dialog:has(iframe[id*='jsDrawDialog']):has(* > button)` 及 `--content-width: min(560px, calc(100vw - 96px)) !important;`、`--content-height: 220px !important;` | `work/drawing-exit-ux-fix-20261225/README.md` |
 | `local-plugins` | 本地插件 folder-children（1.6.0，含搜索框文件夹匹配）/ open-containing-folder / document-colors | `profile/plugins/local.joplin.*.jpl` 存在；cache 中 folder-children 为 1.6.0，`panel.js` 含 `fc-folder-search`/`function updateFolderSearch`、`index.js` 含 `searchFolders`/`findMatchingFolders` | `joplin-plugins/folder-children-panel/README.md` |
-| `image-date-footer-plugin` | 本地插件 `local.joplin.image-date-footer`（图片日期脚注，方案 A：底部元数据条；从资源标题解析日期/来源，CSS 伪元素只读显示，不写回正文） | `cache/local.joplin.image-date-footer/index.js` 含 `'markdownItPlugin'`、`'imageDateFooter'`；`markdownItPlugin.js` 含 `joplin-image-date-frame`、`data-date`、`data-source`、`/resources\\/([0-9a-f]{32})` | `joplin-plugins/image-date-footer/README.md`、`work/image-date-footer-20261229/README.md` |
+| `image-date-footer-plugin` | 本地插件 `local.joplin.image-date-footer`（图片日期脚注 v1.1.0，方案 A：底部元数据条；资源标题日期 + JPEG EXIF 拍摄时间兜底，CSS 伪元素只读显示，不写回正文） | `cache/local.joplin.image-date-footer/index.js` 含 `'markdownItPlugin'`、`'imageDateFooter'`；`markdownItPlugin.js` 含 `joplin-image-date-frame`、`data-date`、`data-source`、`/resources\\/([0-9a-f]{32})`、`parseExifDateBuffer`、`readExifDateFromFile`、`DateTimeOriginal` | `joplin-plugins/image-date-footer/README.md`、`work/image-date-exif-20261229/README.md`、`work/image-date-footer-20261229/README.md` |
 | `journal-zh` | Journal 插件汉化（日记菜单、命令、设置、日期选择器；hover hint 为“打开今日日记”） | `cache/com.leenzhu.journal/index.js` 含 `label:"打开今日日记"` 等，且不含 `Open Today's Note` | `joplin-plugins/journal-localized/build.py` |
 
 > `notelistpreview-plugin` 检查的是插件**启动后解压的 cache**；刚清过 cache、还没启动 Joplin 时会报缺失，启动一次 Joplin 再跑即可。
