@@ -375,6 +375,12 @@
 - **优先级与来源标记**：资源标题日期 > EXIF `DateTimeOriginal` > `DateTimeDigitized` > `DateTime`（IFD0）；标题有日期时不拿 EXIF 覆盖，避免与截图/文件名的既有语义冲突；两套都没有就不显示空条。EXIF 兜底右侧显示 `EXIF`，与文件名来源区分。只支持 JPEG；当前库 WebP 在迁移压缩时已剥掉 EXIF（只读检查 0 张），PNG/GIF/HEIC 不解析。
 - **解析验证**：自写最小 TIFF/EXIF 解析器（大小端、IFD0/ExifIFD、ASCII 值内联/偏移），与 Pillow 在随机 200 个 JPG 上对照（66 有日期/134 无，0 不一致）；隔离 profile 5 张图验证 3 张有脚注（含无日期标题的 EXIF `2023-09-07 16:27:52` / `EXIF`），2 张无日期无 EXIF 保持原样；编辑保存后 DB 正文仍是 5 个图片引用、没有日期文字。只读统计：无日期标题 JPG 3,751 张，其中 924 张有 EXIF。
 - **范围与回滚**：本次仍只实测富文本显示 + 保存；Markdown 查看器、手机端、导出未单独验证。旧 1.0.0 插件备份在 `work/image-date-exif-20261229/backup/`，回滚时替换 `.jpl` + 移走 cache 后重启即可。详细记录见 `work/image-date-exif-20261229/README.md`。
+
+## 26. 截图时间恢复的边界与补插顺序（2026-12-29）
+
+- **`截图.webp` 老图为什么没有时间**：《霍格沃茨之遗》8 张、《纪元2205》7 张老图资源标题是通用名，WebP 只有 `VP8L` 图像块，没有 EXIF/XMP/`tIME`；Joplin 的 `created_time`/`updated_time` 和文件 mtime/ctime 都是迁移导入/AutoCompress 时间（2026-12-20）；2026-07-12 有道备份里的原始 PNG 同样没有 EXIF/文本时间块，mtime 是导出时间（2026-07-12）。**因此不能用资源创建时间冒充拍摄时间；没有可靠日期就不显示。** 用户记忆中的“当年相近时间”无法从这些文件本身得到精确时间；如需回填，只能找原始截图文件（文件名/Windows 创建时间）或明确标为近似日期。
+- **按时间补插图片要保住原说明**：补插前先把现有图片序列按资源标题时间排序校验（本次《刺客信条：奥德赛》63 张严格递增），再按文件名时间把缺失图片放进对应空档，插在“前一张图片之后、下一段原说明文字之前”；新图用裸 `![](:/id)`，不替用户编写说明。插入后去掉新图片行应与旧正文完全一致，这样原有说明文字不会被拆散或错配。本次 24 张补插后 63→87，`E:\图片` 与 `D:\Picutres` 同名 24 张 SHA-256 完全一致，AutoCompress 全部转 WebP，原有说明保留校验通过。详见 `work/ac-odyssey-insert-20261229/README.md` 与 `work/screenshot-time-audit-20261229/README.md`。
+- **原图来源核对比猜时间可靠**：用 dHash 在 `E:\图片\游戏记录`、`D:\Picutres\游戏记录` 的 1,227 张候选图中搜索这 15 张老图的来源，0 个匹配；这些目录只剩新的日期命名截图。以后遇到“旧图没时间”，先查资源元数据/原备份元数据/原始截图文件三处，找不到就明确说不可恢复，不要用导入时间或笔记日期假装 EXIF 拍摄时间。
 ## 25. 图片旋转、笔记区菜单图标、并发构建与 Git 归档（2026-12-29）
 
 - **两种编辑器的右键菜单共用同一份 `menuItems`**：TinyMCE（`gui/NoteEditor/NoteBody/TinyMCE/utils/useContextMenu.ts`）和 CodeMirror（`.../CodeMirror/utils/useContextMenu.ts`）都从 `gui/NoteEditor/utils/contextMenu.ts` 的 `menuItems(dispatch)` 取图片/附件项，所以在 `contextMenu.ts` 的 `copyImage` 后新增 `rotateImageLeft` / `rotateImageRight` 一次，两种编辑器的图片右键菜单都会出现。图标则在三处 `menu.popup` 前统一调用 `window.__joplinApplyMenuIcons(menu)`（TinyMCE `showContextMenu`、CodeMirror `showResourceContextMenu`、CodeMirror 文本 `onContextMenu`）；只改 TinyMCE 会漏掉 Markdown 编辑器。
