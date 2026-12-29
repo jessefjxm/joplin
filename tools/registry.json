@@ -4,7 +4,7 @@
     "appAsar": "D:/Program/Joplin/resources/app.asar",
     "profileDir": "D:/Program/Joplin/JoplinProfile",
     "testedVersion": "3.7.27",
-    "knownGoodAsarSha256": "3fdafd9e5095e836003a0a2f0862485f3312651d4b14ee6e59ed3969ebff6064"
+    "knownGoodAsarSha256": "3da80464a94833b7fe75af08e7bc3d4345e8d7e6e8a1b07b5881e6ff082328a6"
   },
   "notes": [
     "每项本地魔改都在 mods 中登记。Joplin 升级后运行 check-local-mods.mjs；缺失的项按 reapply/doc 重做，全部通过后把 joplin.testedVersion / knownGoodAsarSha256 更新为新版本。",
@@ -814,6 +814,25 @@
       ],
       "doc": "work/secondary-window-topbar-20261229/README.md",
       "reapply": "把 JoplinProfile/userchrome.css 顶层 #react-root 的 padding-top:38px 规则改成 body:has(> #joplin-custom-topbar) #react-root { padding-top: 38px !important; }（同步 git 仓库 theme/desktop/userchrome.css），重启 Joplin。"
+    },
+    {
+      "id": "copy-image-clipboard",
+      "name": "复制图片到系统剪贴板：WebP 右键“复制图片”回退转换 + Ctrl+C/Cut 附带 image/png（内部粘贴仍复用原资源）",
+      "layer": "app.asar",
+      "check": [
+        {
+          "entry": "main-html.bundle.js",
+          "contains": [
+            "/* joplin-copy-image-clipboard v1 */",
+            "__joplinCopyImageFileToClipboard",
+            "__joplinImageFromHtml",
+            "__joplinHtmlHasJoplinResource",
+            "copyImage:{label:(0,Hm._)(\"Copy image\"),onAction:o(async n=>{let{resourcePath:r}=await(0,yc.resourceInfo)(n);await window.__joplinCopyImageFileToClipboard(r)},\"onAction\")"
+          ]
+        }
+      ],
+      "doc": "work/copy-image-clipboard-20261229/README.md",
+      "reapply": "停 Joplin，从当前 app.asar 解包到临时目录，运行 COPY_IMG_SRC=<解包目录> node work/copy-image-clipboard-20261229/patch-copy-image.mjs，再 COPY_IMG_SRC=<解包目录> COPY_IMG_DEST=<输出.asar> node work/copy-image-clipboard-20261229/build-asar.mjs；核对文件清单无增删且其他补丁标记仍在后替换 app.asar 并重启"
     }
   ]
 }

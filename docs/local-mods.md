@@ -1,7 +1,7 @@
 # 本地魔改事项
 
 适用：`D:\Program\Joplin`（Joplin 3.7.27，profile `D:\Program\Joplin\JoplinProfile`）。
-最后更新：2026-12-29 18:30。
+最后更新：2026-12-29 19:56。
 
 本地改动与关键文档必须同步归档到 `D:\工作综合区\joplin`（GitHub `https://github.com/jessefjxm/joplin`）；打包出的 `app.asar`、`.jpl`、APK、数据库、备份、截图等二次产物不入库。流程见 `AGENTS.md` 的「Git 仓库归档」一节。
 
@@ -13,7 +13,7 @@
 
 ## 升级后自检
 
-> 当前自检状态（2026-12-29 18:30）：37/37 项正常；自动更新已关闭；正式 asar sha256 `3fdafd9e…`（crypted-cleanup + titlebar + 右键菜单 + 空列表项保留 + editor 第 8 版 + Note list 固定高度/缩略图刷新 + checklist 复制粘贴 + 禁用表格列/行 resize 条 + 创建副本后自动打开副本 + 创建无图副本 + 主界面布局预留 38px 顶栏高度 + 搜索索引定时自愈 + `.crypted` E2EE 上传缓存定时清理 + 图片旋转/笔记区菜单图标/WebP MIME（`image-rotate-menu`，与并发会话 `image-date-footer` 的 `/* joplin-image-date-resources v1 */` 合并）+ 图片日期脚注资源传递（`image-date-resources`）+ 单独打开笔记窗口使用同一自绘顶栏（`secondary-window-topbar`），且 `#react-root` 仅在存在自绘顶栏时预留 38px（`secondary-window-topbar-css`））；桌面 Soft Card 主题 v9 + userstyle modern v13 + 表格内 checklist 紧凑行高 + 分割线上下间距紧凑；顶栏菜单为自定义 HTML 菜单（悬停即时切换）；右键菜单上移加图标、图标显示大小改为 Chrome 菜单的 16×16；子文件夹 1.6.0 直接注入笔记列表，并在搜索框中匹配笔记本（1.6.0，2026-12-28），面板通过 API 隐藏；Journal 插件已安装汉化版（2.7.0）；Note list Preview 条目改为固定 134px 高、缩略图异步生成并在生成后刷新可见卡片；卡片底部新增图片张数与笔记总占用（`{{noteMeta}}`，含图片附件，窄卡片按容器宽度降级，2026-12-29）；全屏绘图对话框顶栏拖拽区修复（`drawing-dialog-topbar-drag-fix`，2026-12-24 23:50 重启生效）；Freehand Drawing 插件完整汉化（`drawing-l10n-zh`，2026-12-25 07:36 重启生效）；绘图退出确认框紧凑化与空白/已保存画布直接退出（`drawing-exit-ux`，2026-12-25 07:57 重启生效）；其余补丁见清单。
+> 当前自检状态（2026-12-29 19:56）：38/38 项正常；自动更新已关闭；正式 asar sha256 `3da80464…`（crypted-cleanup + titlebar + 右键菜单 + 空列表项保留 + editor 第 8 版 + Note list 固定高度/缩略图刷新 + checklist 复制粘贴 + 禁用表格列/行 resize 条 + 创建副本后自动打开副本 + 创建无图副本 + 主界面布局预留 38px 顶栏高度 + 搜索索引定时自愈 + `.crypted` E2EE 上传缓存定时清理 + 图片旋转/笔记区菜单图标/WebP MIME（`image-rotate-menu`，与并发会话 `image-date-footer` 的 `/* joplin-image-date-resources v1 */` 合并）+ 图片日期脚注资源传递（`image-date-resources`）+ 单独打开笔记窗口使用同一自绘顶栏（`secondary-window-topbar`），且 `#react-root` 仅在存在自绘顶栏时预留 38px（`secondary-window-topbar-css`）+ 复制图片到系统剪贴板（`copy-image-clipboard`：WebP 右键复制回退转换 + Ctrl+C/Cut 附带 image/png，内部粘贴仍复用原资源））；桌面 Soft Card 主题 v9 + userstyle modern v13 + 表格内 checklist 紧凑行高 + 分割线上下间距紧凑；顶栏菜单为自定义 HTML 菜单（悬停即时切换）；右键菜单上移加图标、图标显示大小改为 Chrome 菜单的 16×16；子文件夹 1.6.0 直接注入笔记列表，并在搜索框中匹配笔记本（1.6.0，2026-12-28），面板通过 API 隐藏；Journal 插件已安装汉化版（2.7.0）；Note list Preview 条目改为固定 134px 高、缩略图异步生成并在生成后刷新可见卡片；卡片底部新增图片张数与笔记总占用（`{{noteMeta}}`，含图片附件，窄卡片按容器宽度降级，2026-12-29）；全屏绘图对话框顶栏拖拽区修复（`drawing-dialog-topbar-drag-fix`，2026-12-24 23:50 重启生效）；Freehand Drawing 插件完整汉化（`drawing-l10n-zh`，2026-12-25 07:36 重启生效）；绘图退出确认框紧凑化与空白/已保存画布直接退出（`drawing-exit-ux`，2026-12-25 07:57 重启生效）；其余补丁见清单。
 
 命令（Joplin 运行时也可以跑，只读检查）：
 
@@ -53,6 +53,7 @@ node work\local-mods\check-local-mods.mjs
    - `.crypted` 定时清理：在含前面全部补丁的解包树上运行 `CRYPT_SRC=<解包目录> node work/crypt-cleanup-20261228/patch-crypt-cleanup.mjs`，再 `CRYPT_SRC=<解包目录> CRYPT_DEST=<输出.asar> node work/crypt-cleanup-20261228/build-asar.mjs`（挂在 ResourceService.maintenance；见 `work/crypt-cleanup-20261228/README.md`）。
    - 图片日期脚注资源传递（`image-date-resources`）：在含前面全部补丁的解包树上运行 `IMG_DATE_SRC=<解包目录> node work/image-date-footer-20261229/patch-app-asar.mjs`，再 `IMG_DATE_SRC=<解包目录> IMG_DATE_DEST=<输出.asar> node work/image-date-footer-20261229/build-asar.mjs`；同时安装插件 `joplin-plugins/image-date-footer/local.joplin.image-date-footer.jpl`（见 `work/image-date-footer-20261229/README.md`、`joplin-plugins/image-date-footer/README.md`）。
    - 单独打开笔记窗口自绘顶栏：在含前面全部补丁的解包树上运行 `SECONDARY_TOP_SRC=<解包目录> node work/secondary-window-topbar-20261229/patch-secondary-topbar.mjs`（默认会同步改正式 profile 与 git theme 的 userchrome.css；可用 `SECONDARY_TOP_CSS` 指定），再 `SECONDARY_TOP_SRC=<解包目录> node work/secondary-window-topbar-20261229/build-asar.mjs`；见 `work/secondary-window-topbar-20261229/README.md`。
+   - 复制图片到系统剪贴板：在含前面全部补丁的解包树上运行 `COPY_IMG_SRC=<解包目录> node work/copy-image-clipboard-20261229/patch-copy-image.mjs`，再 `COPY_IMG_SRC=<解包目录> COPY_IMG_DEST=<输出.asar> node work/copy-image-clipboard-20261229/build-asar.mjs`；见 `work/copy-image-clipboard-20261229/README.md`。修复 WebP 右键「复制图片」和 Ctrl+C/Cut 不写 image/png；需保留内部粘贴复用资源的 HTML 优先逻辑。
    注意补丁脚本都按**当前 asar 解包树**的精确字符串匹配，必须按各自 README 先解包、再依次打补丁；不要直接覆盖成旧版本的 `app.asar`。**多个会话可能同时改 app.asar**：动手前核对当前正式包 hash 与 `registry.json` 的 `knownGoodAsarSha256`、查看 `work/` 最近新增补丁目录，必须基于最新正式包解包；装完同时检查并发补丁标记和文件清单无增删。
 4. 停 Joplin，备份当前 `app.asar`，替换新包，重启（由启动项/计划任务启动）。
 5. 再跑一次自检，必须全部通过；然后更新 `registry.json` 的 `testedVersion` 和 `knownGoodAsarSha256`。
@@ -74,6 +75,7 @@ node work\local-mods\check-local-mods.mjs
 | `custom-titlebar` | 自绘窗口标题栏（隐藏原生 titlebar/菜单栏、自绘顶栏与菜单按钮） | `titleBarStyle:"hidden"`、`titleBarOverlay:{color:"#F6F9FE"`、`n.setAutoHideMenuBar(!0),n.setMenuBarVisibility(!1)`、`#joplin-custom-topbar` | `work/titlebar/README.md` |
 | `context-menu` | 笔记右键菜单：打开所在文件夹上移 + 菜单图标 | `/* >>> Joplin context menu icons >>> */`、`window.__joplinApplyMenuIcons`、`openContainingFolder"){let _ti` | `work/context-menu/README.md` |
 | `image-rotate-menu` | 图片右键菜单「向左/向右旋转 90°」（富文本 TinyMCE + Markdown CodeMirror，直接旋转资源文件并更新 DB/同步，刷新编辑器与查看器）+ 笔记区右键菜单全部内置项图标 + WebP MIME 修正（资源 URL 带 `?t=` 刷新缓存） | `/* joplin-rotate-image-menu v1 */`、`JoplinRotateImageResource`、`rotateImageLeft`、`rotateImageRight`、`/* joplin-note-menu-icons v1 */`、`"Rotate left 90°":["向左旋转 90°"]`、`"image/vnd.xiff","image/webp"]`、`"向右旋转 90°": "redo"` | `work/image-rotate-menu-20261229/README.md` |
+| `copy-image-clipboard` | 复制图片到系统剪贴板：右键「复制图片」对 WebP 等 nativeImage 不支持的格式用 canvas 回退转 PNG；Ctrl+C/Cut 复制图片时附带 `image/png`；内部粘贴优先 HTML 复用原资源，不产生重复/孤儿资源 | `/* joplin-copy-image-clipboard v1 */`、`__joplinCopyImageFileToClipboard`、`__joplinImageFromHtml`、`__joplinHtmlHasJoplinResource`、`copyImage:{label:(0,Hm._)("Copy image"),onAction:o(async n=>{let{resourcePath:r}=await(0,yc.resourceInfo)(n);await window.__joplinCopyImageFileToClipboard(r)},"onAction")` | `work/copy-image-clipboard-20261229/README.md` |
 | `empty-list-items` | 富文本保存时保留空列表项（允许空 `- ` 记录，不再丢格式） | `/* joplin-empty-list-v1 */var bkr=["A",...,"VIDEO","P","LI"];` | `work/journal-fix/README.md` |
 | `checklist-clipboard` | 富文本清单复制/粘贴：清理选区边界空包装（避免多出 `- [x]`/空项），粘贴列表到清单项末尾/空项时插入同级 item（不再整体多缩进一层） | `/* >>> joplin-checklist-clipboard v1 >>> */`、`joplinCleanClipboardHtml`、`joplinPasteListAtCurrentLevel` | `work/checklist-style/README.md` |
 | `table-resize-fix` | 富文本表格：关闭 TinyMCE 隐藏的列/行 resize 条，并从对象缩放移除表格；点击表格边界不再自动写成 `width:100%`/百分比列宽导致宽高跳变 | `table_resize_bars:!1,object_resizing:"img,figure.image,video,iframe"` | `work/table-resize-fix/README.md` |

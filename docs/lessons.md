@@ -428,3 +428,17 @@
 - **CDP 多 target 选择**：插件各自有 `plugin_index.html` target，必须按主页面特征选（标题 `startsWith('Joplin')` 且排除 `plugin_index`），否则会连到插件页，`count=0 / title=""` 或截图卡住。
 - **窄卡片 CSS 与总大小的关系**：`.content` 设为 size container，断点按**内容盒**宽度 195px / 150px 降级（>195 完整、150–195 有图只留“N 张图”且无图留大小、≤150 只留日期胶囊）；总大小从 KB 变 MB 不改变布局（已有 `128 张图 · 123.4 MB` 压力用例，`.lastLine` 无溢出）。测试占位图让画面显示 KB 级，真实占用要用正式文件大小另算确认（正式同篇 46 图、正文 14688B、图片 44,694,694B → 42.6MB）；不要把占位大小当成真实显示。
 - **清理与回滚**：perf-profile（约 220MB DB 副本 + 2293 小图）、perf-userdata、插件缓存副本、临时 probe/CDP 脚本和旧截图送回收站；保留 `bench-*.json`、`run-bench.mjs`、`layout-test.html`、插件产物、补丁脚本与回滚备份。正式换插件前备份 DB / settings / `.jpl` / cache，重启后核对 cache `index.js` sha256 与构建产物一致、`check-local-mods` 通过、同步恢复；本次正式 v2 cache sha256 `8853053C…`，自检 37/37。
+
+## 29. 复制图片到系统剪贴板：WebP 右键复制与 Ctrl+C 都不写 image/png（2026-12-29 晚）
+
+- **两个独立原因**：
+  1. 右键「复制图片」走 `nativeImage.createFromPath(resourcePath)`；Electron 的 `nativeImage` **不能解码 WebP**，实测对 `e933…webp` 返回 `isEmpty()===true`、`0×0`，`clipboard.writeImage(空图)` 不会把图片写进系统剪贴板。Joplin 正式资源绝大多数已压成 WebP，所以这个菜单基本失效；PNG/JPEG 才碰巧正常。
+  2. Ctrl+C / Cut 走 `copyHtmlToClipboard`，只写 `text/html` + `text/plain`（`copyImage` 之外没有任何 image 格式）。系统剪贴板 `availableFormats()` 实测只有 `text/html, x-tinymce/html`，`clipboard.readImage()` 为空；Joplin 内部粘贴能成功是因为把 HTML 里的 `file:///.../resources/<id>.webp` 重新映射回资源 ID 或重新下载，不代表剪贴板里有图片。
+- **修法（app.asar 补丁 `copy-image-clipboard`，标记 `/* joplin-copy-image-clipboard v1 */`）**：
+  - 加渲染进程 helper：`__joplinImageFileToNativeImage` 先用 `createImageFromPath`，空图则 `fs.readFileSync` → `createImageBitmap(new Blob(...))` → canvas 绘制 → `toDataURL('image/png')` → `nativeImage.createFromDataURL`；`__joplinCopyImageFileToClipboard` 给右键菜单用。
+  - `copyHtmlToClipboard` 改 async：原 `{text, html}` 基础上，HTML 恰好含一张本地 `file:` 图片时追加 `image`，用 `clipboard.write({text, html, image})` 一次写多种格式；`onCopy` / `onCut` 改为 `await`（`preventDefault()` 仍同步）。
+  - 右键 `copyImage` 改调 helper，WebP 走 canvas 回退。
+- **内部粘贴的坑（必须一起修）**：只加 `image/png` 会让 `getResourcesFromPasteEvent` 把剪贴板图片当新附件挂载。实测：HTML+image、空文本粘贴一次，资源总数 35607→35608（多一个 PNG 资源，甚至可能成为孤儿）；即使后来让 `shouldPasteResources` 优先 HTML，`getResourcesFromPasteEvent` 已经先把图片写成资源了。最终在 `getResourcesFromPasteEvent` 开头检查 `clipboard.readHTML()`，若 HTML 已含 `/resources/<32hex>.<ext>` 就直接返回 `[]`；`shouldPasteResources` 也同步优先 HTML。修后实测粘贴图片数 2→3、资源数 35608→35608，引用仍是原资源 `754d9cf0…`。
+- **验证**：隔离 profile 选中 WebP 按 Ctrl+C，剪贴板格式 `text/plain, text/html, image/png`，图片 1920×1080 可读；直接调 helper 对 1200×750 WebP 返回 true、格式仅 `image/png`、PNG 725870B；用 `clipboard.write({html,text,image})` 在 Joplin 内 Ctrl+V 不新增资源。正式包 `3da80464…`，`check-local-mods` 38/38。
+- **测试边界与陷阱**：CDP 测试剪贴板前先把用户原剪贴板图片备份到 PNG，测完 `Clipboard.SetImage` 恢复；不要假设用户剪贴板里还是空/旧 HTML。测试 profile 里很多资源文件没复制，选中缺文件的图片时 helper 返回 null、复制又变回只有 HTML——先确认 `test-profile/resources/<id>.<ext>` 存在再判断补丁失败。还有当前选中笔记会被 Joplin 记住，重启测试实例可能打开另一篇笔记（本次从 `复制图片测试` 漂到 `MacOS操作系统`），每次测试先打印标题/资源路径。补丁脚本必须用 `COPY_IMG_SRC` 从干净解包树重新跑一遍并与当前 source 比对 sha256，确认 U6l 等替换都在脚本里。
+- **完整记录**：`work/copy-image-clipboard-20261229/README.md`（根因、补丁、验证、回滚、清理）；`work/copy-image-clipboard-20261229/backup/app.asar-before-copy-image.asar` 回滚用。
