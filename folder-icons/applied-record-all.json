@@ -1,0 +1,1591 @@
+{
+  "appliedAt": "2026-12-20T13:39:01.844Z",
+  "appliedCount": 176,
+  "rollback": "Clear icon fields on the ids listed below (they were empty before this pass). Existing 17 icons were not changed.",
+  "items": [
+    {
+      "id": "01e27a13cc804244befd8226fc5e6bc6",
+      "title": "[1] 架构文档",
+      "path": "【9】副业：冒险岛 / [1] 架构文档",
+      "depth": 2,
+      "iconKey": "amber--boxes",
+      "iconFile": "png/auto/amber--boxes.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "0a291c966b1d4bf7b37b1a67efcf7144",
+      "title": "[项目]元宇宙数字空间",
+      "path": "【10】主业：建信金科 / 技术文档 / [项目]元宇宙数字空间",
+      "depth": 3,
+      "iconKey": "navy--box",
+      "iconFile": "png/auto/navy--box.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "0cac9c3b6e3642d08b8789073273e973",
+      "title": "烹饪与菜谱",
+      "path": "【6】指南：生活技巧 / 烹饪与菜谱",
+      "depth": 2,
+      "iconKey": "teal--cooking-pot",
+      "iconFile": "png/auto/teal--cooking-pot.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "0d61e54aab474881b9297f3d2fbf8dcf",
+      "title": "0.基础功能",
+      "path": "【9】副业：冒险岛 / [4] 测试用例 / 0.基础功能",
+      "depth": 3,
+      "iconKey": "amber--box",
+      "iconFile": "png/auto/amber--box.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "0f1ae39a61af4beabb42fbd810cd5a4f",
+      "title": "5.首领怪",
+      "path": "【9】副业：冒险岛 / [4] 测试用例 / 5.首领怪",
+      "depth": 3,
+      "iconKey": "amber--skull",
+      "iconFile": "png/auto/amber--skull.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "0f3c397cc2814e6284ebdb7a04e50f59",
+      "title": "测试",
+      "path": "【9】副业：冒险岛 / [2] 技术心得 / 测试",
+      "depth": 3,
+      "iconKey": "amber--flask-conical",
+      "iconFile": "png/auto/amber--flask-conical.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "0f4c9f2a4bba404e9d74005656406eb2",
+      "title": "亲友",
+      "path": "【7】指南：人际关系 / 亲友",
+      "depth": 2,
+      "iconKey": "teal--users",
+      "iconFile": "png/13-relationships.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "14183d866987414d933f98d5b3091588",
+      "title": "家人",
+      "path": "【7】指南：人际关系 / 家人",
+      "depth": 2,
+      "iconKey": "teal--house-heart",
+      "iconFile": "png/auto/teal--house-heart.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "166994e6fddf4ecf8a49be2610aa3e1b",
+      "title": "【学术】大学的思考与成果",
+      "path": "【8】指南：职业生涯 / 【归档材料】 / 【学术】大学的思考与成果",
+      "depth": 3,
+      "iconKey": "teal--graduation-cap",
+      "iconFile": "png/auto/teal--graduation-cap.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "17429ec134174b7e99bc40182a6355d9",
+      "title": "2022年",
+      "path": "【9】副业：冒险岛 / [0] 开发日记 / 2022年",
+      "depth": 3,
+      "iconKey": "amber--calendar",
+      "iconFile": "png/auto/amber--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "1b0fa9ca33c84f7ea8005140db6af182",
+      "title": "设计：技术",
+      "path": "【9】副业：冒险岛 / [1] 架构文档 / 设计：技术",
+      "depth": 3,
+      "iconKey": "amber--cpu",
+      "iconFile": "png/auto/amber--cpu.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "1e542bb56c054288a8d7b89b90dc0b08",
+      "title": "[3] 制定计划",
+      "path": "【4】指南：思维成长 / [3] 制定计划",
+      "depth": 2,
+      "iconKey": "teal--clipboard-list",
+      "iconFile": "png/auto/teal--clipboard-list.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "1e58595e75e9468097c5e8dae19e7a06",
+      "title": "金融知识",
+      "path": "【8】指南：职业生涯 / 金融知识",
+      "depth": 2,
+      "iconKey": "teal--banknote",
+      "iconFile": "png/auto/teal--banknote.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "22a464bc3d084991a87652e0a03d8b72",
+      "title": "恋爱",
+      "path": "【7】指南：人际关系 / 恋爱",
+      "depth": 2,
+      "iconKey": "teal--heart",
+      "iconFile": "png/auto/teal--heart.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "23d7c838583b42f7be0c002a68cf9ae2",
+      "title": "通讯矩阵",
+      "path": "【10】主业：建信金科 / 通讯矩阵",
+      "depth": 2,
+      "iconKey": "navy--table",
+      "iconFile": "png/auto/navy--table.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "2563c5102921447b94ad60b789dffc01",
+      "title": "[0] 开发日记",
+      "path": "【9】副业：冒险岛 / [0] 开发日记",
+      "depth": 2,
+      "iconKey": "amber--code",
+      "iconFile": "png/auto/amber--code.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "27b2c0900bbf4b33855df55d1317dc2d",
+      "title": "合规考试",
+      "path": "【10】主业：建信金科 / 【归档材料】 / 合规考试",
+      "depth": 3,
+      "iconKey": "navy--shield-check",
+      "iconFile": "png/auto/navy--shield-check.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "2aa2f0a4390248ec8eb82c902fcb7429",
+      "title": "公司流程制度",
+      "path": "【10】主业：建信金科 / 技术文档 / 公司流程制度",
+      "depth": 3,
+      "iconKey": "navy--scroll-text",
+      "iconFile": "png/auto/navy--scroll-text.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "2abfb21c14c1492dab8c585c94408440",
+      "title": "[项目]元宇宙数字空间",
+      "path": "【10】主业：建信金科 / 疑难记录 / [项目]元宇宙数字空间",
+      "depth": 3,
+      "iconKey": "navy--box",
+      "iconFile": "png/auto/navy--box.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "2ce70f5f92364b0eaa8b321e01e41d72",
+      "title": "[!]重大教训",
+      "path": "【10】主业：建信金科 / 技术文档 / [!]重大教训",
+      "depth": 3,
+      "iconKey": "navy--triangle-alert",
+      "iconFile": "png/auto/navy--triangle-alert.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "31f6c03431554139a5b6e56d4c419bd1",
+      "title": "6.游戏活动",
+      "path": "【9】副业：冒险岛 / [4] 测试用例 / 6.游戏活动",
+      "depth": 3,
+      "iconKey": "amber--party-popper",
+      "iconFile": "png/auto/amber--party-popper.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "3cf61749770946f58bd949155c358ec0",
+      "title": "减肥与健身",
+      "path": "【5】指南：身体健康 / [3] 优化形象 / 减肥与健身",
+      "depth": 3,
+      "iconKey": "teal--flame",
+      "iconFile": "png/auto/teal--flame.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "436458f1f1734801ac1fcf5adc55abb2",
+      "title": "开发-前端",
+      "path": "【10】主业：建信金科 / 技术文档 / 开发-前端",
+      "depth": 3,
+      "iconKey": "navy--panels-top-left",
+      "iconFile": "png/auto/navy--panels-top-left.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "45607b3be9f844dda2b65ec281cd1bd3",
+      "title": "【学术】留学相关",
+      "path": "【8】指南：职业生涯 / 【归档材料】 / 【学术】留学相关",
+      "depth": 3,
+      "iconKey": "teal--plane",
+      "iconFile": "png/auto/teal--plane.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "48be3b243bfd4521a6a04847be6ad046",
+      "title": "未实现的脑洞",
+      "path": "【9】副业：冒险岛 / [1] 架构文档 / 未实现的脑洞",
+      "depth": 3,
+      "iconKey": "amber--lightbulb",
+      "iconFile": "png/auto/amber--lightbulb.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "513fae6f9b964196bf016d15343896b2",
+      "title": "[20年代]",
+      "path": "【10】主业：建信金科 / 工作日记 / [20年代]",
+      "depth": 3,
+      "iconKey": "navy--clock",
+      "iconFile": "png/auto/navy--clock.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5259c8cc0ba447f4a0b44ad0238b79ce",
+      "title": "[项目]元宇宙数字人",
+      "path": "【10】主业：建信金科 / 疑难记录 / [项目]元宇宙数字人",
+      "depth": 3,
+      "iconKey": "navy--person-standing",
+      "iconFile": "png/auto/navy--person-standing.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5305511e2b0348a0ad437af293957423",
+      "title": "[4] 测试用例",
+      "path": "【9】副业：冒险岛 / [4] 测试用例",
+      "depth": 2,
+      "iconKey": "amber--flask-conical",
+      "iconFile": "png/auto/amber--flask-conical.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "548282561e864767856757b29ef2d697",
+      "title": "[2] 保持健康",
+      "path": "【5】指南：身体健康 / [2] 保持健康",
+      "depth": 2,
+      "iconKey": "teal--activity",
+      "iconFile": "png/auto/teal--activity.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5ab940e832ba4105a91bda751361f81c",
+      "title": "[3] 优化形象",
+      "path": "【5】指南：身体健康 / [3] 优化形象",
+      "depth": 2,
+      "iconKey": "teal--sparkles",
+      "iconFile": "png/auto/teal--sparkles.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5cebd5d1b5d949c8aadb82b9707f32f0",
+      "title": "[项目]元宇宙数字人",
+      "path": "【10】主业：建信金科 / 技术文档 / [项目]元宇宙数字人",
+      "depth": 3,
+      "iconKey": "navy--person-standing",
+      "iconFile": "png/auto/navy--person-standing.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5e4bd0dd43eb4d059c845084061ca621",
+      "title": "外形与发型",
+      "path": "【5】指南：身体健康 / [3] 优化形象 / 外形与发型",
+      "depth": 3,
+      "iconKey": "teal--scissors",
+      "iconFile": "png/auto/teal--scissors.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5facca39dc5c40e8a4d48c35fc898ca6",
+      "title": "99.版本活动",
+      "path": "【9】副业：冒险岛 / [4] 测试用例 / 99.版本活动",
+      "depth": 3,
+      "iconKey": "amber--tag",
+      "iconFile": "png/auto/amber--tag.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "6372936c8e9d4cbe9ce74ef4076445b3",
+      "title": "技术文档",
+      "path": "【10】主业：建信金科 / 技术文档",
+      "depth": 2,
+      "iconKey": "navy--file-code",
+      "iconFile": "png/auto/navy--file-code.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "671e5e74a62b4114b1a86959060b19cd",
+      "title": "疑难记录",
+      "path": "【10】主业：建信金科 / 【归档材料】 / 疑难记录",
+      "depth": 3,
+      "iconKey": "navy--bug",
+      "iconFile": "png/auto/navy--bug.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "6b27d61a295d4ec6be103ec62efeb067",
+      "title": "[3] 疑难问题",
+      "path": "【9】副业：冒险岛 / [3] 疑难问题",
+      "depth": 2,
+      "iconKey": "amber--bug",
+      "iconFile": "png/auto/amber--bug.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "73efd019e5a74017a3d0b137b2b7db79",
+      "title": "设计：业务功能",
+      "path": "【9】副业：冒险岛 / [1] 架构文档 / 设计：业务功能",
+      "depth": 3,
+      "iconKey": "amber--workflow",
+      "iconFile": "png/auto/amber--workflow.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "744bedbedca54236aa3d3469ece3d057",
+      "title": "职业发展路线",
+      "path": "【8】指南：职业生涯 / 职业发展路线",
+      "depth": 2,
+      "iconKey": "teal--route",
+      "iconFile": "png/auto/teal--route.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "76cf98c056d34863b17d8740d38fcfaa",
+      "title": "[项目]OpenClaw",
+      "path": "【10】主业：建信金科 / 疑难记录 / [项目]OpenClaw",
+      "depth": 3,
+      "iconKey": "navy--paw-print",
+      "iconFile": "png/auto/navy--paw-print.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "7c4e3050bbad440d8819e7d8d4d361db",
+      "title": "工作日记",
+      "path": "【10】主业：建信金科 / 工作日记",
+      "depth": 2,
+      "iconKey": "navy--notebook-pen",
+      "iconFile": "png/auto/navy--notebook-pen.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "7d4f82631b5b4ac1993bfd92036e7eeb",
+      "title": "2023年",
+      "path": "【9】副业：冒险岛 / [0] 开发日记 / 2023年",
+      "depth": 3,
+      "iconKey": "amber--calendar",
+      "iconFile": "png/auto/amber--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "80c1045a6a1248f0aff3ab62fc0b175a",
+      "title": "软件工具",
+      "path": "【10】主业：建信金科 / 疑难记录 / 软件工具",
+      "depth": 3,
+      "iconKey": "navy--wrench",
+      "iconFile": "png/auto/navy--wrench.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "81e0cdeeb35e445ea25cab2b2a679dcb",
+      "title": "设计：运维",
+      "path": "【9】副业：冒险岛 / [1] 架构文档 / 设计：运维",
+      "depth": 3,
+      "iconKey": "amber--server-cog",
+      "iconFile": "png/auto/amber--server-cog.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "8c056cabc4304356bc99c4a6019b324c",
+      "title": "2021年",
+      "path": "【9】副业：冒险岛 / [0] 开发日记 / 2021年",
+      "depth": 3,
+      "iconKey": "amber--calendar",
+      "iconFile": "png/auto/amber--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "8db769a846e443d3b7a0a11865a48177",
+      "title": "面试问题",
+      "path": "【8】指南：职业生涯 / 求职面试经验 / 面试问题",
+      "depth": 3,
+      "iconKey": "teal--circle-help",
+      "iconFile": "png/auto/teal--circle-help.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "900d08c5cf5046e9b8a001bef6303a81",
+      "title": "项目心得",
+      "path": "【10】主业：建信金科 / 【归档材料】 / 项目心得",
+      "depth": 3,
+      "iconKey": "navy--clipboard-check",
+      "iconFile": "png/auto/navy--clipboard-check.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9022087b3a1c4951838b529464b58256",
+      "title": "服务端",
+      "path": "【9】副业：冒险岛 / [2] 技术心得 / 服务端",
+      "depth": 3,
+      "iconKey": "amber--server",
+      "iconFile": "png/auto/amber--server.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "91b7cefc49974fec95f05248f881518f",
+      "title": "[1] 应对疾病",
+      "path": "【5】指南：身体健康 / [1] 应对疾病",
+      "depth": 2,
+      "iconKey": "teal--stethoscope",
+      "iconFile": "png/auto/teal--stethoscope.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "94098475c81247cdb695a006f501fb6a",
+      "title": "[2] 技术心得",
+      "path": "【9】副业：冒险岛 / [2] 技术心得",
+      "depth": 2,
+      "iconKey": "amber--lightbulb",
+      "iconFile": "png/auto/amber--lightbulb.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "95fc3377588a48c0bcbbf448be84b912",
+      "title": "软件开发心得",
+      "path": "【8】指南：职业生涯 / 软件开发心得",
+      "depth": 2,
+      "iconKey": "teal--code",
+      "iconFile": "png/auto/teal--code.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "97bd531881ed4a9aa32ebb09e85ad81b",
+      "title": "发言与动作",
+      "path": "【5】指南：身体健康 / [3] 优化形象 / 发言与动作",
+      "depth": 3,
+      "iconKey": "teal--mic",
+      "iconFile": "png/auto/teal--mic.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9c70f9150f8c4840b5452407ddb9c5a9",
+      "title": "团队管理",
+      "path": "【7】指南：人际关系 / 团队管理",
+      "depth": 2,
+      "iconKey": "teal--users-round",
+      "iconFile": "png/auto/teal--users-round.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9d83e10f7a484c079aab110bbd71fc53",
+      "title": "【归档材料】",
+      "path": "【8】指南：职业生涯 / 【归档材料】",
+      "depth": 2,
+      "iconKey": "teal--archive",
+      "iconFile": "png/auto/teal--archive.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9e614d8c32a7457a97e966ee8203f592",
+      "title": "着装",
+      "path": "【5】指南：身体健康 / [3] 优化形象 / 着装",
+      "depth": 3,
+      "iconKey": "teal--shirt",
+      "iconFile": "png/auto/teal--shirt.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9e61ac85126f4bec8ad636ab98759b38",
+      "title": "情商",
+      "path": "【7】指南：人际关系 / 情商",
+      "depth": 2,
+      "iconKey": "teal--smile",
+      "iconFile": "png/auto/teal--smile.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9f7f7c98ee9d4bac8117e0ef3afc4c60",
+      "title": "团队管理心得",
+      "path": "【8】指南：职业生涯 / 团队管理心得",
+      "depth": 2,
+      "iconKey": "teal--users-round",
+      "iconFile": "png/auto/teal--users-round.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a1186c4e5f394939a49c1bb0ed050549",
+      "title": "1.重点玩法",
+      "path": "【9】副业：冒险岛 / [4] 测试用例 / 1.重点玩法",
+      "depth": 3,
+      "iconKey": "amber--gamepad-2",
+      "iconFile": "png/auto/amber--gamepad-2.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a350a4dd571b4b47978ca46fff269a02",
+      "title": "脚本",
+      "path": "【9】副业：冒险岛 / [2] 技术心得 / 脚本",
+      "depth": 3,
+      "iconKey": "amber--file-code",
+      "iconFile": "png/auto/amber--file-code.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a3598073f8784ca3ae136a7750b185a7",
+      "title": "工具",
+      "path": "【9】副业：冒险岛 / [2] 技术心得 / 工具",
+      "depth": 3,
+      "iconKey": "amber--wrench",
+      "iconFile": "png/auto/amber--wrench.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a4f02712191e499da866debccf6956c7",
+      "title": "2026年",
+      "path": "【10】主业：建信金科 / 工作日记 / 2026年",
+      "depth": 3,
+      "iconKey": "navy--calendar",
+      "iconFile": "png/auto/navy--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a510000dc8b2491b9198a548370d9f7a",
+      "title": "[项目]RPA",
+      "path": "【10】主业：建信金科 / 技术文档 / [项目]RPA",
+      "depth": 3,
+      "iconKey": "navy--bot",
+      "iconFile": "png/auto/navy--bot.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a51af623631844f9a1b6e28997070377",
+      "title": "疑难记录",
+      "path": "【10】主业：建信金科 / 疑难记录",
+      "depth": 2,
+      "iconKey": "navy--bug",
+      "iconFile": "png/auto/navy--bug.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a5eebb036e154deca2933f1342fce534",
+      "title": "工具使用心得",
+      "path": "【8】指南：职业生涯 / 工具使用心得",
+      "depth": 2,
+      "iconKey": "teal--wrench",
+      "iconFile": "png/12-life-skills.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "ad1ffe5d46804dc9b9e4a79a04347a97",
+      "title": "求职面试经验",
+      "path": "【8】指南：职业生涯 / 求职面试经验",
+      "depth": 2,
+      "iconKey": "teal--user-check",
+      "iconFile": "png/auto/teal--user-check.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "af36b27c291247609a9818df2f9719ff",
+      "title": "疑难记录",
+      "path": "【8】指南：职业生涯 / 工具使用心得 / 疑难记录",
+      "depth": 3,
+      "iconKey": "teal--bug",
+      "iconFile": "png/auto/teal--bug.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "b34c77d6d7cd48378f6dbaea5893d802",
+      "title": "[5] 广泛学习",
+      "path": "【4】指南：思维成长 / [5] 广泛学习",
+      "depth": 2,
+      "iconKey": "teal--book-open",
+      "iconFile": "png/auto/teal--book-open.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "b6efe68a5620419e83c73ea5d6446d02",
+      "title": "7.特效与其他",
+      "path": "【9】副业：冒险岛 / [4] 测试用例 / 7.特效与其他",
+      "depth": 3,
+      "iconKey": "amber--sparkles",
+      "iconFile": "png/auto/amber--sparkles.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "ba38d1d23c904142a323cc475f7dc299",
+      "title": "软件工具",
+      "path": "【10】主业：建信金科 / 技术文档 / 软件工具",
+      "depth": 3,
+      "iconKey": "navy--wrench",
+      "iconFile": "png/auto/navy--wrench.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "bb394ee0f2b843119f90e12b9a2cbab0",
+      "title": "摄影",
+      "path": "【6】指南：生活技巧 / 摄影",
+      "depth": 2,
+      "iconKey": "teal--camera",
+      "iconFile": "png/auto/teal--camera.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "bb8395ff77fc4d208bef9055be921ed7",
+      "title": "交流沟通",
+      "path": "【7】指南：人际关系 / 交流沟通",
+      "depth": 2,
+      "iconKey": "teal--messages-square",
+      "iconFile": "png/auto/teal--messages-square.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "c666f706c7544ba9aa1490358571fe9d",
+      "title": "[项目]P-ZH-ACSA",
+      "path": "【10】主业：建信金科 / 疑难记录 / [项目]P-ZH-ACSA",
+      "depth": 3,
+      "iconKey": "navy--shield",
+      "iconFile": "png/auto/navy--shield.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "c6884220a41245eca33874729fa7fc49",
+      "title": "[1] 认知自己",
+      "path": "【4】指南：思维成长 / [1] 认知自己",
+      "depth": 2,
+      "iconKey": "teal--user-round",
+      "iconFile": "png/auto/teal--user-round.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "d1ccce8d61034d1593b8cf3152b8fd8e",
+      "title": "政务",
+      "path": "【6】指南：生活技巧 / 政务",
+      "depth": 2,
+      "iconKey": "teal--landmark",
+      "iconFile": "png/auto/teal--landmark.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "d53edd2b0539487185dcf728beecec64",
+      "title": "2.主题副本",
+      "path": "【9】副业：冒险岛 / [4] 测试用例 / 2.主题副本",
+      "depth": 3,
+      "iconKey": "amber--door-open",
+      "iconFile": "png/auto/amber--door-open.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "dfda371aae404fc89617e0a5f09b8e12",
+      "title": "2019年",
+      "path": "【9】副业：冒险岛 / [0] 开发日记 / 2019年",
+      "depth": 3,
+      "iconKey": "amber--calendar",
+      "iconFile": "png/auto/amber--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e63ecd215a5045849f8af64cddddc8f9",
+      "title": "[项目]RPA",
+      "path": "【10】主业：建信金科 / 疑难记录 / [项目]RPA",
+      "depth": 3,
+      "iconKey": "navy--bot",
+      "iconFile": "png/auto/navy--bot.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e6c933f8ea0549a188b30a15ddd1900c",
+      "title": "3.职业",
+      "path": "【9】副业：冒险岛 / [4] 测试用例 / 3.职业",
+      "depth": 3,
+      "iconKey": "amber--swords",
+      "iconFile": "png/auto/amber--swords.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e7f5c4f3e3434a049ed08914e2176a40",
+      "title": "[2] 寻找目标",
+      "path": "【4】指南：思维成长 / [2] 寻找目标",
+      "depth": 2,
+      "iconKey": "teal--target",
+      "iconFile": "png/auto/teal--target.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e7facf2b879d4faf8fb0fa073eb8db78",
+      "title": "[4] 强化思维",
+      "path": "【4】指南：思维成长 / [4] 强化思维",
+      "depth": 2,
+      "iconKey": "teal--brain-circuit",
+      "iconFile": "png/auto/teal--brain-circuit.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e8ac14206d6e416a907914a5ec6985d8",
+      "title": "【归档材料】",
+      "path": "【10】主业：建信金科 / 【归档材料】",
+      "depth": 2,
+      "iconKey": "navy--archive",
+      "iconFile": "png/auto/navy--archive.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e92c9e9384b94ee592eb1310ce034e2f",
+      "title": "第二次求职",
+      "path": "【8】指南：职业生涯 / 求职面试经验 / 第二次求职",
+      "depth": 3,
+      "iconKey": "teal--search",
+      "iconFile": "png/auto/teal--search.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e95aa8e2f3e94470a91817cc6cca5de1",
+      "title": "设计：产品",
+      "path": "【9】副业：冒险岛 / [1] 架构文档 / 设计：产品",
+      "depth": 3,
+      "iconKey": "amber--shapes",
+      "iconFile": "png/auto/amber--shapes.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "eb5aeb2335264be68e53b28e4154a844",
+      "title": "规范总结",
+      "path": "【4】指南：思维成长 / [3] 制定计划 / 规范总结",
+      "depth": 3,
+      "iconKey": "teal--file-text",
+      "iconFile": "png/auto/teal--file-text.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "ed91812a92bc417d8c8f0ba59a2254b0",
+      "title": "测试环境",
+      "path": "【10】主业：建信金科 / 技术文档 / 测试环境",
+      "depth": 3,
+      "iconKey": "navy--flask-conical",
+      "iconFile": "png/auto/navy--flask-conical.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "edc4ccc33de54ea8b3ae36587d1048da",
+      "title": "开发-后端",
+      "path": "【10】主业：建信金科 / 技术文档 / 开发-后端",
+      "depth": 3,
+      "iconKey": "navy--server",
+      "iconFile": "png/auto/navy--server.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "f1a56bcbbe974e03b89f56b6cc1fadd2",
+      "title": "2020年",
+      "path": "【9】副业：冒险岛 / [0] 开发日记 / 2020年",
+      "depth": 3,
+      "iconKey": "amber--calendar",
+      "iconFile": "png/auto/amber--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "f3cd5bd064434be28442eecf071f8c20",
+      "title": "[5] 通讯矩阵",
+      "path": "【9】副业：冒险岛 / [5] 通讯矩阵",
+      "depth": 2,
+      "iconKey": "amber--table",
+      "iconFile": "png/auto/amber--table.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "f86d1cfe86054ab0b33a7d9b13fe8efe",
+      "title": "4.现金道具",
+      "path": "【9】副业：冒险岛 / [4] 测试用例 / 4.现金道具",
+      "depth": 3,
+      "iconKey": "amber--coins",
+      "iconFile": "png/auto/amber--coins.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "fa9ec6bb310b42079dca4377c79ef78b",
+      "title": "2025年",
+      "path": "【9】副业：冒险岛 / [0] 开发日记 / 2025年",
+      "depth": 3,
+      "iconKey": "amber--calendar",
+      "iconFile": "png/auto/amber--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "fbb9828840d6411aa9c6220a3e77d870",
+      "title": "日常生活",
+      "path": "【6】指南：生活技巧 / 日常生活",
+      "depth": 2,
+      "iconKey": "teal--house",
+      "iconFile": "png/auto/teal--house.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "7cc59a2e572748df9def507521236674",
+      "title": "[1]属性能力",
+      "path": "【1】记录：个人面板 / [1]属性能力",
+      "depth": 2,
+      "iconKey": "sky--sliders-horizontal",
+      "iconFile": "png/auto/sky--sliders-horizontal.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "c4eebe3460f2415aa93836fe99292c8c",
+      "title": "[2]社会关系",
+      "path": "【1】记录：个人面板 / [2]社会关系",
+      "depth": 2,
+      "iconKey": "sky--network",
+      "iconFile": "png/auto/sky--network.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "f427a996a3c040d9b8aabb386024e094",
+      "title": "[3]成就记录",
+      "path": "【1】记录：个人面板 / [3]成就记录",
+      "depth": 2,
+      "iconKey": "sky--trophy",
+      "iconFile": "png/auto/sky--trophy.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "0b34b11c7bf14333ae704cf422e70550",
+      "title": "[4]资产物品",
+      "path": "【1】记录：个人面板 / [4]资产物品",
+      "depth": 2,
+      "iconKey": "sky--wallet",
+      "iconFile": "png/auto/sky--wallet.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a9f2d2bf69754885b7be137606b595d6",
+      "title": "「Minecraft」",
+      "path": "【3】记录：游戏体验 / 「Minecraft」",
+      "depth": 2,
+      "iconKey": "orange--blocks",
+      "iconFile": "png/auto/orange--blocks.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "28502e1e530844e08bbe9fab81bc97d7",
+      "title": "「Paradox」",
+      "path": "【3】记录：游戏体验 / 「Paradox」",
+      "depth": 2,
+      "iconKey": "orange--earth",
+      "iconFile": "png/auto/orange--earth.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "2d2ecd72fb754fac8c407ce6e7641adb",
+      "title": "「书籍」读后感",
+      "path": "【2】记录：人生体验 / 「书籍」读后感",
+      "depth": 2,
+      "iconKey": "rose--book-open",
+      "iconFile": "png/auto/rose--book-open.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "25d2e9b3840b44469e71cef3c1a75bc0",
+      "title": "「冒险类」",
+      "path": "【3】记录：游戏体验 / 「冒险类」",
+      "depth": 2,
+      "iconKey": "orange--compass",
+      "iconFile": "png/auto/orange--compass.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "ba0f41122eb54e439e5ab74630376de7",
+      "title": "「工厂类」",
+      "path": "【3】记录：游戏体验 / 「工厂类」",
+      "depth": 2,
+      "iconKey": "orange--factory",
+      "iconFile": "png/auto/orange--factory.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "93186270908f4eefaa35321007261457",
+      "title": "「影视」观后感",
+      "path": "【2】记录：人生体验 / 「影视」观后感",
+      "depth": 2,
+      "iconKey": "rose--film",
+      "iconFile": "png/auto/rose--film.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "48fa6390dddb44769604afb70f68a67a",
+      "title": "「成人」",
+      "path": "【2】记录：人生体验 / 「成人」",
+      "depth": 2,
+      "iconKey": "rose--id-card",
+      "iconFile": "png/auto/rose--id-card.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "ae7600323a4840558452c75ae833842c",
+      "title": "「旅游」游后感",
+      "path": "【2】记录：人生体验 / 「旅游」游后感",
+      "depth": 2,
+      "iconKey": "rose--plane",
+      "iconFile": "png/auto/rose--plane.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "dd5e41052e61465dabbc68459a5b12ce",
+      "title": "「米哈游」",
+      "path": "【3】记录：游戏体验 / 「米哈游」",
+      "depth": 2,
+      "iconKey": "orange--star",
+      "iconFile": "png/auto/orange--star.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "959ee701a6e04b17abac9627d89ca335",
+      "title": "「经营类」",
+      "path": "【3】记录：游戏体验 / 「经营类」",
+      "depth": 2,
+      "iconKey": "orange--store",
+      "iconFile": "png/auto/orange--store.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a3d031bcbfe24271943171afe87eb196",
+      "title": "「软件」用后感",
+      "path": "【2】记录：人生体验 / 「软件」用后感",
+      "depth": 2,
+      "iconKey": "rose--app-window",
+      "iconFile": "png/auto/rose--app-window.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5898c194ef3a429d94fa82ef2b659f62",
+      "title": "「运动」练后感",
+      "path": "【2】记录：人生体验 / 「运动」练后感",
+      "depth": 2,
+      "iconKey": "rose--dumbbell",
+      "iconFile": "png/auto/rose--dumbbell.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "71e0a129346b4fa088314c5304c8ae50",
+      "title": "单篇玩后感",
+      "path": "【3】记录：游戏体验 / 单篇玩后感",
+      "depth": 2,
+      "iconKey": "orange--notebook-text",
+      "iconFile": "png/auto/orange--notebook-text.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "b7c565c1d3c547c7b040c7a45577738c",
+      "title": "2026年",
+      "path": "【0】记录：时间流 / [1]日记 / 2026年",
+      "depth": 3,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "64fa98ca011b43dab3dc96dccb711540",
+      "title": "2026年",
+      "path": "【0】记录：时间流 / [7]每周总结 / 2026年",
+      "depth": 3,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "52478ecc120e48a6b16ba7f7c83e49fe",
+      "title": "2026年",
+      "path": "【0】记录：时间流 / [30]月度总结 / 2026年",
+      "depth": 3,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "09b601a76af047be87729afa9a5116a8",
+      "title": "AI写作",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / AI写作",
+      "depth": 3,
+      "iconKey": "rose--pen-tool",
+      "iconFile": "png/auto/rose--pen-tool.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "2d22fb53ab7c4c82884609a133542814",
+      "title": "Android软件",
+      "path": "【2】记录：人生体验 / 「软件」用后感 / Android软件",
+      "depth": 3,
+      "iconKey": "rose--bot",
+      "iconFile": "png/auto/rose--bot.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9d8fea72f2c645789d1d93f0905f41d0",
+      "title": "Linux软件",
+      "path": "【2】记录：人生体验 / 「软件」用后感 / Linux软件",
+      "depth": 3,
+      "iconKey": "rose--terminal",
+      "iconFile": "png/auto/rose--terminal.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "4b7aa1353904441db3d9190575f63b15",
+      "title": "Windows软件",
+      "path": "【2】记录：人生体验 / 「软件」用后感 / Windows软件",
+      "depth": 3,
+      "iconKey": "rose--monitor",
+      "iconFile": "png/auto/rose--monitor.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "3d9ae53302f545658ea431bd38d45da6",
+      "title": "[00年代]",
+      "path": "【0】记录：时间流 / [1]日记 / [00年代]",
+      "depth": 3,
+      "iconKey": "violet--history",
+      "iconFile": "png/auto/violet--history.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "bc6fb8057d2146b6931f8e4e9f8ae394",
+      "title": "[10年代]",
+      "path": "【0】记录：时间流 / [1]日记 / [10年代]",
+      "depth": 3,
+      "iconKey": "violet--clock",
+      "iconFile": "png/auto/violet--clock.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e320cb112bb14a0aa5f62d521b98fe6d",
+      "title": "[10年代]",
+      "path": "【0】记录：时间流 / [365]年度总结 / [10年代]",
+      "depth": 3,
+      "iconKey": "violet--clock",
+      "iconFile": "png/auto/violet--clock.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "0ab0a156e8124d09adfdaeb069140a18",
+      "title": "[10年代]",
+      "path": "【0】记录：时间流 / [7]每周总结 / [10年代]",
+      "depth": 3,
+      "iconKey": "violet--clock",
+      "iconFile": "png/auto/violet--clock.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "dae04b2436494680bc693581a97eeb3d",
+      "title": "[10年代]",
+      "path": "【0】记录：时间流 / [30]月度总结 / [10年代]",
+      "depth": 3,
+      "iconKey": "violet--clock",
+      "iconFile": "png/auto/violet--clock.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "010880a0e61a402bbab3cc2edb01c1ce",
+      "title": "[20年代]",
+      "path": "【0】记录：时间流 / [1]日记 / [20年代]",
+      "depth": 3,
+      "iconKey": "violet--clock",
+      "iconFile": "png/auto/violet--clock.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "deb0a8f08bed422a88e1db2afbdd5144",
+      "title": "[20年代]",
+      "path": "【0】记录：时间流 / [365]年度总结 / [20年代]",
+      "depth": 3,
+      "iconKey": "violet--clock",
+      "iconFile": "png/auto/violet--clock.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "2d8c075dec6346c2b93b3e20e0458698",
+      "title": "[20年代]",
+      "path": "【0】记录：时间流 / [7]每周总结 / [20年代]",
+      "depth": 3,
+      "iconKey": "violet--clock",
+      "iconFile": "png/auto/violet--clock.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "372b513f279847da994217f05310302b",
+      "title": "[20年代]",
+      "path": "【0】记录：时间流 / [30]月度总结 / [20年代]",
+      "depth": 3,
+      "iconKey": "violet--clock",
+      "iconFile": "png/auto/violet--clock.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "634ed92c07a9413397d25c74dc84399b",
+      "title": "[EpicWork]",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [EpicWork]",
+      "depth": 3,
+      "iconKey": "orange--briefcase",
+      "iconFile": "png/auto/orange--briefcase.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "8d4c33ad7ac34bf280f8b586317bcd8f",
+      "title": "[我的手艺]",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [我的手艺]",
+      "depth": 3,
+      "iconKey": "orange--hammer",
+      "iconFile": "png/auto/orange--hammer.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "965c1666689448d9af8756d452ec69c5",
+      "title": "iOS软件",
+      "path": "【2】记录：人生体验 / 「软件」用后感 / iOS软件",
+      "depth": 3,
+      "iconKey": "rose--smartphone",
+      "iconFile": "png/auto/rose--smartphone.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "8a19d712a7434ed5bb752fa21132013c",
+      "title": "【Terraria】",
+      "path": "【3】记录：游戏体验 / 「冒险类」 / 【Terraria】",
+      "depth": 3,
+      "iconKey": "orange--pickaxe",
+      "iconFile": "png/auto/orange--pickaxe.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "250a2fb3afe24bb6be9127662e34bc74",
+      "title": "【上古卷轴】",
+      "path": "【3】记录：游戏体验 / 「冒险类」 / 【上古卷轴】",
+      "depth": 3,
+      "iconKey": "orange--book-open",
+      "iconFile": "png/auto/orange--book-open.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5484f41be6df40f0a8e457f861dec4f6",
+      "title": "【修仙模拟器】",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【修仙模拟器】",
+      "depth": 3,
+      "iconKey": "orange--flame",
+      "iconFile": "png/auto/orange--flame.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "4ad7583ace0c4900889a5e75337b7305",
+      "title": "【原神】",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【原神】",
+      "depth": 3,
+      "iconKey": "orange--wind",
+      "iconFile": "png/auto/orange--wind.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "16de3d978e0c40458b962af61be1ac4b",
+      "title": "【因缘精灵】",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【因缘精灵】",
+      "depth": 3,
+      "iconKey": "orange--heart",
+      "iconFile": "png/auto/orange--heart.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "b8063e30afd746f8802217fda9001cb9",
+      "title": "【太吾绘卷】",
+      "path": "【3】记录：游戏体验 / 「冒险类」 / 【太吾绘卷】",
+      "depth": 3,
+      "iconKey": "orange--scroll",
+      "iconFile": "png/auto/orange--scroll.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e584144f7910427ba7849e6f8fb08912",
+      "title": "【崩坏三】",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【崩坏三】",
+      "depth": 3,
+      "iconKey": "orange--sparkles",
+      "iconFile": "png/auto/orange--sparkles.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "d0126cf5177a4024860045dcb1ae5e83",
+      "title": "【工业巨头】",
+      "path": "【3】记录：游戏体验 / 「工厂类」 / 【工业巨头】",
+      "depth": 3,
+      "iconKey": "orange--cog",
+      "iconFile": "png/auto/orange--cog.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e1ab679aa1d345bfb87425610ba75ccf",
+      "title": "【幸福工厂】",
+      "path": "【3】记录：游戏体验 / 「工厂类」 / 【幸福工厂】",
+      "depth": 3,
+      "iconKey": "orange--smile",
+      "iconFile": "png/auto/orange--smile.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "91fd11e4cfae41e284912e87da31f800",
+      "title": "【幻兽帕鲁】",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【幻兽帕鲁】",
+      "depth": 3,
+      "iconKey": "orange--paw-print",
+      "iconFile": "png/auto/orange--paw-print.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "c142f4e62fcf43c8b8c39a9ce203dbe8",
+      "title": "【异星工厂】",
+      "path": "【3】记录：游戏体验 / 「工厂类」 / 【异星工厂】",
+      "depth": 3,
+      "iconKey": "orange--boxes",
+      "iconFile": "png/auto/orange--boxes.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "1357047b9d034181bee66b80f115165b",
+      "title": "【戴森球计划】",
+      "path": "【3】记录：游戏体验 / 「工厂类」 / 【戴森球计划】",
+      "depth": 3,
+      "iconKey": "orange--orbit",
+      "iconFile": "png/auto/orange--orbit.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9657c3d602e048dc90f288793049317c",
+      "title": "【文明6】",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【文明6】",
+      "depth": 3,
+      "iconKey": "orange--landmark",
+      "iconFile": "png/auto/orange--landmark.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "f83e77ca65d2493891acc0855f3a4c14",
+      "title": "【星布谷地】",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【星布谷地】",
+      "depth": 3,
+      "iconKey": "orange--flower-2",
+      "iconFile": "png/auto/orange--flower-2.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "25258b0d19a549d6bdd9fca4fd6aaf34",
+      "title": "【星界边境】",
+      "path": "【3】记录：游戏体验 / 「冒险类」 / 【星界边境】",
+      "depth": 3,
+      "iconKey": "orange--satellite",
+      "iconFile": "png/auto/orange--satellite.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "755fdce9f26348d591afa6ee9ffd59f2",
+      "title": "【星穹铁道】",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【星穹铁道】",
+      "depth": 3,
+      "iconKey": "orange--train-front",
+      "iconFile": "png/auto/orange--train-front.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "00f0b70859cb4c3d81407c5feeb44a1e",
+      "title": "【星露谷】",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【星露谷】",
+      "depth": 3,
+      "iconKey": "orange--sprout",
+      "iconFile": "png/auto/orange--sprout.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "aa962e2bc95244e1911863037019d652",
+      "title": "【模拟人生】",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【模拟人生】",
+      "depth": 3,
+      "iconKey": "orange--users",
+      "iconFile": "png/auto/orange--users.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "13b14ef450b74777968c15fa732a3d25",
+      "title": "【源初之结】",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【源初之结】",
+      "depth": 3,
+      "iconKey": "orange--link",
+      "iconFile": "png/auto/orange--link.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "6c9e5ccc1f984403a6942ee43227f02a",
+      "title": "【火星求生】",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【火星求生】",
+      "depth": 3,
+      "iconKey": "orange--rocket",
+      "iconFile": "png/auto/orange--rocket.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a318d86e94d74ddd9bc0c6b347a1efd4",
+      "title": "【绝区零】",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【绝区零】",
+      "depth": 3,
+      "iconKey": "orange--tv",
+      "iconFile": "png/auto/orange--tv.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "b18207310cda45e7b21c2d00f7eb0e7b",
+      "title": "【群星】",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【群星】",
+      "depth": 3,
+      "iconKey": "orange--telescope",
+      "iconFile": "png/auto/orange--telescope.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "28696aa14f2540cea28d7dc0f4e66a5a",
+      "title": "【群星】",
+      "path": "【3】记录：游戏体验 / 「Paradox」 / 【群星】",
+      "depth": 3,
+      "iconKey": "orange--telescope",
+      "iconFile": "png/auto/orange--telescope.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "da7e525d86cd479692bff96bf9149ae5",
+      "title": "【边缘世界】",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【边缘世界】",
+      "depth": 3,
+      "iconKey": "orange--globe",
+      "iconFile": "png/auto/orange--globe.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "1013b26287924a959bf1b8602f1bcca9",
+      "title": "【钢铁雄心】",
+      "path": "【3】记录：游戏体验 / 「Paradox」 / 【钢铁雄心】",
+      "depth": 3,
+      "iconKey": "orange--shield",
+      "iconFile": "png/auto/orange--shield.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "136aaddf000a4c6797db8089ce8f343b",
+      "title": "【雨雾之都】",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【雨雾之都】",
+      "depth": 3,
+      "iconKey": "orange--cloud-fog",
+      "iconFile": "png/auto/orange--cloud-fog.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "bd5b5fc0146b42ad844a741a3c8c2294",
+      "title": "【领地：种田与征战】",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【领地：种田与征战】",
+      "depth": 3,
+      "iconKey": "orange--wheat",
+      "iconFile": "png/auto/orange--wheat.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "53e815c422714cbead89566e735dff81",
+      "title": "【鬼谷八荒】",
+      "path": "【3】记录：游戏体验 / 「冒险类」 / 【鬼谷八荒】",
+      "depth": 3,
+      "iconKey": "orange--mountain",
+      "iconFile": "png/auto/orange--mountain.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "b249234186494b999b29b7336d7906f3",
+      "title": "【黑色沙漠】",
+      "path": "【3】记录：游戏体验 / 「冒险类」 / 【黑色沙漠】",
+      "depth": 3,
+      "iconKey": "orange--sun",
+      "iconFile": "png/auto/orange--sun.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "747247efee1a477792e702e2f41ac591",
+      "title": "【鼠托邦】",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【鼠托邦】",
+      "depth": 3,
+      "iconKey": "orange--rat",
+      "iconFile": "png/auto/orange--rat.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "3ec00a64ea1b4f9b8811542582b9ad57",
+      "title": "主机游戏",
+      "path": "【3】记录：游戏体验 / 单篇玩后感 / 主机游戏",
+      "depth": 3,
+      "iconKey": "orange--joystick",
+      "iconFile": "png/auto/orange--joystick.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "b5d565a9abd34248b4ed693ff98fe2c4",
+      "title": "全家桶",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 全家桶",
+      "depth": 3,
+      "iconKey": "orange--shopping-basket",
+      "iconFile": "png/auto/orange--shopping-basket.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e4b3a93a47e2468f8c48344da9f0209b",
+      "title": "动画",
+      "path": "【2】记录：人生体验 / 「影视」观后感 / 动画",
+      "depth": 3,
+      "iconKey": "rose--play",
+      "iconFile": "png/auto/rose--play.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "bc5ad7a36ef94a0b9354f018a6385952",
+      "title": "地图创作",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 地图创作",
+      "depth": 3,
+      "iconKey": "orange--map",
+      "iconFile": "png/auto/orange--map.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "b6b8bb1169c54dbfb57e79b58bfc5acf",
+      "title": "实体读物",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 实体读物",
+      "depth": 3,
+      "iconKey": "rose--library",
+      "iconFile": "png/auto/rose--library.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "3dce5a0276f849d1b837e6e3aba7b551",
+      "title": "工具书籍",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 工具书籍",
+      "depth": 3,
+      "iconKey": "rose--book-marked",
+      "iconFile": "png/auto/rose--book-marked.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "95ff6ee758ff47f49b18c26cdea99d1a",
+      "title": "手机游戏",
+      "path": "【3】记录：游戏体验 / 单篇玩后感 / 手机游戏",
+      "depth": 3,
+      "iconKey": "orange--smartphone",
+      "iconFile": "png/auto/orange--smartphone.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a057cf3f28474c53858e9af10592829b",
+      "title": "整合包体验",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验",
+      "depth": 3,
+      "iconKey": "orange--package",
+      "iconFile": "png/auto/orange--package.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "66f805966b5143bc9c9791677a877234",
+      "title": "模组创作",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 模组创作",
+      "depth": 3,
+      "iconKey": "orange--puzzle",
+      "iconFile": "png/auto/orange--puzzle.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "4b34b873251540078032904e1e5da8f7",
+      "title": "电影",
+      "path": "【2】记录：人生体验 / 「影视」观后感 / 电影",
+      "depth": 3,
+      "iconKey": "rose--film",
+      "iconFile": "png/auto/rose--film.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "4e74f70c88d54243a6ef638c117587ce",
+      "title": "电脑单机",
+      "path": "【3】记录：游戏体验 / 单篇玩后感 / 电脑单机",
+      "depth": 3,
+      "iconKey": "orange--monitor",
+      "iconFile": "png/auto/orange--monitor.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "501ca4c63c6040deb78df4cc6ed61c14",
+      "title": "电脑网游",
+      "path": "【3】记录：游戏体验 / 单篇玩后感 / 电脑网游",
+      "depth": 3,
+      "iconKey": "orange--network",
+      "iconFile": "png/auto/orange--network.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5173f34bf77248818e0098b7029ecf7f",
+      "title": "电视剧",
+      "path": "【2】记录：人生体验 / 「影视」观后感 / 电视剧",
+      "depth": 3,
+      "iconKey": "rose--tv",
+      "iconFile": "png/auto/rose--tv.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "efc9c8fe9dc14ab0b9993ea6b4e2d79b",
+      "title": "短片",
+      "path": "【2】记录：人生体验 / 「影视」观后感 / 短片",
+      "depth": 3,
+      "iconKey": "rose--clapperboard",
+      "iconFile": "png/auto/rose--clapperboard.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e30bcff86f5848bba123f8c1eda03281",
+      "title": "纪录片",
+      "path": "【2】记录：人生体验 / 「影视」观后感 / 纪录片",
+      "depth": 3,
+      "iconKey": "rose--video",
+      "iconFile": "png/auto/rose--video.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "7dce9d6bd14a414ab3f1b65c54010a4d",
+      "title": "网站服务",
+      "path": "【2】记录：人生体验 / 「软件」用后感 / 网站服务",
+      "depth": 3,
+      "iconKey": "rose--globe",
+      "iconFile": "png/auto/rose--globe.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5da3b6701cc74bb9bfea4bdff33045a3",
+      "title": "网络小说",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 网络小说",
+      "depth": 3,
+      "iconKey": "rose--book-text",
+      "iconFile": "png/auto/rose--book-text.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "de60a6acf70549a781ce9739e66f46a8",
+      "title": "网页游戏",
+      "path": "【3】记录：游戏体验 / 单篇玩后感 / 网页游戏",
+      "depth": 3,
+      "iconKey": "orange--app-window",
+      "iconFile": "png/auto/orange--app-window.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "b3ebee8121df43e18eabe0ce218e64cf",
+      "title": "艺术创作",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 艺术创作",
+      "depth": 3,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "181b20babee14874a3aabbde487f895e",
+      "title": "跨平台",
+      "path": "【2】记录：人生体验 / 「软件」用后感 / 跨平台",
+      "depth": 3,
+      "iconKey": "rose--layers",
+      "iconFile": "png/auto/rose--layers.png",
+      "beforeIcon": ""
+    }
+  ]
+}

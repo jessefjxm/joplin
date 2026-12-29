@@ -1,0 +1,1312 @@
+{
+  "appliedAt": "2026-12-20T13:44:01.691Z",
+  "appliedCount": 145,
+  "rollback": "Clear icon fields on the ids listed below (all were empty before this pass).",
+  "items": [
+    {
+      "id": "14db86aa48b04ec098493ba414fcde32",
+      "title": "2025年",
+      "path": "【10】主业：建信金科 / 工作日记 / [20年代] / 2025年",
+      "depth": 4,
+      "iconKey": "navy--calendar",
+      "iconFile": "png/auto/navy--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "1b557aa7c6d74feca3acbed8e278b277",
+      "title": "钛易",
+      "path": "【10】主业：建信金科 / 【归档材料】 / 项目心得 / 钛易",
+      "depth": 4,
+      "iconKey": "navy--hexagon",
+      "iconFile": "png/auto/navy--hexagon.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "20c4c5dbac9c443ebec9f7bad3b7593b",
+      "title": "加密服务",
+      "path": "【10】主业：建信金科 / 【归档材料】 / 项目心得 / 加密服务",
+      "depth": 4,
+      "iconKey": "navy--lock",
+      "iconFile": "png/auto/navy--lock.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "231c4d8a49764dcaa8113fbcb69119da",
+      "title": "消息中心",
+      "path": "【10】主业：建信金科 / 【归档材料】 / 项目心得 / 消息中心",
+      "depth": 4,
+      "iconKey": "navy--message-square",
+      "iconFile": "png/auto/navy--message-square.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "47262505b5f843228a02ecd1df3c7f79",
+      "title": "服务目录",
+      "path": "【10】主业：建信金科 / 【归档材料】 / 项目心得 / 服务目录",
+      "depth": 4,
+      "iconKey": "navy--layout-list",
+      "iconFile": "png/auto/navy--layout-list.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "476f256c593c46d9b7d08c976f816184",
+      "title": "对外交付",
+      "path": "【10】主业：建信金科 / 【归档材料】 / 项目心得 / 对外交付",
+      "depth": 4,
+      "iconKey": "navy--send",
+      "iconFile": "png/auto/navy--send.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5962f26996aa4051851c0e51b29c4488",
+      "title": "2022年",
+      "path": "【10】主业：建信金科 / 工作日记 / [20年代] / 2022年",
+      "depth": 4,
+      "iconKey": "navy--calendar",
+      "iconFile": "png/auto/navy--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "7433896eea0a41459ee95a5975a8c87f",
+      "title": "2024年",
+      "path": "【10】主业：建信金科 / 工作日记 / [20年代] / 2024年",
+      "depth": 4,
+      "iconKey": "navy--calendar",
+      "iconFile": "png/auto/navy--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "898040b430c846478e3fdd783f1c00ac",
+      "title": "项目跟踪",
+      "path": "【10】主业：建信金科 / 【归档材料】 / 项目心得 / 加密服务 / 项目跟踪",
+      "depth": 5,
+      "iconKey": "navy--chart-gantt",
+      "iconFile": "png/auto/navy--chart-gantt.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9bee902a37a7499e8000eaa96fdf6cb5",
+      "title": "加密服务",
+      "path": "【10】主业：建信金科 / 【归档材料】 / 疑难记录 / 加密服务",
+      "depth": 4,
+      "iconKey": "navy--lock",
+      "iconFile": "png/auto/navy--lock.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "bb9e1720c6d540048d174f142740c8e2",
+      "title": "消息中心",
+      "path": "【10】主业：建信金科 / 【归档材料】 / 疑难记录 / 消息中心",
+      "depth": 4,
+      "iconKey": "navy--message-square",
+      "iconFile": "png/auto/navy--message-square.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "d8b38f5d69c948e3a053844628f4f32f",
+      "title": "2023年",
+      "path": "【10】主业：建信金科 / 工作日记 / [20年代] / 2023年",
+      "depth": 4,
+      "iconKey": "navy--calendar",
+      "iconFile": "png/auto/navy--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "da2679fdc88c404ca2ab23aa01e04999",
+      "title": "钛易",
+      "path": "【10】主业：建信金科 / 【归档材料】 / 疑难记录 / 钛易",
+      "depth": 4,
+      "iconKey": "navy--hexagon",
+      "iconFile": "png/auto/navy--hexagon.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "f13dd297cada4fedbddbf71ae30920fe",
+      "title": "2000年",
+      "path": "【0】记录：时间流 / [1]日记 / [00年代] / 2000年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "c5624bfe32664bda8f75ebeb17d6f82d",
+      "title": "2004年",
+      "path": "【0】记录：时间流 / [1]日记 / [00年代] / 2004年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "66d572320965405899dbda92bbd8ab3b",
+      "title": "2005年",
+      "path": "【0】记录：时间流 / [1]日记 / [00年代] / 2005年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9282621f3cfd46649eb549b94aed952f",
+      "title": "2006年",
+      "path": "【0】记录：时间流 / [1]日记 / [00年代] / 2006年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "01ce4534d4df4b37801b5ec7e544f44d",
+      "title": "2007年",
+      "path": "【0】记录：时间流 / [1]日记 / [00年代] / 2007年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "db7d66ff48da40cea9a205ba5465c566",
+      "title": "2008年",
+      "path": "【0】记录：时间流 / [1]日记 / [00年代] / 2008年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "7c65b0b0c9fc4a09a3646ea765405fd8",
+      "title": "2009年",
+      "path": "【0】记录：时间流 / [1]日记 / [00年代] / 2009年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "ae161e0280ae4e3294d80b1b10658f0b",
+      "title": "2010年",
+      "path": "【0】记录：时间流 / [1]日记 / [10年代] / 2010年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "f4de22e8595844fc9ae5267e2fa08016",
+      "title": "2011年",
+      "path": "【0】记录：时间流 / [1]日记 / [10年代] / 2011年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "2e9b56f50719485684e9ac7c743b721f",
+      "title": "2012年",
+      "path": "【0】记录：时间流 / [1]日记 / [10年代] / 2012年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "2a30f2e7cd5041e295a8c5fa0399d274",
+      "title": "2013年",
+      "path": "【0】记录：时间流 / [1]日记 / [10年代] / 2013年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "1fd92ff53a904ec3b2aff41d1bf906ca",
+      "title": "2014年",
+      "path": "【0】记录：时间流 / [1]日记 / [10年代] / 2014年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "3b9bb081be3b4ef2ac9d179e613960d2",
+      "title": "2015年",
+      "path": "【0】记录：时间流 / [1]日记 / [10年代] / 2015年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "2a0eb357dbd246c0ab8a4ee5fc20522e",
+      "title": "2015年",
+      "path": "【0】记录：时间流 / [7]每周总结 / [10年代] / 2015年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "b670d52ae90c43f58dd9bae84cca6c31",
+      "title": "2016年",
+      "path": "【0】记录：时间流 / [1]日记 / [10年代] / 2016年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "c7283536c2bd4ea98fe74402230b04f7",
+      "title": "2017年",
+      "path": "【0】记录：时间流 / [1]日记 / [10年代] / 2017年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "230c78b5c1ec4231a4b333342af0bb6e",
+      "title": "2018年",
+      "path": "【0】记录：时间流 / [1]日记 / [10年代] / 2018年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "748e7343e8bc4998b825a31cbdbd8e90",
+      "title": "2019年",
+      "path": "【0】记录：时间流 / [1]日记 / [10年代] / 2019年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "61662e1e9f4547b69e0d0a2509149c68",
+      "title": "2019年",
+      "path": "【0】记录：时间流 / [7]每周总结 / [10年代] / 2019年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "8966baee0cc44b0493ca10fcd4742727",
+      "title": "2020年",
+      "path": "【0】记录：时间流 / [1]日记 / [20年代] / 2020年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "2d5f9336934b4ab1a998cc156d94d55b",
+      "title": "2020年",
+      "path": "【0】记录：时间流 / [7]每周总结 / [20年代] / 2020年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "180ff43a8d514b65b3a85654f622269d",
+      "title": "2020年",
+      "path": "【0】记录：时间流 / [30]月度总结 / [20年代] / 2020年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "20fea7e72c6745b9b6f2b61343b86eb2",
+      "title": "2021年",
+      "path": "【0】记录：时间流 / [1]日记 / [20年代] / 2021年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "eacf7bf6a41a436bbae1a1e22ddd6814",
+      "title": "2021年",
+      "path": "【0】记录：时间流 / [7]每周总结 / [20年代] / 2021年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "42ff436eb91049129a293316be0754a5",
+      "title": "2021年",
+      "path": "【0】记录：时间流 / [30]月度总结 / [20年代] / 2021年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "85a7aad1d544470e8aae4764ce7aea97",
+      "title": "2022年",
+      "path": "【0】记录：时间流 / [1]日记 / [20年代] / 2022年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e7d795aa2272401091b5a7f496d0e3b7",
+      "title": "2022年",
+      "path": "【0】记录：时间流 / [7]每周总结 / [20年代] / 2022年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "13ea80dfeacb425d9f1391c344924cd8",
+      "title": "2022年",
+      "path": "【0】记录：时间流 / [30]月度总结 / [20年代] / 2022年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "0f421070754440a79f1780e37cc9eaec",
+      "title": "2023年",
+      "path": "【0】记录：时间流 / [1]日记 / [20年代] / 2023年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "022a7793c5c247218d80d1a4aef98bc4",
+      "title": "2023年",
+      "path": "【0】记录：时间流 / [7]每周总结 / [20年代] / 2023年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "115d8b2ed2db45c5a076bc87ff7a1089",
+      "title": "2023年",
+      "path": "【0】记录：时间流 / [30]月度总结 / [20年代] / 2023年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "eacbcc2b1c2c4fe88cab610b8f1b0b77",
+      "title": "2024年",
+      "path": "【0】记录：时间流 / [1]日记 / [20年代] / 2024年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "4f495ec6b640485a935f4c8a9cf1ca09",
+      "title": "2024年",
+      "path": "【0】记录：时间流 / [7]每周总结 / [20年代] / 2024年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "7b4fbdcbecba4d9d9595abe5e81afa86",
+      "title": "2024年",
+      "path": "【0】记录：时间流 / [30]月度总结 / [20年代] / 2024年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "37ef2135a5534c2bb9899605036d47eb",
+      "title": "2025年",
+      "path": "【0】记录：时间流 / [1]日记 / [20年代] / 2025年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "cc7634a5dae44c1d9ac3b342286c65ca",
+      "title": "2025年",
+      "path": "【0】记录：时间流 / [7]每周总结 / [20年代] / 2025年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "d51ef9b79ce947c499f38c7f436e389e",
+      "title": "2025年",
+      "path": "【0】记录：时间流 / [30]月度总结 / [20年代] / 2025年",
+      "depth": 4,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "3f4fad758da84233af3daa8a9792c865",
+      "title": "AI娘",
+      "path": "【2】记录：人生体验 / 「影视」观后感 / 短片 / AI娘",
+      "depth": 4,
+      "iconKey": "rose--sparkles",
+      "iconFile": "png/auto/rose--sparkles.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a8574483bbc7462199f9c45414b82859",
+      "title": "GTNH",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / GTNH",
+      "depth": 4,
+      "iconKey": "orange--cpu",
+      "iconFile": "png/auto/orange--cpu.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "faeda8f554f04d9ab88954a5e1c8af5e",
+      "title": "PY模组心得",
+      "path": "【3】记录：游戏体验 / 「工厂类」 / 【异星工厂】 / PY模组心得",
+      "depth": 4,
+      "iconKey": "orange--puzzle",
+      "iconFile": "png/auto/orange--puzzle.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a450732f2dee4600b597cf902d790f4f",
+      "title": "[1.0] 致远星之王",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【边缘世界】 / [1.0] 致远星之王",
+      "depth": 4,
+      "iconKey": "orange--flag",
+      "iconFile": "png/auto/orange--flag.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "d8a1b3a5fef14263adad4aa98c5fcb0d",
+      "title": "[1.1] 城市化与文明崛起",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【边缘世界】 / [1.1] 城市化与文明崛起",
+      "depth": 4,
+      "iconKey": "orange--building-2",
+      "iconFile": "png/auto/orange--building-2.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "67ae2b4142ff46ed984d553ef0b43777",
+      "title": "[1.3] 太空争霸",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【边缘世界】 / [1.3] 太空争霸",
+      "depth": 4,
+      "iconKey": "orange--rocket",
+      "iconFile": "png/auto/orange--rocket.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9fd1938fa06d4cc5ad8064bf6ff93ce5",
+      "title": "[1.3] 边缘世界：钢铁雄心",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【边缘世界】 / [1.3] 边缘世界：钢铁雄心",
+      "depth": 4,
+      "iconKey": "orange--swords",
+      "iconFile": "png/auto/orange--swords.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "916957ddbfb54ea5990c2ebacc1ee96b",
+      "title": "[1.6] 太空漫步",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【边缘世界】 / [1.6] 太空漫步",
+      "depth": 4,
+      "iconKey": "orange--moon",
+      "iconFile": "png/auto/orange--moon.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "2e838d7572454b22bb9093c385831616",
+      "title": "[1.7] 加速世界",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【边缘世界】 / [1.7] 加速世界",
+      "depth": 4,
+      "iconKey": "orange--zap",
+      "iconFile": "png/auto/orange--zap.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "fa763dad81144b1196e52ef8a6b0c355",
+      "title": "《上古卷轴》",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / AI写作 / 《上古卷轴》",
+      "depth": 4,
+      "iconKey": "rose--scroll-text",
+      "iconFile": "png/auto/rose--scroll-text.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "b03dd8455f8445eab8b346ac52a4de89",
+      "title": "《无限恐怖》",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / AI写作 / 《无限恐怖》",
+      "depth": 4,
+      "iconKey": "rose--ghost",
+      "iconFile": "png/auto/rose--ghost.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "83a1ba5e99b2486a8578686fbe707be5",
+      "title": "《高中模拟器》",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / AI写作 / 《高中模拟器》",
+      "depth": 4,
+      "iconKey": "rose--graduation-cap",
+      "iconFile": "png/auto/rose--graduation-cap.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "d3847f45db8440598c581416d9c66fc8",
+      "title": "【EW】团队共用信息",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [EpicWork] / 【EW】团队共用信息",
+      "depth": 4,
+      "iconKey": "orange--book-open",
+      "iconFile": "png/auto/orange--book-open.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "1093a0b4320c4dbe8664634834f18ab6",
+      "title": "【EW】废墟项目",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [EpicWork] / 【EW】废墟项目",
+      "depth": 4,
+      "iconKey": "orange--box",
+      "iconFile": "png/auto/orange--box.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "4d48360f31424b2890e90dd04bfa8bd6",
+      "title": "【EW】影视组笔记",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [EpicWork] / 【EW】影视组笔记",
+      "depth": 4,
+      "iconKey": "orange--film",
+      "iconFile": "png/auto/orange--film.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "d5f3b9a0617f4a4fbd9b8fef67912da0",
+      "title": "【EW】服务器维护心得",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [EpicWork] / 【EW】服务器维护心得",
+      "depth": 4,
+      "iconKey": "orange--server-cog",
+      "iconFile": "png/auto/orange--server-cog.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "7e8dc947a5a54395b3522b2b467d8487",
+      "title": "【EW】线下活动",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [EpicWork] / 【EW】线下活动",
+      "depth": 4,
+      "iconKey": "orange--party-popper",
+      "iconFile": "png/auto/orange--party-popper.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "143b9ff983274587b89a42c489ea9a80",
+      "title": "【手艺】开发项目",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [我的手艺] / 【手艺】开发项目",
+      "depth": 4,
+      "iconKey": "orange--code",
+      "iconFile": "png/auto/orange--code.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "b218ad6ca54e4f94b7bc995e6d28875d",
+      "title": "【手艺】活动相关",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [我的手艺] / 【手艺】活动相关",
+      "depth": 4,
+      "iconKey": "orange--party-popper",
+      "iconFile": "png/auto/orange--party-popper.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "d5919bba0445487fa3667c2f55dcf761",
+      "title": "【手艺】管理相关",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [我的手艺] / 【手艺】管理相关",
+      "depth": 4,
+      "iconKey": "orange--settings",
+      "iconFile": "png/auto/orange--settings.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9860c85882e1438da4c229dd5e2586d9",
+      "title": "世界之外",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【星穹铁道】 / 世界之外",
+      "depth": 4,
+      "iconKey": "orange--globe",
+      "iconFile": "png/auto/orange--globe.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a393338a8c68489da2370f94b77aa24e",
+      "title": "世界之外",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【原神】 / 世界之外",
+      "depth": 4,
+      "iconKey": "orange--globe",
+      "iconFile": "png/auto/orange--globe.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e6206de42fe74cbb9d807997cab9ee7a",
+      "title": "二创作品",
+      "path": "【3】记录：游戏体验 / 「冒险类」 / 【上古卷轴】 / 二创作品",
+      "depth": 4,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "c6f72c9626bf441b94ec45d21a4a3f37",
+      "title": "二创作品",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【星露谷】 / 二创作品",
+      "depth": 4,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "4bcfae3cdedf42b38763a2344ea5f1e4",
+      "title": "二创作品",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【源初之结】 / 二创作品",
+      "depth": 4,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5bc88933589741f9b311f6fc60c29876",
+      "title": "二创作品",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【因缘精灵】 / 二创作品",
+      "depth": 4,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "8397847de2cd458bb2afaec6f24e3d23",
+      "title": "二创作品",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【雨雾之都】 / 二创作品",
+      "depth": 4,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "ca2bfb2c36fc4e9d8b29cff4cf692d92",
+      "title": "二创作品",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【星布谷地】 / 二创作品",
+      "depth": 4,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "0689ec608c2b4f51b46e36f784b1d9d7",
+      "title": "二创作品",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 全家桶 / 二创作品",
+      "depth": 4,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "46ca1e175e3f434eba5dda19b0625f53",
+      "title": "二创作品",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【崩坏三】 / 二创作品",
+      "depth": 4,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5d8605f3cdba4846bc2e03bdd74f948d",
+      "title": "二创作品",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【绝区零】 / 二创作品",
+      "depth": 4,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "19102c664f194fa08d73938f68de65be",
+      "title": "二创作品",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【星穹铁道】 / 二创作品",
+      "depth": 4,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5743694a794c4063a109a6a9ec7357c9",
+      "title": "二创作品",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【原神】 / 二创作品",
+      "depth": 4,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "34112f7a952349ba8f2d3758c9aaa645",
+      "title": "人际交往",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 工具书籍 / 人际交往",
+      "depth": 4,
+      "iconKey": "rose--users",
+      "iconFile": "png/auto/rose--users.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "3b7073fc67194f72a647f91ff9f03f79",
+      "title": "他人作品",
+      "path": "【3】记录：游戏体验 / 「工厂类」 / 【工业巨头】 / 他人作品",
+      "depth": 4,
+      "iconKey": "orange--user-round",
+      "iconFile": "png/auto/orange--user-round.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "324aa213a30345a1ba7247e25cea8f90",
+      "title": "他人作品",
+      "path": "【3】记录：游戏体验 / 「工厂类」 / 【戴森球计划】 / 他人作品",
+      "depth": 4,
+      "iconKey": "orange--user-round",
+      "iconFile": "png/auto/orange--user-round.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "95345287d921404baa5b5a4b33607e23",
+      "title": "他人作品",
+      "path": "【3】记录：游戏体验 / 「工厂类」 / 【异星工厂】 / 他人作品",
+      "depth": 4,
+      "iconKey": "orange--user-round",
+      "iconFile": "png/auto/orange--user-round.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "95597a1c699c45daae536e577f41a177",
+      "title": "他人作品",
+      "path": "【3】记录：游戏体验 / 「工厂类」 / 【幸福工厂】 / 他人作品",
+      "depth": 4,
+      "iconKey": "orange--user-round",
+      "iconFile": "png/auto/orange--user-round.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a743470b1ccb43f98e5f8561a4fdbf67",
+      "title": "健康",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 工具书籍 / 健康",
+      "depth": 4,
+      "iconKey": "rose--heart-pulse",
+      "iconFile": "png/auto/rose--heart-pulse.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "da2f95a5171341438750e7966d00b86f",
+      "title": "勇者之章3",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / 勇者之章3",
+      "depth": 4,
+      "iconKey": "orange--swords",
+      "iconFile": "png/auto/orange--swords.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "780d45e14a4f447fa196a628ac7e1708",
+      "title": "化龙",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / 化龙",
+      "depth": 4,
+      "iconKey": "orange--flame",
+      "iconFile": "png/auto/orange--flame.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "4c559dd840744fe68fa7526d969921fe",
+      "title": "千星奇域",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【原神】 / 千星奇域",
+      "depth": 4,
+      "iconKey": "orange--sparkles",
+      "iconFile": "png/auto/orange--sparkles.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9ee4856c551e4c0294e768a578526033",
+      "title": "历史",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 工具书籍 / 历史",
+      "depth": 4,
+      "iconKey": "rose--scroll-text",
+      "iconFile": "png/auto/rose--scroll-text.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9634150c78e04a288c5ee3b2b9787824",
+      "title": "商业与职场",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 工具书籍 / 商业与职场",
+      "depth": 4,
+      "iconKey": "rose--briefcase",
+      "iconFile": "png/auto/rose--briefcase.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e3cc4023f54c46ecbfbf66e04f4e1daa",
+      "title": "天煞孤星",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / 天煞孤星",
+      "depth": 4,
+      "iconKey": "orange--star",
+      "iconFile": "png/auto/orange--star.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "6cc4824b2c074bc1853ab54ee9349033",
+      "title": "官方动画",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【雨雾之都】 / 官方动画",
+      "depth": 4,
+      "iconKey": "orange--clapperboard",
+      "iconFile": "png/auto/orange--clapperboard.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "cd043478963d4799ac3b63548e7be723",
+      "title": "官方视频",
+      "path": "【3】记录：游戏体验 / 「工厂类」 / 【戴森球计划】 / 官方视频",
+      "depth": 4,
+      "iconKey": "orange--video",
+      "iconFile": "png/auto/orange--video.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "bbf4a65891344d11903ff15b7aaf9b51",
+      "title": "官方视频",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【源初之结】 / 官方视频",
+      "depth": 4,
+      "iconKey": "orange--video",
+      "iconFile": "png/auto/orange--video.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "34f59787d38940f8b16a937275580160",
+      "title": "官方视频",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【因缘精灵】 / 官方视频",
+      "depth": 4,
+      "iconKey": "orange--video",
+      "iconFile": "png/auto/orange--video.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "3284140d719d4e6dbb5939ce472edb52",
+      "title": "官方视频",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【星布谷地】 / 官方视频",
+      "depth": 4,
+      "iconKey": "orange--video",
+      "iconFile": "png/auto/orange--video.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "26618d0ac6104c78a43861a49957cd08",
+      "title": "官方视频",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 全家桶 / 官方视频",
+      "depth": 4,
+      "iconKey": "orange--video",
+      "iconFile": "png/auto/orange--video.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "63198285dac64a4fb9408cfa6fdb9e3f",
+      "title": "官方视频",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【绝区零】 / 官方视频",
+      "depth": 4,
+      "iconKey": "orange--video",
+      "iconFile": "png/auto/orange--video.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "17b7bdbc051948f3ab8addb707d58fac",
+      "title": "官方视频",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【星穹铁道】 / 官方视频",
+      "depth": 4,
+      "iconKey": "orange--video",
+      "iconFile": "png/auto/orange--video.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "eefe35cd7a3d4a3faa0bcb28db5f4f7d",
+      "title": "官方视频",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【原神】 / 官方视频",
+      "depth": 4,
+      "iconKey": "orange--video",
+      "iconFile": "png/auto/orange--video.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "755dc33fc10745b7a3f0afc463c6a875",
+      "title": "建筑作品",
+      "path": "【3】记录：游戏体验 / 「冒险类」 / 【Terraria】 / 建筑作品",
+      "depth": 4,
+      "iconKey": "orange--building-2",
+      "iconFile": "png/auto/orange--building-2.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "785324479208434389dae531d6e7193c",
+      "title": "愚者",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / 愚者",
+      "depth": 4,
+      "iconKey": "orange--dices",
+      "iconFile": "png/auto/orange--dices.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "af6e36e10e7d4437b037219dd964ef39",
+      "title": "提瓦特游记",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【原神】 / 提瓦特游记",
+      "depth": 4,
+      "iconKey": "orange--map",
+      "iconFile": "png/auto/orange--map.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "93bab44570d54712a4ed74b199617f96",
+      "title": "攻略教程",
+      "path": "【3】记录：游戏体验 / 「冒险类」 / 【Terraria】 / 攻略教程",
+      "depth": 4,
+      "iconKey": "orange--book-open",
+      "iconFile": "png/auto/orange--book-open.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "efbfab0c96d346cca471bbc10efdaf19",
+      "title": "政治",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 工具书籍 / 政治",
+      "depth": 4,
+      "iconKey": "rose--landmark",
+      "iconFile": "png/auto/rose--landmark.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "e5d0f4fb82264fe7bb1494846e00130b",
+      "title": "文化艺术",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 工具书籍 / 文化艺术",
+      "depth": 4,
+      "iconKey": "rose--palette",
+      "iconFile": "png/auto/rose--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9611981e0dd64f03a862d4bee7c45339",
+      "title": "新生异土",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / 新生异土",
+      "depth": 4,
+      "iconKey": "orange--sprout",
+      "iconFile": "png/auto/orange--sprout.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "4aa6758f14a44901a843f20db628c06b",
+      "title": "新都游记",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【绝区零】 / 新都游记",
+      "depth": 4,
+      "iconKey": "orange--map",
+      "iconFile": "png/auto/orange--map.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "f411e2aaa1ef4eb98a8b56903d6b3a92",
+      "title": "星海游记",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【星布谷地】 / 星海游记",
+      "depth": 4,
+      "iconKey": "orange--map",
+      "iconFile": "png/auto/orange--map.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "480b0b2b03eb4785b681ee2a32ab21cf",
+      "title": "星海游记",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【星穹铁道】 / 星海游记",
+      "depth": 4,
+      "iconKey": "orange--map",
+      "iconFile": "png/auto/orange--map.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "ba17e18226964b328e6c31e3e5d55d77",
+      "title": "模组创作",
+      "path": "【3】记录：游戏体验 / 「冒险类」 / 【Terraria】 / 模组创作",
+      "depth": 4,
+      "iconKey": "orange--puzzle",
+      "iconFile": "png/auto/orange--puzzle.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "81b10f68eaad4b11a9fce6cfd0bdc677",
+      "title": "模组创作",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【边缘世界】 / 模组创作",
+      "depth": 4,
+      "iconKey": "orange--puzzle",
+      "iconFile": "png/auto/orange--puzzle.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "cdd9325d392c4a36be435a2de78f48e5",
+      "title": "涟漪之篇",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / 涟漪之篇",
+      "depth": 4,
+      "iconKey": "orange--waves",
+      "iconFile": "png/auto/orange--waves.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "31416d1561104409bacdcecabc0237b3",
+      "title": "科学",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 工具书籍 / 科学",
+      "depth": 4,
+      "iconKey": "rose--atom",
+      "iconFile": "png/auto/rose--atom.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "9369c5000882424bb167546994a52028",
+      "title": "自我管理",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 工具书籍 / 自我管理",
+      "depth": 4,
+      "iconKey": "rose--list-checks",
+      "iconFile": "png/auto/rose--list-checks.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "d1dea1fb38a0409eb419ac61b21d7edb",
+      "title": "艺术创作",
+      "path": "【3】记录：游戏体验 / 「冒险类」 / 【Terraria】 / 艺术创作",
+      "depth": 4,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "200e5d09d0d148c2a4b2c0d3714728c1",
+      "title": "艺术创作",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【模拟人生】 / 艺术创作",
+      "depth": 4,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "6e719aa2f07444358658eba61c35c8c0",
+      "title": "艺术创作",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【边缘世界】 / 艺术创作",
+      "depth": 4,
+      "iconKey": "orange--palette",
+      "iconFile": "png/auto/orange--palette.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "4afaad822d744d4198d9906279b26222",
+      "title": "落幕曲",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / 落幕曲",
+      "depth": 4,
+      "iconKey": "orange--sunset",
+      "iconFile": "png/auto/orange--sunset.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "350b048553a246dba8bd5d05adebf63a",
+      "title": "虚饰作品",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / 虚饰作品",
+      "depth": 4,
+      "iconKey": "orange--ghost",
+      "iconFile": "png/auto/orange--ghost.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "6fba56181c004756a0f0db848ecad00a",
+      "title": "认知学习",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 工具书籍 / 认知学习",
+      "depth": 4,
+      "iconKey": "rose--brain",
+      "iconFile": "png/auto/rose--brain.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "40e7e35d37fc43e1ad618aa4abf7a74d",
+      "title": "诡厄使徒：诸神黄昏",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / 诡厄使徒：诸神黄昏",
+      "depth": 4,
+      "iconKey": "orange--skull",
+      "iconFile": "png/auto/orange--skull.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "55c343b0b44a4f5fb5db9a0db9bbdc8d",
+      "title": "软件开发",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 工具书籍 / 软件开发",
+      "depth": 4,
+      "iconKey": "rose--code",
+      "iconFile": "png/auto/rose--code.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "bb75b1fefec3460dbf039f047cc6235b",
+      "title": "过去的旅途",
+      "path": "【3】记录：游戏体验 / 「米哈游」 / 【原神】 / 过去的旅途",
+      "depth": 4,
+      "iconKey": "orange--history",
+      "iconFile": "png/auto/orange--history.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "ce0e6f53c7cd4006a3ec0461fcb59ce6",
+      "title": "逆转未来",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / 逆转未来",
+      "depth": 4,
+      "iconKey": "orange--rotate-ccw",
+      "iconFile": "png/auto/orange--rotate-ccw.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "8f54796ca044424684b23b1cc0608cf2",
+      "title": "通天之路",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / 通天之路",
+      "depth": 4,
+      "iconKey": "orange--route",
+      "iconFile": "png/auto/orange--route.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "68eb1bda254f4f08831a9d4b665bc574",
+      "title": "金融理财",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 工具书籍 / 金融理财",
+      "depth": 4,
+      "iconKey": "rose--banknote",
+      "iconFile": "png/auto/rose--banknote.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "d4ca12809aa847a682423389cb9dad1e",
+      "title": "魔女之泉·归寂",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / 魔女之泉·归寂",
+      "depth": 4,
+      "iconKey": "orange--droplet",
+      "iconFile": "png/auto/orange--droplet.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a81cc72e6cd24263a92850758acef22e",
+      "title": "MOD体验",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【边缘世界】 / [1.3] 边缘世界：钢铁雄心 / MOD体验",
+      "depth": 5,
+      "iconKey": "orange--puzzle",
+      "iconFile": "png/auto/orange--puzzle.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "0cea1d30021f4a6d852c46f4e5454549",
+      "title": "【计划】《GTD：Get Things Done》",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 工具书籍 / 自我管理 / 【计划】《GTD：Get Things Done》",
+      "depth": 5,
+      "iconKey": "rose--clipboard-list",
+      "iconFile": "png/auto/rose--clipboard-list.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "5c8ecc626cf547a79e658ade2f8103e3",
+      "title": "他人视频分析",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [EpicWork] / 【EW】影视组笔记 / 他人视频分析",
+      "depth": 5,
+      "iconKey": "orange--search",
+      "iconFile": "png/auto/orange--search.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "f71976df6ee74d5e95026b3005519b1f",
+      "title": "商业化与合作",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [EpicWork] / 【EW】团队共用信息 / 商业化与合作",
+      "depth": 5,
+      "iconKey": "orange--handshake",
+      "iconFile": "png/auto/orange--handshake.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "28049aaca8d0494caf4a20bb8f4ebdc5",
+      "title": "第1轮",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / AI写作 / 《无限恐怖》 / 第1轮",
+      "depth": 5,
+      "iconKey": "rose--refresh-cw",
+      "iconFile": "png/auto/rose--refresh-cw.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "bf8b3a5618534d9a8c82f40b93ef603e",
+      "title": "第2轮",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / AI写作 / 《无限恐怖》 / 第2轮",
+      "depth": 5,
+      "iconKey": "rose--refresh-cw",
+      "iconFile": "png/auto/rose--refresh-cw.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "388646780d584baa9505aca09cc44c0f",
+      "title": "第3轮",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / AI写作 / 《无限恐怖》 / 第3轮",
+      "depth": 5,
+      "iconKey": "rose--refresh-cw",
+      "iconFile": "png/auto/rose--refresh-cw.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a415d6b3cb9c4267b2466209629f7742",
+      "title": "管理制度",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [EpicWork] / 【EW】团队共用信息 / 管理制度",
+      "depth": 5,
+      "iconKey": "orange--scale",
+      "iconFile": "png/auto/orange--scale.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "cd9bfaab3b574a62a67915d78328447c",
+      "title": "组织架构",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [EpicWork] / 【EW】团队共用信息 / 组织架构",
+      "depth": 5,
+      "iconKey": "orange--network",
+      "iconFile": "png/auto/orange--network.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "17101887d7c34190b6fde477571db093",
+      "title": "脚本：V1一键收集",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / 愚者 / 脚本：V1一键收集",
+      "depth": 5,
+      "iconKey": "orange--file-code",
+      "iconFile": "png/auto/orange--file-code.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "fd89a372bffb46d59b9ae210bfc1268d",
+      "title": "脚本：V2简化收集",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / 整合包体验 / 愚者 / 脚本：V2简化收集",
+      "depth": 5,
+      "iconKey": "orange--file-code",
+      "iconFile": "png/auto/orange--file-code.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "d2c615fb5c924877a4e17a28810c0a88",
+      "title": "黑科技",
+      "path": "【3】记录：游戏体验 / 「Minecraft」 / [我的手艺] / 【手艺】活动相关 / 黑科技",
+      "depth": 5,
+      "iconKey": "orange--zap",
+      "iconFile": "png/auto/orange--zap.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "a81a6f02801548e88ef6d7db8a20c250",
+      "title": "略去部分",
+      "path": "【2】记录：人生体验 / 「书籍」读后感 / 工具书籍 / 自我管理 / 【计划】《GTD：Get Things Done》 / 略去部分",
+      "depth": 6,
+      "iconKey": "rose--scissors",
+      "iconFile": "png/auto/rose--scissors.png",
+      "beforeIcon": ""
+    }
+  ]
+}
