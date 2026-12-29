@@ -1,0 +1,263 @@
+--- work/mobile-fixes-2026-12-25/backup/schema.ts	2026-12-25 07:49:33.133441800 +0800
++++ work/joplin-android-3.7.15/packages/editor/ProseMirror/schema.ts	2026-12-25 07:49:50.731868400 +0800
+@@ -1,3 +6,20 @@
+ import { hasProtocol } from '@joplin/utils/url';
+ import { isResourceUrl } from '@joplin/lib/models/utils/resourceUtils';
+ import { nodeSpecs as detailsNodes } from './plugins/detailsPlugin';
++
++// Imported notes may use inline styles (`<span style="font-weight: bold;">`)
++// instead of `<strong>`/`<em>`; without these rules ProseMirror drops the formatting.
++const isBoldFontWeight = (value: unknown) => {
++	const weight = String(value).trim().toLowerCase();
++	if (weight === 'bold' || weight === 'bolder') return true;
++	const numericWeight = Number(weight);
++	return Number.isFinite(numericWeight) && numericWeight >= 600;
++};
++
++const isItalicFontStyle = (value: unknown) => {
++	const fontStyle = String(value).trim().toLowerCase();
++	return fontStyle === 'italic' || fontStyle === 'oblique';
++};
+@@ -169,11 +183,25 @@
+ 
+ const marks = {
+ 	strong: {
+-		parseDOM: [{ tag: 'strong' }, { tag: 'b' }],
++		parseDOM: [
++			{ tag: 'strong' },
++			{ tag: 'b' },
++			{
++				style: 'font-weight',
++				getAttrs: (value: string) => isBoldFontWeight(value) ? {} : false,
++			},
++		],
+ 		toDOM: () => domOutputSpecs.strong,
+ 	},
+ 	emphasis: {
+-		parseDOM: [{ tag: 'em' }],
++		parseDOM: [
++			{ tag: 'em' },
++			{ tag: 'i' },
++			{
++				style: 'font-style',
++				getAttrs: (value: string) => isItalicFontStyle(value) ? {} : false,
++			},
++		],
+ 		toDOM: () => domOutputSpecs.emphasis,
+ 	},
+ 	code: {
+--- work/mobile-fixes-2026-12-25/backup/WebDavApi.ts	2026-12-25 07:49:33.135296600 +0800
++++ work/joplin-android-3.7.15/packages/lib/WebDavApi.ts	2026-12-25 07:50:03.981689000 +0800
+@@ -1,7 +1,9 @@
+ import Logger from '@joplin/utils/Logger';
+ import shim, { FetchOptions } from './shim';
+ // eslint-disable-next-line @typescript-eslint/no-explicit-any -- xml2js options and parsed result are both heterogeneous (caller decides tag normalisation; output mirrors XML structure)
+-const parseXmlString: (xml: string, options: any, callback: (error: Error | null, result: any)=> void)=> void = require('xml2js').parseString;
++const xml2js: any = require('xml2js');
++const XML_PARSE_CHUNK_SIZE = 64 * 1024;
++const yieldToMainThread = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+ import JoplinError from './JoplinError';
+ // eslint-disable-next-line @typescript-eslint/no-explicit-any -- url-parse returns a Url object structurally; we use it as a constructor with property access
+ const URL: any = require('url-parse');
+@@ -169,13 +169,37 @@
+ 			attrNameProcessors: [nameProcessor],
+ 			attrValueProcessors: [attrValueProcessor],
+ 		};
++
++		if (!xml || !xml.trim()) return null;
++		const xmlContent = xml.charCodeAt(0) === 0xFEFF ? xml.slice(1) : xml;
+ 
++		// Parse in chunks and yield between them. A full WebDAV listing is tens of
++		// megabytes and a synchronous parse blocks the JS thread for a long time on
++		// mobile (making the UI unresponsive).
++		const parser = new xml2js.Parser(options);
+ 		return new Promise((resolve) => {
+-			parseXmlString(xml, options, (error, result) => {
+-				if (error) {
+-					resolve(null); // Error handled by caller which will display the XML text (or plain text) if null is returned from this function
+-					return;
+-				}
++			let settled = false;
++			const finish = (result: JsonValue) => {
++				if (settled) return;
++				settled = true;
+ 				resolve(result);
+-			});
++			};
++
++			parser.on('end', (result: JsonValue) => finish(result));
++			parser.on('error', () => finish(null)); // Error handled by caller which will display the XML text (or plain text) if null is returned from this function
++
++			const parseChunks = async () => {
++				try {
++					for (let offset = 0; offset < xmlContent.length && !settled; offset += XML_PARSE_CHUNK_SIZE) {
++						parser.saxParser.write(xmlContent.substring(offset, offset + XML_PARSE_CHUNK_SIZE));
++						if (offset + XML_PARSE_CHUNK_SIZE < xmlContent.length) await yieldToMainThread();
++					}
++					if (!settled) parser.saxParser.close();
++				} catch (error) {
++					finish(null);
++				}
++			};
++			void parseChunks();
+ 		});
+ 	}
+ 
+--- work/mobile-fixes-2026-12-25/backup/Note.tsx	2026-12-25 07:49:33.136676200 +0800
++++ work/joplin-android-3.7.15/packages/app-mobile/components/screens/Note/Note.tsx	2026-12-25 07:53:07.373857900 +0800
+@@ -1,3 +194,7 @@
+ 	private selection: SelectionRange;
+ 	private menuOptionsCache_: Record<string, MenuOption[]>;
+ 	private focusUpdateIID_: ReturnType<typeof setTimeout> | null;
++	private flushSyncTimeout_: ReturnType<typeof setTimeout> | null = null;
+@@ -774,6 +775,7 @@
+ 		shared.uninstallResourceHandling(this.refreshResource);
+ 
+ 		void this.saveActionQueue(this.state.note.id).processAllNow();
++		this.flushEditSyncAfterEditorExit_();
+ 
+ 		// It cannot theoretically be undefined, since componentDidMount should always be called before
+ 		// componentWillUnmount, but with React Native the impossible often becomes possible.
+@@ -883,6 +885,42 @@
+ 		if (this.reloadInProgress_) return;
+ 		const editorNoteReloadTimeRequest = this.props.editorNoteReloadTimeRequest;
+ 		this.saveActionQueue(state.note.id).push(this.makeSaveAction(state, editorNoteReloadTimeRequest));
++	}
++
++	// Leaving the editor means editing is finished, so flush the pending edit
++	// sync instead of waiting for `syncAsYouTypeInterval`. The delay lets the
++	// debounced editor change and the save queue finish first.
++	private flushEditSyncAfterEditorExit_() {
++		const noteId = this.state.note?.id;
++		if (this.flushSyncTimeout_) clearTimeout(this.flushSyncTimeout_);
++		this.flushSyncTimeout_ = setTimeout(async () => {
++			this.flushSyncTimeout_ = null;
++			try {
++				if (!noteId) return;
++				const saveQueue = this.saveActionQueue(noteId);
++				let hadPendingSave = !saveQueue.isEmpty;
++				await saveQueue.processAllNow();
++				if (this.state.note?.id === noteId && this.isModified()) {
++					await this.saveNoteButton_press();
++					hadPendingSave = true;
++				}
++				if (!Setting.value('sync.target')) return;
++				if (!hadPendingSave && !reg.hasPendingEditSync()) return;
++
++				if (hadPendingSave) {
++					// Let the NOTE_UPDATE_ONE middleware schedule its sync before we
++					// replace the 15-second timer with an immediate one.
++					const start = Date.now();
++					while (!reg.hasPendingEditSync() && Date.now() - start < 2000) {
++						await new Promise(resolve => setTimeout(resolve, 50));
++					}
++				}
++
++				await reg.flushPendingEditSync();
++			} catch (error) {
++				logger.warn('Could not flush sync after leaving the editor:', error);
++			}
++		}, 800);
+ 	}
+ 
+ 	private async saveNoteButton_press(folderId: string = null) {
+@@ -1716,6 +1754,13 @@
+ 		const isSwitchingToEdit = this.state.mode === 'view';
+ 		void CommandService.instance().execute('toggleVisiblePanes');
+ 		if (isSwitchingToEdit) {
++			if (this.flushSyncTimeout_) {
++				clearTimeout(this.flushSyncTimeout_);
++				this.flushSyncTimeout_ = null;
++			}
+ 			this.doFocusUpdate_ = true;
++		} else {
++			this.flushEditSyncAfterEditorExit_();
+ 		}
+ 	};
+--- work/mobile-fixes-2026-12-25/backup/registry.ts	2026-12-25 07:49:33.138148100 +0800
++++ work/joplin-android-3.7.15/packages/lib/registry.ts	2026-12-25 07:55:05.821902200 +0800
+@@ -1,3 +18,7 @@
+ 	private showErrorMessageBoxHandler_: (message: string)=> void;
+ 	private scheduleSyncId_: ReturnType<typeof shim.setTimeout> = null;
+ 	private recurrentSyncId_: ReturnType<typeof shim.setInterval> = null;
++	private immediateSyncRequested_ = false;
+@@ -71,6 +72,34 @@
+ 	// typing do not upload intermediate versions. Applies to desktop and mobile.
+ 	public syncAsYouTypeInterval() {
+ 		return 15 * 1000;
++	}
++
++	// True when an edit-triggered sync is waiting for its delay or for a running
++	// sync to finish.
++	public hasPendingEditSync() {
++		return !!this.scheduleSyncId_ || this.waitForReSyncCalls_.length > 0;
+ 	}
++
++	// Run an edit-triggered sync now instead of waiting for its delay. Used when
++	// the user finishes editing and leaves the editor or the app.
++	public flushPendingEditSync = async () => {
++		if (!Setting.value('sync.target') || !this.hasPendingEditSync()) return;
++		this.logger().info('Flushing pending edit sync');
++		this.immediateSyncRequested_ = true;
++		try {
++			const syncOptions = { syncSteps: Synchronizer.partialSyncSteps };
++			if (!(await this.syncTarget().syncStarted())) {
++				void this.scheduleSync(0, syncOptions, true);
++			} else {
++				// Queueing waiters may already have scheduled a delayed sync; the
++				// immediate request makes them run right after the current sync.
++				void this.waitForSyncFinishedThenSync(0, syncOptions, true);
++			}
++		} catch (error) {
++			this.immediateSyncRequested_ = false;
++			throw error;
++		}
++	};
+ 
+ 	public defaultScheduleInterval() {
+@@ -114,6 +142,7 @@
+ 
+ 		try {
+ 			if (delay === null) delay = this.defaultScheduleInterval();
++			if (this.immediateSyncRequested_ && delay > 0) delay = 0;
+ 			if (syncOptions === null) syncOptions = {};
+ 
+ 			let promiseResolve: ((value?: unknown)=> void) = null;
+@@ -143,6 +172,7 @@
+ 			this.logger().debug('Scheduling sync operation...', delay);
+ 
+ 			const timeoutCallback = async () => {
++				this.immediateSyncRequested_ = false;
+ 				this.timerCallbackCalls_.push(true);
+ 				let newContext;
+ 
+@@ -280,6 +310,7 @@
+ 	}
+ 
+ 	private cancelTimers_() {
++		this.immediateSyncRequested_ = false;
+ 		if (this.recurrentSyncId_) {
+ 			shim.clearInterval(this.recurrentSyncId_);
+ 			this.recurrentSyncId_ = null;
+--- work/mobile-fixes-2026-12-25/backup/file-api-driver-webdav.js	2026-12-25 07:51:22.747044300 +0800
++++ work/joplin-android-3.7.15/packages/lib/file-api-driver-webdav.js	2026-12-25 07:51:22.847636000 +0800
+@@ -116,7 +116,12 @@
+ 		return rtrimSlashes(ltrimSlashes(output));
+ 	}
+ 
+-	statsFromResources_(resources) {
++	async statsFromResources_(resources) {
+ 		const relativeBaseUrl = this.api().relativeBaseUrl();
+ 		const baseUrl = this.api().baseUrl();
+ 		const output = [];
+ 		for (let i = 0; i < resources.length; i++) {
++			if (i > 0 && i % 1000 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+@@ -139,7 +140,7 @@
+ 
+ 		const resources = this.api().arrayFromJson(result, ['d:multistatus', 'd:response']);
+ 
+-		const stats = this.statsFromResources_(resources).map((stat) => {
++		const stats = (await this.statsFromResources_(resources)).map((stat) => {
+ 			if (path && stat.path.indexOf(`${path}/`) === 0) {
+ 				const s = stat.path.substr(path.length + 1);
+ 				if (s.split('/').length === 1) {

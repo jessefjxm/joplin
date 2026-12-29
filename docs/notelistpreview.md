@@ -1,7 +1,7 @@
 # Note list (Preview) 动态高度 + 中文摘录修复（Joplin 3.7.27）
 
 > 适用：`D:\Program\Joplin`（profile `D:\Program\Joplin\JoplinProfile`）。
-> 当前正式状态（2026-12-22 15:04）：见第 9 节（固定 134px 高度 + 缩略图缓存/异步生成/刷新）。第 1–8 节是早期动态高度/异步队列的历史记录，其中的“动态高度”和“异步队列后等滚动刷新”已被第 9 节取代；`itemSizeHeight` 当前为 `134`，不再是 `106`。
+> 当前正式状态（2026-12-23 11:40）：第 9 节（固定 134px 高度 + 缩略图缓存/异步生成/刷新） + 第 10 节（同步/资源晚到时的缩略图自动刷新，插件 `work/notelistpreview-syncfix.jpl`）。第 1–8 节是早期动态高度/异步队列的历史记录，其中的“动态高度”和“异步队列后等滚动刷新”已被第 9 节取代；`itemSizeHeight` 当前为 `134`，不再是 `106`。
 
 ## 1. 为什么不能只改插件
 
@@ -148,3 +148,35 @@ Joplin 本体的 `main-html.bundle.js`；只改 CSS 会让高度表和实际 DOM
 ### 重做 / 回滚
 
 重做见 `work/notelist-thumb/patch-plugin-thumbs.mjs`、`patch-app-thumbs.mjs`、`build-app-asar.mjs`；回滚：停 Joplin，把旧 asar 和旧 `.jpl` 复制回去，删除（送回收站）profile 插件 cache，DB 设置 `itemSizeHeight` 改回 `106`，重启。
+
+## 10. 2026-12-23 11:40 同步/资源晚到时的缩略图自动刷新
+
+版本：`work/notelistpreview-syncfix.jpl`（sha256 `301F5837…`，源码 `work/notelistpreview-thumbfix-v2/`，补丁脚本仍是 `work/notelist-thumb/patch-plugin-thumbs.mjs`，输出目录改为 `work/notelistpreview-thumbfix-v2/`）；app.asar 无改动（沿用 `work/notelist-thumb/app-3.7.27-notelist-thumbfix.asar` 的运行时命令）。
+
+### 症状与根因（2026-12-23 11:21–11:26 实测日志）
+
+- 用户在手机端上传图片，桌面在 11:22:10 同步到日记 2026.12.22 的正文，卡片随即重绘；但 3 个图片资源元数据到 11:24:14 才建立、文件到 11:26:02–07 才落盘。卡片重绘时 `getResourcePreview` 拿不到资源记录（`hasImage=false`），不排队、不占位，也没有后续触发；缩略图直到手动切换卡片再次调用 `onRenderNote` 才生成（缓存文件时间 11:25:13，与切换动作吻合）。
+- 另一个死路：若资源已存在但图片文件尚未下载，旧逻辑失败 3 次后把该资源在本次会话内永久跳过（`count>=3`），文件到位也不会再生成；`scheduleThumbRefresh` 的 early return 也会让较长的退避定时器压住更短的轮询。
+- 缓存以本地 `updated_time` 作版本：同步完成下载时 Joplin 会更新本地 `updated_time`（如 11:21:13→11:26:07），已有缩略图会被误判过期重新生成。
+
+### 修复（仅插件）
+
+- 笔记正文里按图片语法（Markdown `![](:/id)` 与 `<img src=":/id">`）解析图片引用；当这些引用在 `notes/:id/resources` 里还查不到时，记 `hasMissing` 并每 10 秒调度一次可见卡片刷新（只对真正缺失的图片引用轮询，普通的 `:/noteId` 内部笔记链接不触发轮询；已用测试 profile 357 篇笔记校验，7 篇仅含笔记链接的笔记无误报）。
+- 删除 `count>=3` 永久跳过；失败退避 3/6/12/24/30 秒封顶，卡片可见期间持续重试，资源文件到位后自动生成缩略图。
+- `scheduleThumbRefresh` 改为“更早的截止时间优先”，短轮询不会被已有长定时器压住。
+- 缩略图缓存版本改用 `user_updated_time`（缺失时回退 `updated_time`），资源查询 fields 增加 `user_updated_time`，避免本地同步元数据更新导致缓存失效；失败键仍用本地 `updated_time`，下载完成导致本地时间变化时会自然重置重试计数。
+- 插件 init 注册 `joplin.workspace.onResourceChange` 与 `onSyncComplete`（若 API 存在），事件做 1 秒尾部防抖后触发刷新，覆盖仅资源变化/同步结束的场景；包装 try/catch，仅 verbose 记录失败。
+
+### 验证
+
+- 隔离实例 `work/notelist-thumb-test/profile`（357 篇日记，`--alt-instance-id notelist-thumb-test`，CDP 9337，使用 `D:\joplin-test-app-thumbfix`）：把首条可见卡片 `2026.9.14 周一 又得上班` 的 3 张图片文件与缩略图缓存移出后启动，卡片显示占位块；插件日志记录同一资源连续 4+ 次 `ENOENT`（11:33:59、11:34:02、11:34:09、11:34:21、11:34:45，旧逻辑第 3 次后就会永久放弃）；11:34:49.98 放回 3 个 `.webp` 文件，不点击/不切换，11:35:02 卡片自动变为 `img.thumbnail`（f839…jpg，约 12 秒）；随后 977…jpg 也在 11:35:05 生成。
+- 正式 profile：11:40:38 日志 `Starting plugin: io.github.jackgruber.notelistpreview`、11:40:39 onStart 完成；缓存 `cache/io.github.jackgruber.notelistpreview/index.js` sha256 `d9ca3d6b…` 与补丁源一致；41184 ping 200，同步已恢复。
+- 备份：旧插件包 `work/notelist-thumb/backup/io.github.jackgruber.notelistpreview.before-syncfix-20261223.jpl`（sha256 `97ABD917…`，即 2026-12-22 thumbfix 版）；旧插件 cache `work/notelist-thumb/backup/cache-io.github.jackgruber.notelistpreview-before-syncfix-20261223/`、v1 缓存 `...-v1-20261223/`。
+- 正则校验：`work/notelist-thumb-test/check-imgs.mjs` 对测试 profile 前 400 篇笔记（实际 357 篇）扫描，`withImages=350`、`withNoteLinksOnly=7`、`falsePositive=0`。
+- 本轮经验与教训汇总：`经验心得.md` 第 15 节（同步时序、测试阈值、同步间隔语义、文档状态清理与后台启动坑）。
+
+### 重做 / 回滚
+
+- 重做：运行 `node work/notelist-thumb/patch-plugin-thumbs.mjs` 生成 `work/notelistpreview-thumbfix-v2/`；在源目录执行 `tar -cf ..\notelistpreview-syncfix.jpl index.js manifest.json webview.css index.js.LICENSE.txt locales`（不要用 zip）；停 Joplin，备份并替换 `JoplinProfile\plugins\io.github.jackgruber.notelistpreview.jpl`，移走 `JoplinProfile\cache\io.github.jackgruber.notelistpreview`（送回收站/移走），重启。
+- 回滚：停 Joplin，把 `before-syncfix-20261223.jpl` 复制回插件文件，移走插件 cache，重启；app.asar 无需回滚。
+- 注意：安装时曾先用临时计划任务启动（清除 DSH 继承的 `ELECTRON_RUN_AS_NODE` 才能启动成功）；临时任务 `DSH-JoplinRestart-Temp` 已删除。

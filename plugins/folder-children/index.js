@@ -283,7 +283,7 @@ async function fetchAllFolders(force = false) {
 		const all = [];
 		for (let page = 1; page <= MAX_FOLDER_PAGES; page++) {
 			const result = await joplin.data.get(['folders'], {
-				fields: ['id', 'title', 'parent_id', 'user_updated_time'],
+				fields: ['id', 'title', 'parent_id', 'user_updated_time', 'deleted_time'],
 				limit: 100,
 				page,
 			});
@@ -301,6 +301,58 @@ async function fetchAllFolders(force = false) {
 	} finally {
 		folderRequest = null;
 	}
+}
+
+const MAX_FOLDER_SEARCH_RESULTS = 30;
+
+function normalizeFolderSearchText(value) {
+	return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function folderPathString(folders, folderId) {
+	const byId = new Map(folders.map(folder => [folder.id, folder]));
+	const titles = [];
+	let current = folderId ? byId.get(folderId) : null;
+	let guard = 0;
+	while (current && guard < 100) {
+		titles.unshift(current.title || '未命名文件夹');
+		current = current.parent_id ? byId.get(current.parent_id) : null;
+		guard++;
+	}
+	return titles.join(' / ');
+}
+
+// Match folders by title for the note-list search box. Unlike Joplin's note
+// search, which only searches notes, this gives the user a way to jump to a
+// notebook by typing its name. The search is global and ignores the note
+// search scope, because its main purpose is navigation to any notebook.
+function findMatchingFolders(folders, rawQuery) {
+	const query = String(rawQuery || '').trim();
+	if (!query) return [];
+	const queryNorm = normalizeFolderSearchText(query);
+	const tokens = queryNorm.split(/\s+/).filter(Boolean);
+	if (!tokens.length) return [];
+
+	const activeFolders = folders.filter(folder => !folder.deleted_time);
+	const matched = activeFolders.filter(folder => {
+		const title = normalizeFolderSearchText(folder.title);
+		return tokens.every(token => title.includes(token));
+	});
+	const rank = folder => {
+		const title = normalizeFolderSearchText(folder.title);
+		if (title === queryNorm) return 0;
+		if (title.startsWith(queryNorm)) return 1;
+		return 2;
+	};
+	matched.sort((a, b) => rank(a) - rank(b)
+		|| String(a.title || '').localeCompare(String(b.title || ''), 'zh-CN')
+		|| String(a.id).localeCompare(String(b.id)));
+
+	return matched.slice(0, MAX_FOLDER_SEARCH_RESULTS).map(folder => ({
+		id: folder.id,
+		title: folder.title || '未命名文件夹',
+		path: folderPathString(folders, folder.parent_id),
+	}));
 }
 
 function clampMaxVisibleFolders(value) {
@@ -556,6 +608,15 @@ joplin.plugins.register({
 					scheduleRefresh();
 				}
 				return { ok: true };
+			}
+			if (message.type === 'searchFolders') {
+				try {
+					const folders = await fetchAllFolders();
+					return { ok: true, results: findMatchingFolders(folders, message.query) };
+				} catch (error) {
+					console.warn('[folder-children] searchFolders failed:', error);
+					return { ok: false, error: String(error), results: [] };
+				}
 			}
 			if (message.type === 'panelReady') {
 				panelReady = true;

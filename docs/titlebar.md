@@ -15,3 +15,16 @@
 回滚：停 Joplin，把 `work/titlebar/backup/app.asar-before-titlebar-20261222.asar` 复制回 `D:\Program\Joplin\resources\app.asar`，重启；同时可把主题回退到 v8/v7 版。
 
 注意：顶部菜单仍由 Joplin 原生菜单对象提供；只是改为按钮弹出。Joplin 更新会覆盖 app.asar 补丁，需要重跑。
+
+## 全屏插件对话框点击被顶栏拖拽区拦截（2026-12-24 修复）
+
+`#joplin-custom-topbar` 的 38px `-webkit-app-region: drag` 在 js-draw/Freehand Drawing 全屏对话框覆盖顶栏后仍参与命中测试，导致绘图工具栏（退出、保存、画笔等）中心区域点击被吞掉。`userchrome.css` 末尾已加规则：
+
+```css
+body:has(.user-webview-dialog) #joplin-custom-topbar {
+  -webkit-app-region: no-drag !important;
+  pointer-events: none !important;
+}
+```
+
+对话框关闭后规则自动失效，顶栏恢复拖动/点击。详见 `work/drawing-tool-fix-20261224/README.md`；改顶栏高度、拖拽区或对话框层级时要保留这条规则。

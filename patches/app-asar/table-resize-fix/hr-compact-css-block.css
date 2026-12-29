@@ -1,0 +1,13 @@
+
+/* Compact horizontal-rule spacing in Rich Text (2026-12-23) */
+.mce-content-body.jop-tinymce hr {
+  margin: 0.6em 0 !important;
+}
+.mce-content-body.jop-tinymce hr + h1,
+.mce-content-body.jop-tinymce hr + h2,
+.mce-content-body.jop-tinymce hr + h3,
+.mce-content-body.jop-tinymce hr + h4,
+.mce-content-body.jop-tinymce hr + h5,
+.mce-content-body.jop-tinymce hr + h6 {
+  margin-top: 0.35em !important;
+}

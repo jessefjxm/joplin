@@ -226,6 +226,41 @@
 		}
 	`;
 
+	// Folder matches shown above the note list while the search box contains
+	// text. Reuse the inline folder-card look so both parts of the plugin stay
+	// visually consistent.
+	const FOLDER_SEARCH_STYLE = INLINE_STYLE.replace(/#fc-inline-folders/g, '#fc-folder-search') + `
+		#fc-folder-search {
+			flex: 0 0 auto;
+			width: 100%;
+			box-sizing: border-box;
+			border-top: 1px solid rgba(128, 128, 128, .14);
+			border-bottom: 1px solid rgba(128, 128, 128, .18);
+		}
+		#fc-folder-search .fc-folder-search-title {
+			flex: 0 0 auto;
+			padding: 6px 14px 2px;
+			font-size: 11px;
+			font-weight: 600;
+			line-height: 16px;
+			color: var(--muted);
+			user-select: none;
+		}
+		#fc-folder-search .folder-list {
+			max-height: 190px;
+			overflow-y: auto;
+		}
+		#fc-folder-search .folder-row {
+			padding: 3px 9px;
+		}
+		#fc-folder-search .folder-name mark {
+			background: rgba(76, 141, 246, .22);
+			color: inherit;
+			border-radius: 2px;
+			padding: 0 1px;
+		}
+	`;
+
 	function getApi() {
 		return window.webviewApi;
 	}
@@ -608,6 +643,206 @@
 		}
 	}
 
+	function readSearchQuery() {
+		if (!parentDoc) return '';
+		try {
+			const input = parentDoc.querySelector('.rli-noteList .search-bar input[type="search"]');
+			if (!input) return '';
+			return String(input.value || '').trim();
+		} catch (error) {
+			return '';
+		}
+	}
+
+	function ensureFolderSearchStyle() {
+		if (!parentDoc || !parentDoc.head) return;
+		let style = parentDoc.getElementById('fc-folder-search-style');
+		if (!style) {
+			style = parentDoc.createElement('style');
+			style.id = 'fc-folder-search-style';
+			parentDoc.head.appendChild(style);
+		}
+		if (style.textContent !== FOLDER_SEARCH_STYLE) style.textContent = FOLDER_SEARCH_STYLE;
+	}
+
+	// The hidden plugin panel's theme can be stale while searching (the folder
+	// panel is hidden and its iframe is updated with a neutral context), so
+	// derive the card theme from Joplin's actual surface behind the note list.
+	function readThemeMode(notesList) {
+		try {
+			const view = parentDoc.defaultView;
+			let el = notesList || parentDoc.body;
+			while (el) {
+				const bg = view.getComputedStyle(el).backgroundColor;
+				const match = bg.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/);
+				if (match && (match[4] === undefined || Number(match[4]) > 0.1)) {
+					const luminance = 0.299 * Number(match[1]) + 0.587 * Number(match[2]) + 0.114 * Number(match[3]);
+					return luminance < 128 ? 'fc-dark' : 'fc-light';
+				}
+				el = el.parentElement;
+			}
+		} catch (error) {
+			// Fall through to the default light card styling.
+		}
+		return 'fc-light';
+	}
+
+	function createFolderSearchContainer() {
+		const container = parentDoc.createElement('div');
+		container.id = 'fc-folder-search';
+		container.dataset.fcOwner = owner;
+
+		const title = parentDoc.createElement('div');
+		title.className = 'fc-folder-search-title';
+		title.textContent = '匹配的笔记本';
+		container.appendChild(title);
+
+		const list = parentDoc.createElement('div');
+		list.className = 'folder-list';
+		container.appendChild(list);
+
+		container.addEventListener('click', handleFolderClick, true);
+		return container;
+	}
+
+	function appendHighlightedTitle(target, text, query) {
+		const tokens = String(query || '').split(/\s+/).map(token => token.trim()).filter(Boolean);
+		if (!tokens.length) {
+			target.textContent = text;
+			return;
+		}
+		const escaped = tokens
+			.map(token => token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+			.sort((a, b) => b.length - a.length);
+		const regex = new RegExp('(' + escaped.join('|') + ')', 'gi');
+		let lastIndex = 0;
+		let match = regex.exec(text);
+		while (match) {
+			if (match.index > lastIndex) {
+				target.appendChild(parentDoc.createTextNode(text.slice(lastIndex, match.index)));
+			}
+			const mark = parentDoc.createElement('mark');
+			mark.textContent = match[0];
+			target.appendChild(mark);
+			lastIndex = match.index + match[0].length;
+			if (match[0].length === 0) regex.lastIndex++;
+			match = regex.exec(text);
+		}
+		if (lastIndex < text.length) {
+			target.appendChild(parentDoc.createTextNode(text.slice(lastIndex)));
+		}
+	}
+
+	function renderFolderSearchResults(query, results) {
+		if (!parentDoc) return;
+		const notesList = parentDoc.querySelector('.rli-noteList #notes-list') || parentDoc.querySelector('#notes-list');
+		if (!notesList || !notesList.parentElement) return;
+
+		ensureFolderSearchStyle();
+		let container = parentDoc.getElementById('fc-folder-search');
+		if (!container || container.dataset.fcOwner !== owner) {
+			if (container) container.remove();
+			container = createFolderSearchContainer();
+		}
+		const parent = notesList.parentElement;
+		if (container.parentElement !== parent || container.nextElementSibling !== notesList) {
+			parent.insertBefore(container, notesList);
+		}
+		container.className = readThemeMode(notesList);
+
+		const list = container.querySelector('.folder-list');
+		if (!list) return;
+		list.textContent = '';
+
+		for (const result of results) {
+			const row = parentDoc.createElement('button');
+			row.type = 'button';
+			row.className = 'folder-row';
+			row.setAttribute('data-folder-id', result.id);
+			row.title = result.path ? `${result.title} — ${result.path}` : result.title;
+
+			const icon = parentDoc.createElement('span');
+			icon.className = 'folder-icon';
+			icon.innerHTML = FOLDER_ICON;
+
+			const text = parentDoc.createElement('span');
+			text.className = 'folder-text';
+
+			const name = parentDoc.createElement('span');
+			name.className = 'folder-name';
+			appendHighlightedTitle(name, result.title, query);
+			text.appendChild(name);
+
+			if (result.path) {
+				const path = parentDoc.createElement('span');
+				path.className = 'folder-date';
+				path.textContent = result.path;
+				text.appendChild(path);
+			}
+
+			row.appendChild(icon);
+			row.appendChild(text);
+			list.appendChild(row);
+		}
+	}
+
+	function removeFolderSearchContainer() {
+		if (!parentDoc) return;
+		const container = parentDoc.getElementById('fc-folder-search');
+		if (container) container.remove();
+	}
+
+	let requestedSearchQuery = null;
+	let lastFolderSearchResults = null;
+	let folderSearchSeq = 0;
+
+	function hideFolderSearch() {
+		removeFolderSearchContainer();
+		requestedSearchQuery = null;
+		lastFolderSearchResults = null;
+		folderSearchSeq++;
+	}
+
+	function updateFolderSearch(query) {
+		if (!parentDoc) return;
+		if (!query) {
+			hideFolderSearch();
+			return;
+		}
+		if (query === requestedSearchQuery) {
+			// Keep the injected block present if React re-rendered the adjacent
+			// note list and removed our sibling node.
+			if (lastFolderSearchResults && lastFolderSearchResults.length && !parentDoc.getElementById('fc-folder-search')) {
+				renderFolderSearchResults(query, lastFolderSearchResults);
+			}
+			return;
+		}
+		requestedSearchQuery = query;
+		const seq = ++folderSearchSeq;
+		lastFolderSearchResults = null;
+		removeFolderSearchContainer();
+		postToPlugin({ type: 'searchFolders', query }).then(response => {
+			if (seq !== folderSearchSeq) return;
+			if (!response || !response.ok) {
+				requestedSearchQuery = null;
+				return;
+			}
+			const results = Array.isArray(response.results) ? response.results : [];
+			lastFolderSearchResults = results;
+			if (!readSearchActive()) {
+				hideFolderSearch();
+				return;
+			}
+			if (!results.length) {
+				removeFolderSearchContainer();
+				return;
+			}
+			renderFolderSearchResults(query, results);
+		}).catch(() => {
+			if (seq === folderSearchSeq) requestedSearchQuery = null;
+		});
+	}
+
 	let lastSearchActive = null;
 	let readyPosted = false;
 	function sync() {
@@ -634,7 +869,11 @@
 		const context = readContext();
 		if (context) {
 			updateHeader(context, searchActive === true);
-			if (context.platform === 'desktop') updateInlineFolders(context, searchActive === true);
+			if (context.platform === 'desktop') {
+				updateInlineFolders(context, searchActive === true);
+				if (searchActive === true) updateFolderSearch(readSearchQuery());
+				else hideFolderSearch();
+			}
 		}
 	}
 

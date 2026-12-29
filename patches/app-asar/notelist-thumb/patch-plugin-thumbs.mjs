@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 
 const root = 'D:/工作综合区/joplin-migration';
 const srcDir = path.join(root, 'work/notelistpreview-dynamic-async');
-const outDir = path.join(root, 'work/notelistpreview-thumbfix');
+const outDir = path.join(root, 'work/notelistpreview-thumbfix-v2');
 let s = fs.readFileSync(path.join(srcDir, 'index.js'), 'utf8');
 
 const applied = [];
@@ -71,8 +71,45 @@ const oldCss = '> .content .body {\\n        display: flow-root;\\n      }\\n\\n
 const newCss = '> .content .body {\\n        display: flow-root;\\n        min-height: 4.5em;\\n      }\\n\\n      > .content .thumbnail {\\n        display: block;\\n        width: ${this.settings.thumbnailSize}px;\\n        height: 4.4em;\\n        max-width: ${this.settings.thumbnailSize}px;\\n        max-height: 4.4em;\\n        object-fit: cover;\\n        ${s}\\n        ${o}\\n        border-radius: 5px;\\n      }\\n\\n      > .content .thumbnail {\\n        margin-top: 0px;\\n        margin-bottom: 0px;\\n      }\\n\\n      > .content .thumbnail-placeholder {\\n        background: var(--joplin-background-color-hover3, rgba(0, 0, 0, 0.06));\\n      }';
 replaceOnce('itemCss', oldCss, newCss);
 
+// 9) cache thumbnails against user_updated_time (stable when local sync metadata is updated)
+replaceOnce('resource-fields-user-updated',
+  '{fields:"id, title, mime, filename, updated_time"}',
+  '{fields:"id, title, mime, filename, updated_time, user_updated_time"}');
+replaceOnce('cache-version-user-updated',
+  'return t&&t.updated_time==e.updated_time?',
+  'return t&&t.updated_time==(e.user_updated_time||e.updated_time)?');
+replaceOnce('store-version-user-updated',
+  'this.thumbnailCache[e.id]={path:t,updated_time:e.updated_time,lastAccess:Date.now(),accessCount:1}',
+  'this.thumbnailCache[e.id]={path:t,updated_time:e.user_updated_time||e.updated_time,lastAccess:Date.now(),accessCount:1}');
+
+// 10) keep checking for resources that arrive after the note update (sync creates note first, resources later);
+//     never permanently give up on a failed thumbnail while the card is visible.
+replaceOnce('preview-track-missing',
+  'let hasImage=!1,nextRetry=null;for(const t of r){let q=null;for(const it of n.items)if(it.id==t){q=it;break}if(!q||!q.mime||!q.mime.includes("image/"))continue;hasImage=!0;',
+  'let hasImage=!1,nextRetry=null,hasMissing=!1;const imgs=new Set();for(const m of String(t).matchAll(/!\\[[^\\]]*\\]\\(:\\/([\\da-z]{32})|<img\\b[^>]*?src=["\']?:\\/([\\da-z]{32})/gi))imgs.add(m[1]||m[2]);for(const t of r){let q=null;for(const it of n.items)if(it.id==t){q=it;break}if(!q){imgs.has(t)&&(hasMissing=!0);continue}if(!q.mime||!q.mime.includes("image/"))continue;hasImage=!0;');
+replaceOnce('preview-no-permanent-skip',
+  'if(ff&&ff.count>=3)continue;',
+  '');
+replaceOnce('preview-poll-missing',
+  'if(nextRetry!==null)this.scheduleThumbRefresh(nextRetry);return{path:"",pending:hasImage}',
+  'if(nextRetry!==null)this.scheduleThumbRefresh(nextRetry);else if(!hasImage&&hasMissing)this.scheduleThumbRefresh(1e4);return{path:"",pending:hasImage}');
+
+// 11) an earlier refresh deadline must win over an existing long backoff timer
+replaceOnce('refresh-deadline',
+  'scheduleThumbRefresh(e){if(this._thumbRefreshTimer)return;const d=Math.max(250,e);this._thumbRefreshTimer=setTimeout(()=>{this._thumbRefreshTimer=null;try{s.default.commands.execute("notelistPreviewRefreshThumbnails").catch(()=>{})}catch(x){}},d)}',
+  'scheduleThumbRefresh(e){const d=Math.max(250,e),a=Date.now()+d;if(this._thumbRefreshTimer&&this._thumbRefreshAt&&this._thumbRefreshAt<=a)return;this._thumbRefreshTimer&&(clearTimeout(this._thumbRefreshTimer),this._thumbRefreshTimer=null);this._thumbRefreshAt=a;this._thumbRefreshTimer=setTimeout(()=>{this._thumbRefreshTimer=null,this._thumbRefreshAt=0;try{s.default.commands.execute("notelistPreviewRefreshThumbnails").catch(()=>{})}catch(x){}},d)}');
+
+// 12) cap failure backoff at 30s so late-downloaded image files show up promptly
+replaceOnce('failure-cooldown-cap',
+  'f.cooldown=Math.min(60000,3000*Math.pow(2,f.count-1))',
+  'f.cooldown=Math.min(30000,3000*Math.pow(2,f.count-1))');
+
+// 13) refresh after sync/resource changes (trailing debounce to coalesce bulk sync storms)
+replaceOnce('register-workspace-events',
+  'yield this.registerCommands()}))}',
+  'yield this.registerCommands(),this.registerWorkspaceEvents()}))}registerWorkspaceEvents(){try{const w=s.default.workspace;if(!w)return;let t=null;const h=()=>{t&&clearTimeout(t),t=setTimeout(()=>{t=null,this.scheduleThumbRefresh(0)},1e3)};w.onResourceChange&&w.onResourceChange(h),w.onSyncComplete&&w.onSyncComplete(h)}catch(e){this.log.verbose("registerWorkspaceEvents "+String(e&&e.message||e))}}');
+
 // write tree
-if (fs.existsSync(outDir)) fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(path.join(outDir, 'locales'), { recursive: true });
 for (const name of ['index.js.LICENSE.txt', 'manifest.json', 'webview.css']) {
   fs.copyFileSync(path.join(srcDir, name), path.join(outDir, name));

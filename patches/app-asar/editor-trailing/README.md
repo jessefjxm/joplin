@@ -2,7 +2,7 @@
 
 适用：Joplin 3.7.27，`D:\Program\Joplin\JoplinProfile`。  
 状态：**已写入正式 profile 的 `userstyle.css`；用户 2026-12-21 20:48:05 已重启 Joplin，启动日志显示 `app/set up custom CSS` 已执行。**  
-续修：**笔记最后是图片时点击下方空白没有光标、粘贴图片后光标不可见、上下键落到隐藏位置、空段落无法停靠、清单空项无法进入、大图异步加载后末尾空行被顶出视野/按下键无反应、末尾图片段落按向下键停在隐藏边界**，已由 app.asar 补丁修复并安装（2026-12-22 20:25 第 7 版，正式 asar `d7a696bd…`）；用户 2026-12-21 21:49 确认第 3 版可用，第 4/5/6/7 版待验收。见文末“第二个问题”。
+续修：**笔记最后是图片时点击下方空白没有光标、粘贴图片后光标不可见、上下键落到隐藏位置、空段落无法停靠、清单空项无法进入、大图异步加载后末尾空行被顶出视野/按下键无反应、末尾图片段落按向下键停在隐藏边界、跨图片向下键在滚动/隐藏边界下失准、图片加载后的布局位移把光标顶出视野**，已由 app.asar 补丁修复并安装（2026-12-23 22:44 第 8 版；22:47 合并另一会话的 `duplicate-open-copy` 后，当前正式 asar `87d78c08…`）；用户 2026-12-21 21:49 确认第 3 版可用，第 4/5/6/7/8 版待验收。见文末“第二个问题”。
 
 ## 现象与根因
 
@@ -85,7 +85,7 @@
 - `> p > img` 会让**顶层段落里的直接图片**在编辑器里独占一行；图片链接（`<a><img></a>`）、列表/表格里的图片保持行内。若以后遇到小图标被强制换行，可把选择器收窄为带 `data-resource-id` 的图片或按尺寸加 class；目前该笔记的截图都是顶层段落的直接图片。
 - Joplin 更新不会覆盖 `userstyle.css`；但若以后用户主动清空 profile CSS，需要重新粘贴本文件。
 
-## 第二个问题：笔记最后是图片时，点击下方空白没有光标 / 时好时坏（2026-12-22 20:25 第 7 版 app.asar 补丁）
+## 第二个问题：笔记最后是图片时，点击下方空白没有光标 / 时好时坏（2026-12-23 22:44 第 8 版 app.asar 补丁）
 
 现象（用户新截图）：一篇“作者/评分/评价/链接/文字+图片”的笔记，最后一张图片下面是编辑器空白；有时点击能出现光标，过一会（重新载入笔记后）又不行。
 
@@ -197,6 +197,28 @@
 - 调研期间该笔记在 20:25 又保存了新内容（692 字符，末尾变成 H2 而非图片）；把这份内容放进测试笔记后，从原“每一个…”文字按 Down 进入下一节 H1，正常——“有后续小节”和“末尾为图片”两种版本都验证过。
 - 正式包 `d7a696bd…`（`work/checklist-style/app-3.7.27-checklist-clipboard.asar`）与隔离测试包同 hash；`check-local-mods` 16/16。
 
+### 2026-12-23 第 8 版补充：DOM 锚定跨图片导航 + 图片加载后的布局位移
+
+用户 22:19 反馈新建笔记「鹈鹕镇的圣诞节到来」后，按向下键偶尔无反应；从倒数第二行文字按向下键时，光标没有跨过倒数第二张图片出现在最后一行，而是消失；几秒后或打几个字又恢复。在该笔记结构上（末尾段 `text1 + img1 + text2 + img2`，后接 sentinel）复现到两类原因：
+
+1. **跨图片向下键依赖视口坐标**：v7 的 `joplinCorrectArrow` 用 keydown 时 oldLine 的视口矩形找目标行；原生按键如果滚动文档，视口坐标会与 keyup 时的目标行失配。起点在隐藏图片边界、或原生箭头没有移动时，修正会直接返回或选错目标，选区停在旧文字行 / 无行盒边界 / 被跳过到 sentinel。测试脚本在 scrollTop 0、200、1600+ 等状态复现过。
+2. **图片加载后的布局位移**：把末尾段两张图片的 `src` 暂时移除（高度 24px），从 text1 按向下键，选区到 text2；随后恢复 `src` 触发真实 load（高度 534px）。修复前光标 y=991、视口高 716，`scrollTop` 保持 988，光标完全在视野外；这正是“光标消失、过几秒 / 再输入又正常”的间歇形态——图片加载把下方行顶出视口，打字会让浏览器滚回光标。修复后同一流程光标回到 y=358、`scrollTop` 1621（可见）。
+
+修复：
+
+- `joplinLineRectForSelection` 为 oldLine 额外保存 `range`、块元素和捕获时的 `scrollTop/scrollLeft`；新增 `joplinRefreshOldLine`，keyup 时用当前 DOM 重新量行，不再只信 keydown 的视口坐标。
+- keydown 保存 `joplinArrowStart`；keyup 发现原生箭头没有移动（同节点、同偏移）时，即使落点可见也按刷新后的 oldLine 找最近目标行。
+- 箭头 keydown 先 `joplinEnsureTrailingParagraph()`；图片 `load` 也先补 sentinel。末尾段内、选区之后无文字时，ArrowDown 在 keyup 直接落到 sentinel，不再依赖原生当前落点。
+- 图片 load 时若选区在 sentinel 前的末尾块内（包括普通文字行，不再只限 sentinel），用 `joplinLineRectForSelection` 取当前行并 `joplinEnsureLineVisible`，把被布局位移顶出视野的光标滚回可见；原 sentinel 滚动保留。
+
+验证（v8 私有包 `a6f3e921…` 于 22:44 装入正式；22:47:58 另一会话用共享树重建 `duplicate-open-copy` 并安装 `87d78c08…`；22:53 再安装含 `duplicate-without-images` 的 `87d19494…`（当前正式）；经核对其中 editor v8 块与测试块逐字一致且出现 1 次；测试笔记 757ece16… 的资源替换为同比例 1920×1080 测试图）：
+
+- 向下键矩阵 35 条（text1 各种 scrollTop/视口、text2→sentinel、p8→text2）全部通过；向上键/移位矩阵 8 条通过。
+- 真实鼠标点击 text1 的行首/中/尾/行尾外，再按向下键都到 text2；空段落、空 checklist `<li>` 的上下停靠保留；Shift+Down 不被接管。
+- 删除 sentinel 后立即按向下键，会先补回 sentinel 并落到它。
+- 图片真实 load 布局位移：修复前光标 y=991（视口 716，不可见），修复后 y=358（可见），`scrollTop` 988→1621。
+- 合并安装后 `check-local-mods` 23/23（`duplicate-open-copy` 于 22:47:58 安装）；本编辑器项通过。用户笔记在 22:22 又增长到 1199 字符，末尾仍为图片，结构同类。
+
 验证（隔离实例，同一 3.7.27 + 当前 app.asar 补丁树，测试笔记 757ece16… 原 body 以图片结尾）：
 
 | 检查 | 结果 |
@@ -231,21 +253,30 @@
 | 第 7 版：不误跳回归 | 从上一段按 Down 仍落在最后文字行，不跳过；sentinel Up/Down 循环正常 |
 | 第 7 版：当前后续小节版本 | 从原最后文字按 Down 进入后面的 H1，不卡住 |
 | 第 7 版：正式安装（d7a6） | 2026-12-22 20:25 换入；API 200；CSS/插件/同步正常；`check-local-mods` 16/16；第 4/5/6/7 版待验收 |
-| 打包 | 条目 6354 / unpacked 50；私有 v7 asar `d7a696bd…`；当前正式 asar `d7a696bd3480195b4c0bce21c2a6b0332b95d9a923183eb2ec42e9813c1d569a` |
+| 第 8 版：图片真实 load 的布局位移 | 修复前光标 y=991、视口 716，滚出视野；修复后 y=358、`scrollTop` 988→1621，光标可见 |
+| 第 8 版：向下/向上矩阵回归 | 向下 35 条、向上/移位 8 条全部通过；含 scrollTop 0/200/1600+、text2→sentinel、p8→text2 |
+| 第 8 版：空段/清单/Shift+Down | 空段落、空 checklist `<li>` 上下停靠保留；Shift+Down 不被接管；删除 sentinel 后立即 Down 会补回并落到 sentinel |
+| 第 8 版：正式安装（a6f3） | 2026-12-23 22:44 换入；API 200；CSS/插件/同步正常；当时 `check-local-mods` 22/23；第 4/5/6/7/8 版待验收 |
+| 第 8 版：合并安装（87d7） | 22:47:58 另一会话从共享树安装 `duplicate-open-copy`，包含 editor v8（块在官方 bundle 出现 1 次）；当时正式 `87d78c08…`；`check-local-mods` 23/23；Joplin 22:48:01 重启，API 200 |
+| 第 8 版：合并安装（87d1） | 22:53 再安装 `duplicate-without-images` 后当前正式 `87d19494…`，`check-local-mods` 24/24；Joplin 22:53:38 重启，API 200 |
+| 打包 | 文件列表 7653（无增删）；私有/临时正式 v8 asar `a6f3e921…`；当前正式 asar `87d1949401ea2c524c567c06d8f0d618e3df7e1fd3b6d6664f8aa934a7112ab3` |
 
 产物 / 文件：
 
 - `asar-trailing/patch-trailing.mjs`（非幂等；要求当前 bundle sha256 `8cbe645b…`；可从 argv[2] 指定新的 IME 基础解包树；读取 `insert-setup.js` 作为注入到 TinyMCE setup 的完整代码）
-- `asar-trailing/insert-setup.js`（v7：空段 + 粘贴/恢复归一化 + 上下键/空段落/清单空项导航 + 图片加载后末尾空行重新滚入视野 + 末尾图片段落向下键落到 sentinel + sentinel 判定代码，供重复应用）
-- `asar-trailing/insert-setup-v4.js` / `insert-setup-v5.js` / `insert-setup-v6.js`（v4/v5/v6 注入代码，供增量匹配替换）
-- `asar-trailing/patch-editor-current.mjs`（用法 `node patch-editor-current.mjs <树> [上一版注入文件]`；argv[3] 省略时为 v4；v5→v6 传 `insert-setup-v5.js`，v6→v7 传 `insert-setup-v6.js`；保留 titlebar 块）
+- `asar-trailing/insert-setup.js`（v8：空段 + 粘贴/恢复归一化 + DOM 锚定上下键/空段落/清单空项导航 + 末尾图片段落向下键落到 sentinel + 图片加载后重新滚入视野 + sentinel 判定，供重复应用）
+- `asar-trailing/insert-setup-v4.js` / `insert-setup-v5.js` / `insert-setup-v6.js` / `insert-setup-v7.js` / `insert-setup-v8.js`（各版注入代码，供增量匹配替换）
+- `asar-trailing/patch-editor-current.mjs`（用法 `node patch-editor-current.mjs <树> [上一版注入文件]`；argv[3] 省略时为 v4；v5→v6 传 `insert-setup-v5.js`，v6→v7 传 `insert-setup-v6.js`，v7→v8 传 `insert-setup-v7.js`；保留 titlebar 块）
 - `asar-trailing/build-trailing-asar.mjs`（可选 argv[2] 源树、argv[3] 输出 asar、argv[4] 报告路径）
-- `asar-trailing/patch-report.json`、`asar-trailing/build-report.json`、`asar-trailing/build-report-v5.json`、`asar-trailing/build-report-v6.json`、`asar-trailing/build-report-v7.json`
+- `asar-trailing/build-current-asar.mjs`（按当前正式包的 unpackDir 规则构建私有/候选 asar，并核对条目列表无增删）
+- `asar-trailing/patch-report.json`、`asar-trailing/build-report.json`、`asar-trailing/build-report-v5.json`、`asar-trailing/build-report-v6.json`、`asar-trailing/build-report-v7.json`、`asar-trailing/build-report-v8.json`
 - `work/app-3.7.27-trailing.asar`（第 4 版独立 asar，sha256 `977ee796b2bd824b1c13d6371fb17bda21e4a8701a84d4f83953bd2334ebb108`，作为历史基线保留）
 - `work/app-3.7.27-editor-v5.asar`（IME 基础 + editor v5 的独立 asar，sha256 `6874f9be5a68c19c29bb602abf56df4ea44eaa712acaa5ce0d9a3b086b35ea9d`）；源码树 `work/app-3.7.27-editor-v5-src/`
 - `work/app-3.7.27-editor-v6.asar`（editor v6 安装时共享树副本 + 私有构建，sha256 `a4dc5a33d3cc14d204e451ddf321b13ba9b287843bbdc71f38e4689c8daaa198`；仅作 14:14 版本备份）；源码树 `work/app-3.7.27-editor-v6-src/`
-- `work/app-3.7.27-editor-v7.asar`（当前共享树副本 + editor v7 的私有构建，sha256 `d7a696bd3480195b4c0bce21c2a6b0332b95d9a923183eb2ec42e9813c1d569a`，与当前正式包同 hash）；源码树 `work/app-3.7.27-editor-v7-src/`
-- `work/app-3.7.27-trailing-src/`（当前共享树：titlebar/右键菜单/空列表项保留 + editor v7 + Note list 固定高度/缩略图刷新 + checklist 复制/粘贴；当前正式构建为 `work/checklist-style/app-3.7.27-checklist-clipboard.asar`，sha256 `d7a696bd…`；`work/app-3.7.27-titlebar.asar` 是 14:16 的旧基线和当前正式包不同）。
+- `work/app-3.7.27-editor-v7.asar`（editor v7 私有构建，sha256 `d7a696bd3480195b4c0bce21c2a6b0332b95d9a923183eb2ec42e9813c1d569a`）；源码树 `work/app-3.7.27-editor-v7-src/`
+- `work/app-3.7.27-editor-v8.asar`（从正式 `4521137a…` 的干净解包树叠加 editor v8，sha256 `a6f3e92180e5057667d6bfad837c3c078389c2461a29d4e4a9904660fa8cd0df`，是 22:44 临时正式安装包；22:47 由合并包 `87d78c08…` 接替）；源码树 `work/app-3.7.27-editor-v8-src/`
+- `work/app-3.7.27-trailing-src/`（共享树：titlebar/右键菜单/空列表项保留 + editor v8 + Note list 固定高度/缩略图刷新 + checklist 复制/粘贴 + 另一会话的 `duplicate-open-copy`、`duplicate-without-images`。当前正式包 `87d19494…` 就是这棵树在 22:53 的重打包，相对 editor v8 包 `a6f3e921…` 多 `duplicate-open-copy` 与 `duplicate-without-images`）。
+- `backup/app-3.7.27-before-editor-v8-20261223-224345.asar`（第 8 版安装前正式 asar 备份，sha256 `4521137a…`）；对应共享树 bundle 备份 `backup/main-html.bundle.before-editor-v8-20261223-224345.js`（sha256 `dc5235b7…`，含 `duplicate-open-copy` 与 editor v7）。
 - `backup/app-3.7.27-before-tail-down-20261222-202454.asar`（第 7 版安装前正式 asar 备份，sha256 `c978088b…`，含 editor v6/Note list 固定高度/checklist 复制粘贴）；对应共享树 bundle 备份 `backup/main-html.bundle.before-editor-v7-20261222-202454.js`（sha256 `5212649c…`）
 - `backup/app-3.7.27-before-checklist-20261222-104157.asar`（第 5 版安装前正式 asar 备份，sha256 `47fa6813…`，含 titlebar + editor v4）；对应共享树 bundle 备份 `backup/main-html.bundle.before-editor-v5-20261222-104157.js`
 - `backup/app-3.7.27-before-paste-scroll-20261222-141357.asar`（第 6 版安装前正式 asar 备份，sha256 `bdc12225…`，titlebar + empty-list-items + editor v5）；对应共享树 bundle 备份 `backup/main-html.bundle.before-editor-v6-20261222-141357.js`（sha256 `6471bf17…`）
@@ -274,7 +305,13 @@
 - 2026-12-22 20:24:54 确认正式 asar 为 `c978088b…`，备份为 `asar-trailing/backup/app-3.7.27-before-tail-down-20261222-202454.asar`；共享树 bundle 备份为 `backup/main-html.bundle.before-editor-v7-20261222-202454.js`（sha256 `5212649c…`）。
 - 在共享树上运行 `patch-editor-current.mjs work/app-3.7.27-trailing-src insert-setup-v6.js` 把 editor v6 块替换为 v7；`node --check` 通过。运行当前正式构建脚本 `work/checklist-style/build-asar.mjs` 得到 `d7a696bd…`（条目 6354 / unpacked 50，文件列表无变化；与私有测试包 `work/app-3.7.27-editor-v7.asar` 同 hash）。
 - 20:25 安装 `d7a696bd…`；第一次启动因单实例竞争立即退出，20:25:55 重试启动成功（PID 78296）；API 200；20:26:08 `app/set up custom CSS` 完成、20:26:08–11 插件启动、20:26:09 同步开始；20:27:29 同步完成；`check-local-mods` 16/16（editor 标记增加 `joplinSelectionTailTextEmpty`）；第 4/5/6/7 版待用户验收。
-- 回滚：停 Joplin，把 `asar-trailing/backup/app-3.7.27-before-tail-down-20261222-202454.asar` 复制回 `resources/app.asar`，重启（撤回到 editor v6）；再往前用 `app-3.7.27-before-paste-scroll-20261222-141357.asar`（editor v5）、`app-3.7.27-before-checklist-20261222-104157.asar`（titlebar + editor v4）、`app-3.7.27-before-emptyline-20261221-220102.asar`（第 3 版，无标题栏）、`app-3.7.27-before-arrow-20261221-213351.asar`（第 2 版）或 `app-3.7.27-before-trailing-20261221-210518.asar`（原 CSS 修复，无 app.asar 末尾补丁）。不需要改 DB/设置。Joplin 更新会覆盖补丁；重做顺序见 `本地魔改事项.md` / `运维手册.md` 第 5 节。
+- 2026-12-23 22:43:45 确认正式 asar 为 `4521137a…`，备份为 `asar-trailing/backup/app-3.7.27-before-editor-v8-20261223-224345.asar`；共享树 bundle（含另一会话尚未安装的 `duplicate-open-copy`）备份为 `backup/main-html.bundle.before-editor-v8-20261223-224345.js`。
+- 从正式 `4521137a…` 干净解包树（`work/app-3.7.27-editor-v8-src`）用 `insert-setup-v7.js` 增量替换为 editor v8；`node --check` 通过；`build-current-asar` 得到 `a6f3e921…`（文件列表 7653，无增删；临时正式安装同 hash）。之后也把共享树（含 `duplicate-open-copy`）的 editor v7 块替换为 v8，保留该会话的功能。
+- 22:44 安装 `a6f3e921…`（旧进程 CloseMainWindow 超时后强制停止，PID 213732）；22:44:39 启动成功（PID 225968）；API 200；22:44:46 `app/set up custom CSS` 完成、插件启动；22:44:47 同步开始、22:45:03 完成；`check-local-mods` 22/23（仅 `duplicate-open-copy` 尚未安装；editor 标记增加 `joplinRefreshOldLine`）。
+- 22:47:58 另一会话从共享树构建并安装 `duplicate-open-copy`（当时正式 asar `87d78c08…`，含 editor v8 的完整测试块，出现 1 次）；Joplin 22:48:01 重启（PID 206048）；API 200；`check-local-mods` 23/23。
+- 22:48 另一会话安装从共享树重打包的 `87d78c08…`（editor v8 + `duplicate-open-copy`），`check-local-mods` 23/23；详见 `work/duplicate-open-copy-2026-12-23/README.md`。
+- 22:53 同一会话从共享树安装 `duplicate-without-images`，当前正式 `87d19494…`，`check-local-mods` 24/24；详见 `work/duplicate-without-images-2026-12-23/README.md`。
+- 回滚：停 Joplin，把 `asar-trailing/backup/app-3.7.27-before-editor-v8-20261223-224345.asar` 复制回 `resources/app.asar`，重启（撤回到 editor v7）；再往前用 `app-3.7.27-before-tail-down-20261222-202454.asar`（editor v6）、`app-3.7.27-before-paste-scroll-20261222-141357.asar`（editor v5）、`app-3.7.27-before-checklist-20261222-104157.asar`（titlebar + editor v4）、`app-3.7.27-before-emptyline-20261221-220102.asar`（第 3 版，无标题栏）、`app-3.7.27-before-arrow-20261221-213351.asar`（第 2 版）或 `app-3.7.27-before-trailing-20261221-210518.asar`（原 CSS 修复，无 app.asar 末尾补丁）。不需要改 DB/设置。Joplin 更新会覆盖补丁；重做顺序见 `本地魔改事项.md` / `运维手册.md` 第 5 节。
 
 限制：
 
@@ -283,8 +320,10 @@
 - 如果末尾是 `<a><img></a>`，函数会递归识别并补空行；直接图片旁的行内光标问题由 `userstyle.css` 的块级图片规则处理，链接包裹的图片不在该 CSS 选择器内，但点击下方有 sentinel 空行可用。
 - 上下键修正只在 TinyMCE 默认移动结果落在无行盒位置（图片前后、末尾空段）、sentinel 或空叶块（含清单空 `<li>`）时重定位；已经在正常文本行内的上下移动保持默认。`joplinUpdateOldLine` 在 `joplinPendingArrow` 期间冻结旧行，避免箭头落下后被 NodeChange 当成新的出发行。Shift/Ctrl/Alt 组合键与 IME 组合期间不介入。
 - 空/空白段落会成为上下键停靠点并逐行经过；一篇笔记里如果有多个空行，需要逐行按上下键，不会直接跳过。 
-- 图片异步加载后的可见性只针对 `IMG` 且在 sentinel 前的末尾块内；iframe/视频等其它异步对象的尺寸变化不会触发该滚动。焦点不在 sentinel 时图片加载不会抢滚动。
+- 图片异步加载后的可见性只针对 `IMG` 且在 sentinel 前的末尾块内；如果选区在该末尾块内（包括普通文字行），会把光标行重新滚入视野；文档其它位置图片加载不触碰滚动。iframe/视频等其它异步对象的尺寸变化不会触发该滚动。
+- 如果图片加载发生在文档更早的段落、而光标位于末尾块，仍可能把光标顶出视口而未被本版重滚覆盖（本版只覆盖末尾块内图片加载）。当前用户笔记的两次“倒数第二/最后的图片”都在末尾段内，已覆盖。
 - v7 的末尾向下键兜底要求 keydown 起点在末尾块内且其后已无文字；从末尾段落最开头的元素边界（文字之前）按向下键仍未单独处理。当前用户场景（最后文字行、图片前/后边界、图片选择）已覆盖。
+- 用户 22:19 所述的“几秒后 / 按 Alt 又正常”没有按真实用户操作逐帧复现；已复现的两类机制（滚动/隐藏边界的落点失准、图片加载后的布局位移）都能产生相同症状。若再次出现，先看光标是否其实在视口外，或是否处于中文输入法候选/编辑器失焦状态。
 - 鼠标点在正文中间图片边界的隐藏位置没有单独归一化；本补丁的 `joplinNormalizeHiddenEnd` 只处理最后一个以对象结尾的段落末尾。当前用户场景（笔记末尾图片、粘贴图片、图片间空行、粘贴大图异步加载）已覆盖。
 - 依赖 Chromium 的 `caretRangeFromPoint`/`getClientRects`/`selectionchange` 和 TinyMCE 的 `selection`/`NodeChange` 行为；升级 Joplin 或 TinyMCE 后需要重新验证。
 - 只影响桌面 Rich Text 编辑器；Markdown 编辑器、查看器和移动端不受影响。

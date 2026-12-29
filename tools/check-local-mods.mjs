@@ -15,8 +15,8 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(__dirname, '..');
-const registryPath = path.join(__dirname, 'registry.json');
+const root = path.resolve(__dirname, '../..');
+const registryPath = path.join(root, 'work/local-mods/registry.json');
 
 const args = process.argv.slice(2);
 const getArg = (name) => {

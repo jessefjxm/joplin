@@ -1555,7 +1555,7 @@ body {
   height: 100vh !important;
   padding-top: 38px !important;
   box-sizing: border-box !important;
-  overflow: hidden !important;
+  overflow: clip !important;
 }
 
 /* Joplin's profile is inline height:100vh; subtract the custom top bar so
@@ -1567,12 +1567,29 @@ body {
 html,
 body {
   height: 100% !important;
-  overflow: hidden !important;
+  overflow: clip !important;
 }
 
 /* Manual sync is normally automatic: keep only the sync-report chevron visible
    at the sidebar bottom; expanding the chevron reveals the sync button. */
 .sidebar:not(:has(.sync-report-toggle[aria-expanded="true"])) .sidebar-sync-button {
   display: none !important;
+}
+
+/* Fullscreen plugin dialogs (e.g. Freehand Drawing) cover the custom top bar.
+   The top bar's 38px drag region is still hit-tested while covered, so it
+   swallows mouse clicks on the dialog's own top toolbar (Exit / Save / tools).
+   Disable the drag region and pointer events while a plugin dialog is open. */
+body:has(.user-webview-dialog) #joplin-custom-topbar {
+  -webkit-app-region: no-drag !important;
+  pointer-events: none !important;
+}
+
+/* Freehand Drawing exit/save confirmation must not fill 90vw x 80vh.
+   When js-draw's close/save screen adds a Joplin dialog button, use a compact
+   centered card instead. Editing (no buttons) remains fullscreen. */
+.user-webview-dialog:has(iframe[id*='jsDrawDialog']):has(* > button) {
+  --content-width: min(560px, calc(100vw - 96px)) !important;
+  --content-height: 220px !important;
 }
 
