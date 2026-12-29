@@ -62,4 +62,8 @@
 
 ## 清理
 
-测试用程序副本 `D:/Program/Temp/joplin-notewin-test-20261229`、测试 userdata（`joplin-notewin-test-userdata*-20261229`）、测试 profile `test-profile/`、解包源树 `src/` 与测试脚本已送回收站；只保留本目录交付/证据/回滚备份。
+- 已送回收站：测试 profile（`test-profile/`，143 MB）、解包源树（`src/`，306 MB）、打包产生的 `app-3.7.27-secondary-window-topbar.asar.unpacked/`（67 MB）、测试 userdata（`joplin-notewin-test-userdata*-20261229`）、测试脚本（`cdp.mjs`/`shot.mjs`/`clone-app.mjs`/`launch-test.ps1`/`test-pid.txt`）以及测试程序副本中未锁定的文件（222 个文件）。
+- 暂留（被进程占用，重启对应进程后可删除）：
+  - `D:/Program/Temp/joplin-notewin-test-20261229/` 剩余约 20 个硬链接/文件（`Joplin.exe`、locale pak、原生模块等与正在运行的正式 Joplin 共享文件对象；`resources/app.asar` 被 DSH 主进程 PID 29908 持有读句柄）；
+  - 本目录的构建产物 `app-3.7.27-secondary-window-topbar.asar`（219 MB，同样被 DSH 主进程 PID 29908 持有句柄）。
+- 本目录保留：`README.md`、两个脚本、`build-report.json`、`verify-secondary-window.png`、`backup/`（回滚备份）。
