@@ -70,6 +70,11 @@ const CSS = `
 .joplin-image-date-frame[data-source=""]::after {
 	display: none;
 }
+/* Defensive fallback if the cleanup script has not run yet: never show the
+   metadata bar when the wrapped image is gone. */
+.joplin-image-date-frame:not(:has(> img)) {
+	display: none !important;
+}
 @media print {
 	.joplin-image-date-frame { break-inside: avoid; }
 }
@@ -429,7 +434,10 @@ module.exports = {
 				};
 			},
 			assets: function() {
-				return [{ inline: true, mime: 'text/css', text: CSS }];
+				return [
+					{ inline: true, mime: 'text/css', text: CSS },
+					{ name: 'tinyMceCleanup.js', mime: 'application/javascript' },
+				];
 			},
 		};
 	},

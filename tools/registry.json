@@ -735,7 +735,7 @@
     },
     {
       "id": "image-date-footer-plugin",
-      "name": "图片日期脚注插件（方案 A：底部元数据条，资源标题日期 + JPEG EXIF 拍摄时间兜底）",
+      "name": "图片日期脚注插件（方案 A：底部元数据条，资源标题日期 + JPEG EXIF 拍摄时间兜底；删除图片自动清理空脚注）",
       "layer": "profile",
       "check": [
         {
@@ -754,11 +754,20 @@
             "/resources\\/([0-9a-f]{32})",
             "parseExifDateBuffer",
             "readExifDateFromFile",
-            "DateTimeOriginal"
+            "DateTimeOriginal",
+            "tinyMceCleanup.js",
+            ":not(:has(> img))"
+          ]
+        },
+        {
+          "file": "cache/local.joplin.image-date-footer/tinyMceCleanup.js",
+          "contains": [
+            "WRAPPER_SELECTOR",
+            "MutationObserver"
           ]
         }
       ],
-      "doc": "joplin-plugins/image-date-footer/README.md、work/image-date-exif-20261229/README.md",
+      "doc": "joplin-plugins/image-date-footer/README.md、work/image-date-exif-20261229/README.md、work/date-footer-delete-20261229/README.md",
       "reapply": "把 joplin-plugins/image-date-footer/local.joplin.image-date-footer.jpl 复制到 JoplinProfile/plugins/，重启 Joplin；若缓存未更新，清掉 JoplinProfile/cache/local.joplin.image-date-footer 后重启"
     },
     {

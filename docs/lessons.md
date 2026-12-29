@@ -381,6 +381,12 @@
 - **`截图.webp` 老图为什么没有时间**：《霍格沃茨之遗》8 张、《纪元2205》7 张老图资源标题是通用名，WebP 只有 `VP8L` 图像块，没有 EXIF/XMP/`tIME`；Joplin 的 `created_time`/`updated_time` 和文件 mtime/ctime 都是迁移导入/AutoCompress 时间（2026-12-20）；2026-07-12 有道备份里的原始 PNG 同样没有 EXIF/文本时间块，mtime 是导出时间（2026-07-12）。**因此不能用资源创建时间冒充拍摄时间；没有可靠日期就不显示。** 用户记忆中的“当年相近时间”无法从这些文件本身得到精确时间；如需回填，只能找原始截图文件（文件名/Windows 创建时间）或明确标为近似日期。
 - **按时间补插图片要保住原说明**：补插前先把现有图片序列按资源标题时间排序校验（本次《刺客信条：奥德赛》63 张严格递增），再按文件名时间把缺失图片放进对应空档，插在“前一张图片之后、下一段原说明文字之前”；新图用裸 `![](:/id)`，不替用户编写说明。插入后去掉新图片行应与旧正文完全一致，这样原有说明文字不会被拆散或错配。本次 24 张补插后 63→87，`E:\图片` 与 `D:\Picutres` 同名 24 张 SHA-256 完全一致，AutoCompress 全部转 WebP，原有说明保留校验通过。详见 `work/ac-odyssey-insert-20261229/README.md` 与 `work/screenshot-time-audit-20261229/README.md`。
 - **原图来源核对比猜时间可靠**：用 dHash 在 `E:\图片\游戏记录`、`D:\Picutres\游戏记录` 的 1,227 张候选图中搜索这 15 张老图的来源，0 个匹配；这些目录只剩新的日期命名截图。以后遇到“旧图没时间”，先查资源元数据/原备份元数据/原始截图文件三处，找不到就明确说不可恢复，不要用导入时间或笔记日期假装 EXIF 拍摄时间。
+
+## 27. 图片日期脚注：删除图片后的空壳清理（2026-12-29 晚）
+
+- **“纯视觉”不等于没有真实 DOM**：日期/来源文字虽然用 CSS `::before` / `::after` 读取 `data-date`/`data-source`，但外层 `<span class="joplin-image-date-frame">` 是真实节点。TinyMCE 删除 `<img>` 后只删图片，空 span 留下，伪元素照样把旧日期显示出来；用户看到“删了图片还在显示日期”。DB 正文里没有这个 span（保存不会被写入），但编辑器 DOM 里有，重新渲染才会消失。
+- **修复要同时做 DOM 清理和 CSS 兜底**：插件 v1.1.1 新增 `tinyMceCleanup.js`，通过 `MarkdownItPlugin` 的 `assets()` 以 `{name, mime:'application/javascript'}` 非内联资源挂载；TinyMCE 的 `loadDocumentAssets` 会把 JS 资源用 `<script>` 注入编辑区 iframe。脚本用 `MutationObserver` 监听 `.joplin-image-date-frame`，发现没有直接 `IMG` 子元素就移除整个 wrapper；CSS 再写 `.joplin-image-date-frame:not(:has(> img)) { display:none !important }` 作为脚本尚未运行时的兜底。这样删除、剪切、拖出图片都不会留下日期条。
+- **验证要真删+保存两步**：隔离 profile 2 张图，删除第一张后 `imgs=1`、`wrappers=1`；再追加一次真实编辑触发保存后，DB 正文只有 1 个图片引用、不含 `joplin-image-date-frame` 或旧日期。只测 DOM 不测保存，或者只测保存不测删除 DOM，都会漏掉这类“编辑器视觉残留”。
 ## 25. 图片旋转、笔记区菜单图标、并发构建与 Git 归档（2026-12-29）
 
 - **两种编辑器的右键菜单共用同一份 `menuItems`**：TinyMCE（`gui/NoteEditor/NoteBody/TinyMCE/utils/useContextMenu.ts`）和 CodeMirror（`.../CodeMirror/utils/useContextMenu.ts`）都从 `gui/NoteEditor/utils/contextMenu.ts` 的 `menuItems(dispatch)` 取图片/附件项，所以在 `contextMenu.ts` 的 `copyImage` 后新增 `rotateImageLeft` / `rotateImageRight` 一次，两种编辑器的图片右键菜单都会出现。图标则在三处 `menu.popup` 前统一调用 `window.__joplinApplyMenuIcons(menu)`（TinyMCE `showContextMenu`、CodeMirror `showResourceContextMenu`、CodeMirror 文本 `onContextMenu`）；只改 TinyMCE 会漏掉 Markdown 编辑器。

@@ -4,7 +4,7 @@ import tarfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "local.joplin.image-date-footer.jpl")
-FILES = ["manifest.json", "index.js", "markdownItPlugin.js"]
+FILES = ["manifest.json", "index.js", "markdownItPlugin.js", "tinyMceCleanup.js"]
 
 with tarfile.open(OUT, "w", format=tarfile.USTAR_FORMAT) as archive:
     for name in FILES:
