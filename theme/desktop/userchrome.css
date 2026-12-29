@@ -691,13 +691,28 @@ body {
   color: var(--mc-text-muted) !important;
 }
 
+/* Card footer: date pill on the left, image count / note size on the right.
+   `.content` is a size container so the metadata can degrade when the note
+   list pane is narrowed (drop size first, then the whole meta). */
+.note-list-item .content {
+  container-type: inline-size;
+  container-name: noteCard;
+}
+
 .note-list-item .content .lastLine {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   margin: 0 !important;
   padding: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
 }
 
 .note-list-item .content .date {
   display: inline-block;
+  flex: 0 0 auto;
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--mc-accent-faint);
@@ -710,6 +725,39 @@ body {
 .note-list-item .content.-selected .date {
   background: var(--mc-surface) !important;
   border-color: var(--mc-accent) !important;
+}
+
+.note-list-item .content .lastLine .noteMeta {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  padding-left: 4px;
+  color: var(--mc-text-subtle);
+  font-family: var(--mc-font);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.note-list-item .content.-selected .lastLine .noteMeta {
+  color: var(--mc-accent-strong);
+  opacity: 0.8;
+}
+
+@container noteCard (max-width: 195px) {
+  .note-list-item .content .lastLine .noteMeta.has-images .noteMeta-sep,
+  .note-list-item .content .lastLine .noteMeta.has-images .noteMeta-size {
+    display: none;
+  }
+}
+
+@container noteCard (max-width: 150px) {
+  .note-list-item .content .lastLine .noteMeta {
+    display: none;
+  }
 }
 
 .note-list-item .content .thumbnail {
@@ -1553,9 +1601,14 @@ body {
 
 #react-root {
   height: 100vh !important;
-  padding-top: 38px !important;
   box-sizing: border-box !important;
   overflow: clip !important;
+}
+
+/* Reserve the custom top bar height only in windows that actually have it
+   (main window and secondary note windows; not iframes/other documents). */
+body:has(> #joplin-custom-topbar) #react-root {
+  padding-top: 38px !important;
 }
 
 /* Joplin's profile is inline height:100vh; subtract the custom top bar so

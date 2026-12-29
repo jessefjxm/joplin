@@ -161,6 +161,34 @@
       "reapply": "停 Joplin，替换 profile/plugins/io.github.jackgruber.notelistpreview.jpl 为 work/notelistpreview-thumbfix.jpl，移走 cache/io.github.jackgruber.notelistpreview 后重启；同时把 DB 设置 plugin-io.github.jackgruber.notelistpreview.itemSizeHeight 改为 134（见 README 第 9 节）"
     },
     {
+      "id": "notelist-card-meta",
+      "name": "笔记卡片底部显示图片张数与笔记大小（Note list Preview 插件 + Soft Card CSS）",
+      "layer": "profile",
+      "check": [
+        {
+          "file": "cache/io.github.jackgruber.notelistpreview/index.js",
+          "contains": [
+            "getNoteMetaHtml(e){",
+            "case\"notemeta\":n=this.getNoteMetaHtml(t.note.body);break;",
+            "noteMeta-images",
+            "has-images",
+            "{{noteMeta}}"
+          ]
+        },
+        {
+          "file": "userchrome.css",
+          "contains": [
+            "container-name: noteCard",
+            "@container noteCard (max-width: 195px)",
+            "@container noteCard (max-width: 150px)",
+            ".note-list-item .content .lastLine .noteMeta"
+          ]
+        }
+      ],
+      "doc": "work/notelist-meta-20261229/README.md",
+      "reapply": "停 Joplin，替换 profile/plugins/io.github.jackgruber.notelistpreview.jpl 为 work/notelist-meta-20261229/notelistpreview-meta.jpl，移走 cache/io.github.jackgruber.notelistpreview 后重启；把 modern-card-ui-2026-12-21/desktop/userchrome.css 复制到 profile；DB 设置 plugin-io.github.jackgruber.notelistpreview.lastLine 改为 {{updatedTime}} {{noteMeta}}"
+    },
+    {
       "id": "rich-text-css",
       "name": "富文本编辑器空行/光标修复（userstyle.css）",
       "layer": "profile",

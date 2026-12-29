@@ -180,3 +180,15 @@ Joplin 本体的 `main-html.bundle.js`；只改 CSS 会让高度表和实际 DOM
 - 重做：运行 `node work/notelist-thumb/patch-plugin-thumbs.mjs` 生成 `work/notelistpreview-thumbfix-v2/`；在源目录执行 `tar -cf ..\notelistpreview-syncfix.jpl index.js manifest.json webview.css index.js.LICENSE.txt locales`（不要用 zip）；停 Joplin，备份并替换 `JoplinProfile\plugins\io.github.jackgruber.notelistpreview.jpl`，移走 `JoplinProfile\cache\io.github.jackgruber.notelistpreview`（送回收站/移走），重启。
 - 回滚：停 Joplin，把 `before-syncfix-20261223.jpl` 复制回插件文件，移走插件 cache，重启；app.asar 无需回滚。
 - 注意：安装时曾先用临时计划任务启动（清除 DSH 继承的 `ELECTRON_RUN_AS_NODE` 才能启动成功）；临时任务 `DSH-JoplinRestart-Temp` 已删除。
+
+## 11. 2026-12-29 卡片底部元数据：图片张数 + 笔记大小
+
+版本：`work/notelist-meta-20261229/notelistpreview-meta.jpl`（源码 `work/notelist-meta-20261229/plugin/`，补丁脚本 `work/notelist-meta-20261229/patch-plugin-meta.mjs`，基于 `work/notelistpreview-thumbfix-v2/`；cache `index.js` sha256 `0D66A93E4A0ED9D22B33E2615AE420D6D42BB9EF77ED99CAA368626181A9F363`）。
+
+- 插件新增 `getNoteMetaHtml()` 与 `{{noteMeta}}` 占位符：正文里唯一图片引用数（Markdown `![](:/id)` 与 HTML `<img src=":/id">`，与缩略图正则一致）与正文 UTF-8 字节大小（B/KB/MB，**不含图片附件文件**）；无图时只显示大小。输出 `.noteMeta.has-images > .noteMeta-images + .noteMeta-sep + .noteMeta-size`。
+- DB 设置 `plugin-io.github.jackgruber.notelistpreview.lastLine` 改为 `{{updatedTime}} {{noteMeta}}`；插件设置说明的占位符列表加入 `{{noteMeta}}`。
+- `userchrome.css`（及平面版 `variants/userchrome.flat-v9.css`）：`.note-list-item .content` 设为 `container-type: inline-size; container-name: noteCard`；`.lastLine` 改 flex，日期胶囊 `flex:0 0 auto`，`.noteMeta` 右对齐、可收缩 ellipsis。容器查询降级：`>195px` 完整；`150–195px` 有图时只留「N 张图」、无图仍留大小；`≤150px` 隐藏整个 meta。
+- 验证：Chrome 无头 `layout-test.html` 七档卡片宽度 × 三组 meta 全部无横向溢出；隔离 Joplin 实例（复制正式 DB，`sync.target=0`，CDP 9351）真实卡片显示 `20 张图 · 2.2 KB` / `37 张图 · 6.0 KB` / `4.9 KB` 等，257→160px 窄宽度按三档降级；正式实例重启后 ping 200、插件 onStart 完成、cache hash 一致、本地自检 35/35。
+- 回滚：停 Joplin，恢复 `work/notelist-meta-20261229/backup/io.github.jackgruber.notelistpreview.before-meta.jpl` 与 `cache-before-meta`，DB lastLine 改回 `{{updatedTime}}`，`userchrome.css` 回退到旧版，重启。
+
+详细记录：`work/notelist-meta-20261229/README.md`。
