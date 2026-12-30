@@ -6,7 +6,7 @@
 - 粘贴进 Joplin 后，资源标题是 32 位哈希（如 `60c3f244…webp`），没有 EXIF；图片日期脚注原本只解析资源标题和 JPEG EXIF，所以刚粘贴的截图不显示日期。
 - 截图目录里的 14 张图与笔记里的 14 个资源经 dHash 比对全部一致（距离 0–1）；但资源 `created_time` 最近截图文件时间也可能偏差几秒到几十秒，会匹配错文件，不能用“最近时间”代替内容匹配。
 
-## 方案（插件 v1.2.0）
+## 方案（插件 v1.2.0；v1.3.0 追加兜底双日期）
 
 - `markdownItPlugin.js`：资源标题是 `^[0-9a-f]{32}\.[a-z0-9]+$` 且标题/EXIF 都无日期时，输出 pending wrapper：`data-pending="1"`、`data-resource-id`、`data-resource-path`；CSS `[data-pending="1"] { display: contents }` 隐藏脚注栏，图片看起来仍像普通图片。若已有 `<profile>/screenshot-dates.json` 映射，直接按映射显示日期，不进入 pending。
 - 新增 `screenshotDate.js`（插件 JS asset，TinyMCE 会加载）：
@@ -24,6 +24,18 @@
 - 正式 profile 映射文件：`D:\Program\Joplin\JoplinProfile\screenshot-dates.json`（14 条，插件自动生成；可删除，删后下次富文本渲染会重建）。
 - 备份：`backup/local.joplin.image-date-footer-1.1.2.jpl`。
 - 验证截图：`test-screenshot-date.png`。
+
+## 兜底时间与双日期（v1.3.0，2026-12-30 追加）
+
+- 需求调整：文件名日期 / EXIF 之后增加兜底；最终选择“资源/文件最早时间始终显示，若文件名/EXIF/截图日期与其不一致则两个都显示”。
+- 兜底候选：`user_created_time`、`created_time`、`user_updated_time`、`updated_time`、资源文件 `birthtime/ctime/mtime`，以及已匹配的截图文件名时间；排除 `< 2000-01-01` 的值。
+- 显示规则：
+  - 无已知日期：显示最早资源/文件时间，来源 `创建时间` / `修改时间` / `文件时间` / `截图`；
+  - 有已知日期且与最早时间相同：只显示一个；
+  - 不同：`data-date="最早 / 已知"`、`data-source="最早来源 / 已知来源"`、`data-date-extra="1"`（CSS 允许换行）；已知来源为空时用 `文件名`。
+- pending 截图 wrapper 额外带 `data-fallback-date` / `data-fallback-source`；`screenshotDate.js` 30 秒匹配不到时写兜底日期，不再直接还原成无日期图片。
+- Node 渲染测试（真实资源）：旧图 = `2026-12-20 13:29:38 / 2020-10-26 21:33:30`，来源 `创建时间 / 文件名`；截图 = 单日期 `2026-12-30 12:19:05` / `截图`；`image.webp` = `2026-12-20 10:50:28` / `创建时间`；无映射的截图 pending 输出带 fallback 属性。**注意**：截图匹配日期被纳入文件时间集合，避免同一张截图因相差几秒显示两个日期。
+- 正式 profile 升到 v1.3.0，`check-local-mods` 39/39；备份 `backup/local.joplin.image-date-footer-1.2.0.jpl`。
 
 ## 验证（隔离 profile，Joplin 3.7.27）
 

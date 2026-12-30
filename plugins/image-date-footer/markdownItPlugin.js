@@ -79,6 +79,10 @@ const CSS = `
 .joplin-image-date-frame[data-pending="1"]::after {
 	display: none;
 }
+/* Two dates (resource/file time + filename/EXIF) may wrap on narrow notes. */
+.joplin-image-date-frame[data-date-extra="1"]::before {
+	white-space: normal;
+}
 /* Defensive fallback if the cleanup script has not run yet: never show the
    metadata bar when the wrapped image is gone. */
 .joplin-image-date-frame:not(:has(> img)) {
@@ -97,6 +101,72 @@ function isValidDate(y, m, d) {
 	if (m < 1 || m > 12 || d < 1 || d > 31) return false;
 	const dt = new Date(Date.UTC(y, m - 1, d));
 	return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+const FALLBACK_MIN_TIME = new Date(2000, 0, 1).getTime();
+
+function formatLocalTimestamp(ms) {
+	const value = Number(ms);
+	if (!Number.isFinite(value)) return null;
+	const d = new Date(value);
+	if (isNaN(d.getTime())) return null;
+	return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+}
+
+function parseDisplayDateMs(value) {
+	const match = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(String(value || '').trim());
+	if (!match) return null;
+	const ms = new Date(
+		Number(match[1]),
+		Number(match[2]) - 1,
+		Number(match[3]),
+		Number(match[4] || 0),
+		Number(match[5] || 0),
+		Number(match[6] || 0)
+	).getTime();
+	return Number.isFinite(ms) ? ms : null;
+}
+
+// Earliest resource/file time (excluding pre-2000 values). This is always
+// displayed; filename/EXIF dates are shown alongside it when they differ.
+// The screenshot folder date, when matched, is part of the file-time set so a
+// screenshot normally shows one date instead of two nearly identical ones.
+function getEarliestImageMeta(pluginOptions, info, screenshotMeta = null) {
+	const item = info && info.item ? info.item : {};
+	const candidates = [];
+	const add = (value, source) => {
+		const ms = Number(value);
+		if (!Number.isFinite(ms) || ms < FALLBACK_MIN_TIME) return;
+		const date = formatLocalTimestamp(ms);
+		if (date) candidates.push({ ms, date, source });
+	};
+	add(item.user_created_time, '创建时间');
+	add(item.created_time, '创建时间');
+	add(item.user_updated_time, '修改时间');
+	add(item.updated_time, '修改时间');
+
+	if (screenshotMeta && screenshotMeta.date) {
+		add(parseDisplayDateMs(screenshotMeta.date), screenshotMeta.source || '截图');
+	}
+
+	try {
+		const filePath = resourceFilePath(pluginOptions, info);
+		if (filePath) {
+			const fs = nodeRequire('fs');
+			if (fs && typeof fs.statSync === 'function') {
+				const stat = fs.statSync(filePath);
+				add(stat.birthtimeMs, '文件时间');
+				add(stat.ctimeMs, '文件时间');
+				add(stat.mtimeMs, '文件时间');
+			}
+		}
+	} catch (error) {
+		// ignore unreadable files
+	}
+
+	if (!candidates.length) return null;
+	candidates.sort((a, b) => a.ms - b.ms);
+	return { ms: candidates[0].ms, date: candidates[0].date, source: candidates[0].source };
 }
 
 const IMAGE_EXT_RE = /\.(?:png|jpe?g|webp|gif|bmp|jfif|svg|avif|tiff?)$/i;
@@ -477,27 +547,53 @@ module.exports = {
 						if (!resourceId) return html;
 						const info = pluginOptions.resources[resourceId];
 						const title = info && info.item ? info.item.title : '';
-						let meta = parseImageMeta(title);
-						if (!meta) {
+						let preferred = parseImageMeta(title);
+						if (!preferred) {
 							// Filename has no date: fall back to the photo's internal
 							// EXIF capture time (DateTimeOriginal / DateTimeDigitized).
-							meta = getExifMeta(pluginOptions, info);
+							preferred = getExifMeta(pluginOptions, info);
 						}
-						if (!meta) {
-							meta = getScreenshotMeta(pluginOptions, info);
+						let screenshotMeta = null;
+						if (!preferred) {
+							screenshotMeta = getScreenshotMeta(pluginOptions, info);
+							if (screenshotMeta) preferred = screenshotMeta;
 						}
-						if (meta) {
-							return `<span class="joplin-image-date-frame" data-date="${escapeAttr(meta.date)}" data-source="${escapeAttr(meta.source)}">${html}</span>`;
-						}
+
 						// Clipboard screenshots get a hash-like resource title and no
 						// EXIF. Leave a pending wrapper so screenshotDate.js can match
 						// them against the timestamped files in the screenshot folder.
 						const hashTitle = /^[0-9a-f]{32}\.[a-z0-9]+$/i.test(String(title || ''));
-						if (hashTitle) {
+						if (!preferred && hashTitle) {
 							const filePath = resourceFilePath(pluginOptions, info);
 							if (filePath) {
-								return `<span class="joplin-image-date-frame" data-pending="1" data-resource-id="${escapeAttr(resourceId)}" data-resource-path="${escapeAttr(filePath)}">${html}</span>`;
+								const fallback = getEarliestImageMeta(pluginOptions, info, null);
+								const fallbackAttrs = fallback
+									? ` data-fallback-date="${escapeAttr(fallback.date)}" data-fallback-source="${escapeAttr(fallback.source)}"`
+									: '';
+								return `<span class="joplin-image-date-frame" data-pending="1" data-resource-id="${escapeAttr(resourceId)}" data-resource-path="${escapeAttr(filePath)}"${fallbackAttrs}>${html}</span>`;
 							}
+						}
+
+						const earliest = getEarliestImageMeta(pluginOptions, info, screenshotMeta);
+						const render = (meta, extra) => {
+							const extraAttr = extra ? ' data-date-extra="1"' : '';
+							return `<span class="joplin-image-date-frame" data-date="${escapeAttr(meta.date)}" data-source="${escapeAttr(meta.source)}"${extraAttr}>${html}</span>`;
+						};
+						if (!preferred && earliest) {
+							return render(earliest, false);
+						}
+						if (preferred && !earliest) {
+							return render(preferred, false);
+						}
+						if (preferred && earliest) {
+							const preferredMs = parseDisplayDateMs(preferred.date);
+							if (preferredMs !== null && preferredMs === earliest.ms) {
+								return render(preferred, false);
+							}
+							return render({
+								date: `${earliest.date} / ${preferred.date}`,
+								source: `${earliest.source} / ${preferred.source || '文件名'}`,
+							}, true);
 						}
 						return html;
 					} catch (error) {
@@ -519,3 +615,4 @@ module.exports = {
 module.exports._parseImageMeta = parseImageMeta;
 module.exports._parseExifDateBuffer = parseExifDateBuffer;
 module.exports._readExifDateFromFile = readExifDateFromFile;
+module.exports._getEarliestImageMeta = getEarliestImageMeta;

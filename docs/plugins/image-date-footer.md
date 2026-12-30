@@ -7,8 +7,10 @@ Joplin 本地插件，ID：`local.joplin.image-date-footer`。实现方案 A「�
 - 图片本身不变，不修改资源文件，也不修改笔记正文。
 - 优先从**资源标题**解析日期（支持 `2021-10-04 23-58-25`、`2021-10-04 23:58:25`、`2023-10-06 10 11 38`、`IMG_20230407_154044`、`Screenshot_20190318-124215`、纯日期等）。
 - 标题看不出日期时，**回退读取 JPEG 的 EXIF 拍摄时间**（`DateTimeOriginal` → `DateTimeDigitized` → `DateTime`），右侧来源显示 `EXIF`；当前库中约 924 张无日期标题 JPG 会因此显示日期。
+- **兜底时间（v1.3.0）**：始终计算所有资源/文件时间中最早的一个——`user_created_time`、`created_time`、`user_updated_time`、`updated_time`、资源文件的 `birthtime/ctime/mtime`，以及已匹配的截图文件名时间；排除 2000 年以前的值。单独显示时右侧标出来源（`创建时间`/`修改时间`/`文件时间`/`截图`）。
+- 如果同时还有文件名日期 / EXIF / 截图匹配日期，且与上述最早时间不一致，则**两个日期都显示**：左边是资源/文件最早时间，右边是文件名/EXIF/截图日期；来源也按同样顺序用 ` / ` 并列。例：老图显示 `2026-12-20 13:29:38 / 2020-10-26 21:33:30`，来源 `创建时间 / 文件名`。两个日期相同时只显示一个。
 - 剪贴板截图（资源标题是 32 位十六进制哈希，如 `60c3f244…webp`，没有 EXIF）会尝试与本地截图文件夹 `D:\Picutres\电脑截图` 里的时间戳文件做感知哈希匹配（dHash）：匹配成功后日期取文件名中的时间，右侧来源显示 `截图`；匹配失败 30 秒后自动还原为普通图片，不留空框。
-- 无日期标题、无 EXIF 且不是剪贴板哈希标题的图片（如 `image.webp`、`截图.webp`）保持原样，不加脚注条。
+- 无日期标题、无 EXIF 且不是剪贴板哈希标题的图片（如 `image.webp`、`截图.webp`）会显示兜底的最早资源/文件时间；只有所有可用时间都在 2000 年以前或不可读时才保持原样。
 - 使用 CSS `::before/::after` + `data-date` / `data-source` 显示文字，因此在富文本编辑器里保存时不会把脚注写回 Markdown 正文（已在隔离 profile 中验证）。
 - 删除图片时自动清理空脚注：`tinyMceCleanup.js` 被 TinyMCE 作为 JS 资源加载，用 `MutationObserver` 移除没有 `<img>` 子元素的 `.joplin-image-date-frame` wrapper；另有 CSS `:not(:has(> img))` 兜底隐藏。
 - 在图片前换行后输入的文字不会再被吸进脚注框：`tinyMceCleanup.js` 会把误进入 wrapper 的非图片节点（IMG 之前/之后的文本等）移出到独立的 `<p>`（之前优先复用紧邻的空段落，否则新建；之后新建），并恢复光标；IME 组合期间暂停移动，组合结束后再处理。
@@ -21,7 +23,7 @@ Joplin 本地插件，ID：`local.joplin.image-date-footer`。实现方案 A「�
 - `tinyMceCleanup.js`：富文本编辑器里删除图片后清理空 wrapper、把误入 wrapper 的文字移回独立段落的 MutationObserver 脚本。
 - `screenshotDate.js`：在富文本编辑器里读取 `D:\Picutres\电脑截图`，用 canvas dHash 匹配待识别截图并把 `data-date` 填回 wrapper；成功映射写入 `<profile>/screenshot-dates.json` 供 Markdown 查看器复用。
 - `build.py`：打包成 `local.joplin.image-date-footer.jpl`。
-- `local.joplin.image-date-footer.jpl`：已构建的安装包（当前 1.2.0）。
+- `local.joplin.image-date-footer.jpl`：已构建的安装包（当前 1.3.0）。
 
 ## 构建与安装
 
@@ -42,7 +44,7 @@ copy local.joplin.image-date-footer.jpl D:\Program\Joplin\JoplinProfile\plugins\
 ## 限制
 
 - 只影响桌面端笔记显示（Markdown 查看器 + 富文本编辑器），不改变手机端、Joplin 导出的 Markdown 文本或图片文件本身。
-- 日期来源优先级：资源标题 > JPEG EXIF > 截图文件夹匹配（仅限哈希标题的剪贴板截图）。**三种来源都没有日期**的图片（如 `image.webp`、`截图.webp`）不会显示。
+- 日期显示：资源/文件最早时间始终显示（排除 2000 年前）；资源标题 / JPEG EXIF / 截图匹配日期作为“已知日期”并列显示（相同则只显示一个）。三种已知来源和资源/文件时间都没有有效值的图片才不显示。
 - 截图匹配的目录写死为 `D:\Picutres\电脑截图`，文件名需包含 `YYYY-MM-DD HH-mm-ss`（也支持紧凑的 `YYYYMMDD_HHmmss`）。只在**文件恰好匹配**（dHash 距离 ≤ 2 且宽高相同）时显示；截图匹配结果在首次于富文本里渲染后写入 `<profile>/screenshot-dates.json`，Markdown 查看器读取该文件显示；从未在富文本渲染过的新截图，在查看器首次打开时可能暂不显示，切回富文本一次即可。
 - 只解析 JPEG 的 EXIF；当前库的 WebP 在迁移压缩时已剥离 EXIF（只读检查为 0），PNG/GIF/HEIC 等不解析。损坏或 EXIF 段超过 1 MiB 的图片会安静跳过。
 - EXIF 按图片内记录的本地时间显示，不做时区换算；标题已有日期时不会用 EXIF 覆盖标题。
@@ -59,4 +61,5 @@ copy local.joplin.image-date-footer.jpl D:\Program\Joplin\JoplinProfile\plugins\
 - 删除图片清理（v1.1.1）：隔离 profile 2 张图，删除第一张后 `imgs=1`、`wrappers=1`，第二个脚注保留；真实编辑保存后 DB 正文只有 1 个图片引用且不含 `joplin-image-date-frame`/日期。详见 `work/date-footer-delete-20261229/README.md`。
 - 图片前换行输入（v1.1.2）：光标放在 wrapper 开头，换行后输入“俯瞰”，DOM 变成独立 `<p>俯瞰</p>` 在前、`<p><span wrapper><img></span></p>` 在后；wrapper 的 `textContent` 为空，继续输入仍留在独立段落；删除图片仍能清空 wrapper。详见 `work/date-footer-newline-20261229/README.md`。
 - 截图匹配（v1.2.0）：隔离 profile 的测试笔记 14 张剪贴板截图（资源标题哈希、无 EXIF）在首次打开时全部从 `D:\Picutres\电脑截图` 匹配到正确时间（12:19:05 … 12:52:59），来源均为 `截图`；重启后直接读取 `screenshot-dates.json` 仍有 14 个日期；动态插入 pending wrapper 也能在 2.5 秒轮询内匹配。正式 profile 已生成 `screenshot-dates.json`（14 条），插件 1.2.0 已加载。详见 `work/screenshot-date-20261230/README.md`。
-- 正式 profile 已安装 v1.2.0（2026-12-30），日志确认插件启动。
+- 双日期兜底（v1.3.0，Node 渲染测试，真实资源）：旧图（文件名日期 2020-10-26 21:33:30，资源时间 2026-12-20）输出 `data-date="2026-12-20 13:29:38 / 2020-10-26 21:33:30"`、`data-source="创建时间 / 文件名"`；截图（已匹配）仍只显示 `2026-12-30 12:19:05` / `截图`；通用 `image.webp` 显示 `2026-12-20 10:50:28` / `创建时间`；无截图画像的 pending wrapper 带 `data-fallback-date` / `data-fallback-source`，30 秒匹配不到时由 `screenshotDate.js` 写入兜底日期。`node --check` 通过；正式 profile 已安装 v1.3.0，`check-local-mods` 39/39。
+- 正式 profile 已安装 v1.3.0（2026-12-30），日志确认插件启动。

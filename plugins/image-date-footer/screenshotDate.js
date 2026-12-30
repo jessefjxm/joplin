@@ -269,7 +269,18 @@
 					if (!since) {
 						wrapper.setAttribute('data-pending-since', String(Date.now()));
 					} else if (Date.now() - since > MATCH_RETRY_MS) {
-						unwrap(wrapper);
+						const fallbackDate = wrapper.getAttribute('data-fallback-date');
+						if (fallbackDate) {
+							wrapper.setAttribute('data-date', fallbackDate);
+							wrapper.setAttribute('data-source', wrapper.getAttribute('data-fallback-source') || '');
+							wrapper.removeAttribute('data-pending');
+							wrapper.removeAttribute('data-pending-since');
+							wrapper.removeAttribute('data-resource-path');
+							wrapper.removeAttribute('data-fallback-date');
+							wrapper.removeAttribute('data-fallback-source');
+						} else {
+							unwrap(wrapper);
+						}
 					}
 				}
 			}

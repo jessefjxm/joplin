@@ -737,7 +737,7 @@
     },
     {
       "id": "image-date-footer-plugin",
-      "name": "图片日期脚注插件（方案 A：底部元数据条，资源标题日期 + JPEG EXIF 拍摄时间兜底 + 截图文件夹 dHash 匹配；删除图片自动清理空脚注；图片前文字保持独立段落）",
+      "name": "图片日期脚注插件（方案 A：底部元数据条；资源标题/EXIF/截图 dHash 匹配；资源/文件最早时间兜底并与文件名/EXIF 双日期显示；删除图片自动清理空脚注；图片前文字保持独立段落）",
       "layer": "profile",
       "check": [
         {
@@ -761,7 +761,11 @@
             ":not(:has(> img))",
             "data-pending",
             "screenshotDate.js",
-            "screenshot-dates.json"
+            "screenshot-dates.json",
+            "getEarliestImageMeta",
+            "FALLBACK_MIN_TIME",
+            "data-date-extra",
+            "data-fallback-date"
           ]
         },
         {
@@ -780,7 +784,8 @@
             "SCREENSHOT_DIR",
             "data-resource-path",
             "screenshot-dates.json",
-            "hammingDistance"
+            "hammingDistance",
+            "data-fallback-date"
           ]
         }
       ],
