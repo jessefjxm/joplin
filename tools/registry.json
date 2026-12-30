@@ -4,7 +4,7 @@
     "appAsar": "D:/Program/Joplin/resources/app.asar",
     "profileDir": "D:/Program/Joplin/JoplinProfile",
     "testedVersion": "3.7.27",
-    "knownGoodAsarSha256": "3da80464a94833b7fe75af08e7bc3d4345e8d7e6e8a1b07b5881e6ff082328a6"
+    "knownGoodAsarSha256": "fdbd2a9ffe1a941fdb41bb2412645860e2aacae4636ebc2c0f6b72aabe7706ee"
   },
   "notes": [
     "每项本地魔改都在 mods 中登记。Joplin 升级后运行 check-local-mods.mjs；缺失的项按 reapply/doc 重做，全部通过后把 joplin.testedVersion / knownGoodAsarSha256 更新为新版本。",
@@ -833,6 +833,23 @@
       ],
       "doc": "work/copy-image-clipboard-20261229/README.md",
       "reapply": "停 Joplin，从当前 app.asar 解包到临时目录，运行 COPY_IMG_SRC=<解包目录> node work/copy-image-clipboard-20261229/patch-copy-image.mjs，再 COPY_IMG_SRC=<解包目录> COPY_IMG_DEST=<输出.asar> node work/copy-image-clipboard-20261229/build-asar.mjs；核对文件清单无增删且其他补丁标记仍在后替换 app.asar 并重启"
+    },
+    {
+      "id": "preserve-inline-styles",
+      "name": "富文本保存保留行内 span 样式（font-weight/font-family/font-size 等，修复有道迁移笔记粗体丢失）",
+      "layer": "app.asar",
+      "check": [
+        {
+          "entry": "main-html.bundle.js",
+          "contains": [
+            "/* joplin-preserve-inline-styles v1 */",
+            "filter:o(function(e,t){return t.preserveColorStyles&&e.nodeName===\"SPAN\"&&!!((e.getAttribute(\"style\")||\"\").trim())}",
+            "<span style=\"${J3t((t.getAttribute(\"style\")||\"\").trim())}\">${e}</span>"
+          ]
+        }
+      ],
+      "doc": "work/inline-style-preserve-20261230/README.md",
+      "reapply": "停 Joplin，解包当前 app.asar 到临时目录；运行 INLINE_STYLE_SRC=<解包目录> node work/inline-style-preserve-20261230/patch-inline-styles.mjs；再运行 INLINE_STYLE_SRC=<解包目录> INLINE_STYLE_DEST=<输出.asar> node work/inline-style-preserve-20261230/build-asar.mjs 并确认文件清单无增删；替换 D:\\Program\\Joplin\\resources\\app.asar，重启后运行自检。"
     }
   ]
 }
