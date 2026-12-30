@@ -14,6 +14,7 @@ Joplin 本地插件，ID：`local.joplin.image-date-footer`。实现方案 A「�
 - 使用 CSS `::before/::after` + `data-date` / `data-source` 显示文字，因此在富文本编辑器里保存时不会把脚注写回 Markdown 正文（已在隔离 profile 中验证）。
 - 删除图片时自动清理空脚注：`tinyMceCleanup.js` 被 TinyMCE 作为 JS 资源加载，用 `MutationObserver` 移除没有 `<img>` 子元素的 `.joplin-image-date-frame` wrapper；另有 CSS `:not(:has(> img))` 兜底隐藏。
 - 在图片前换行后输入的文字不会再被吸进脚注框：`tinyMceCleanup.js` 会把误进入 wrapper 的非图片节点（IMG 之前/之后的文本等）移出到独立的 `<p>`（之前优先复用紧邻的空段落，否则新建；之后新建），并恢复光标；IME 组合期间暂停移动，组合结束后再处理。
+- 字体：日期/类型名里的汉字使用 `Microsoft YaHei`（微软雅黑，兼容 `Microsoft YaHei UI`/`PingFang SC` 回退），数字仍优先 `Cascadia Mono`/`Consolas` 等等宽字体；来源列中的汉字同样以微软雅黑回退。
 - 深色/浅色主题通过 `--joplin-*` CSS 变量自适应。
 
 ## 文件
@@ -23,7 +24,7 @@ Joplin 本地插件，ID：`local.joplin.image-date-footer`。实现方案 A「�
 - `tinyMceCleanup.js`：富文本编辑器里删除图片后清理空 wrapper、把误入 wrapper 的文字移回独立段落的 MutationObserver 脚本。
 - `screenshotDate.js`：在富文本编辑器里读取 `D:\Picutres\电脑截图`，用 canvas dHash 匹配待识别截图并把 `data-date` 填回 wrapper；成功映射写入 `<profile>/screenshot-dates.json` 供 Markdown 查看器复用。
 - `build.py`：打包成 `local.joplin.image-date-footer.jpl`。
-- `local.joplin.image-date-footer.jpl`：已构建的安装包（当前 1.3.1）。
+- `local.joplin.image-date-footer.jpl`：已构建的安装包（当前 1.3.2）。
 
 ## 构建与安装
 

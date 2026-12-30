@@ -48,7 +48,7 @@ const CSS = `
 	grid-column: 1;
 	grid-row: 2;
 	justify-self: start;
-	font-family: "Cascadia Mono", "Consolas", "SFMono-Regular", "Menlo", monospace;
+	font-family: "Cascadia Mono", "Consolas", "SFMono-Regular", "Menlo", "Microsoft YaHei", "Microsoft YaHei UI", "PingFang SC", monospace;
 	font-size: 0.82em;
 	font-variant-numeric: tabular-nums;
 	letter-spacing: 0.01em;
@@ -62,7 +62,7 @@ const CSS = `
 	max-width: 46vw;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+	font-family: "Segoe UI", "Microsoft YaHei", "Microsoft YaHei UI", "PingFang SC", sans-serif;
 	font-size: 0.78em;
 	opacity: 0.72;
 	color: var(--joplin-color-faded, #94a3b8);
