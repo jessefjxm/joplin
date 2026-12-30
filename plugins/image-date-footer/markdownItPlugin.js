@@ -70,6 +70,15 @@ const CSS = `
 .joplin-image-date-frame[data-source=""]::after {
 	display: none;
 }
+/* Until the screenshot-folder matcher finds a date, keep the image looking
+   exactly like an ordinary image (the wrapper takes no box at all). */
+.joplin-image-date-frame[data-pending="1"] {
+	display: contents;
+}
+.joplin-image-date-frame[data-pending="1"]::before,
+.joplin-image-date-frame[data-pending="1"]::after {
+	display: none;
+}
 /* Defensive fallback if the cleanup script has not run yet: never show the
    metadata bar when the wrapped image is gone. */
 .joplin-image-date-frame:not(:has(> img)) {
@@ -338,6 +347,54 @@ function parseTiffExifDate(buf, tiffStart, end) {
 	return null;
 }
 
+// Screenshot dates learned by the TinyMCE helper are cached in
+// <profile>/screenshot-dates.json. Reading this small file lets the Markdown
+// viewer (which has no Node access to the screenshot folder) show the same
+// date once the image has been matched in the Rich Text editor.
+const SCREENSHOT_MAP_CACHE = { filePath: '', mtimeMs: -1, entries: {} };
+
+function screenshotMappingFilePath(pluginOptions) {
+	const base = resourceDirFromBase(pluginOptions && pluginOptions.resourceBaseUrl);
+	if (!base) return null;
+	const profileDir = base.replace(/[\\/]+resources[\\/]*$/i, '');
+	if (!profileDir || profileDir === base) return null;
+	return `${profileDir}/screenshot-dates.json`;
+}
+
+function getScreenshotMeta(pluginOptions, info) {
+	const item = info && info.item;
+	if (!item || !item.id) return null;
+	try {
+		const filePath = screenshotMappingFilePath(pluginOptions);
+		if (!filePath) return null;
+		const fs = nodeRequire('fs');
+		if (!fs || typeof fs.statSync !== 'function') return null;
+		let stat;
+		try {
+			stat = fs.statSync(filePath);
+		} catch (error) {
+			return null;
+		}
+		if (SCREENSHOT_MAP_CACHE.filePath !== filePath || SCREENSHOT_MAP_CACHE.mtimeMs !== stat.mtimeMs) {
+			let entries = {};
+			try {
+				const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+				if (parsed && parsed.entries && typeof parsed.entries === 'object') entries = parsed.entries;
+			} catch (error) {
+				entries = {};
+			}
+			SCREENSHOT_MAP_CACHE.filePath = filePath;
+			SCREENSHOT_MAP_CACHE.mtimeMs = stat.mtimeMs;
+			SCREENSHOT_MAP_CACHE.entries = entries;
+		}
+		const entry = SCREENSHOT_MAP_CACHE.entries[item.id];
+		if (!entry || !entry.date) return null;
+		return { date: String(entry.date), source: String(entry.source || '截图') };
+	} catch (error) {
+		return null;
+	}
+}
+
 function readExifDateFromFile(filePath) {
 	try {
 		const fs = nodeRequire('fs');
@@ -426,8 +483,23 @@ module.exports = {
 							// EXIF capture time (DateTimeOriginal / DateTimeDigitized).
 							meta = getExifMeta(pluginOptions, info);
 						}
-						if (!meta) return html;
-						return `<span class="joplin-image-date-frame" data-date="${escapeAttr(meta.date)}" data-source="${escapeAttr(meta.source)}">${html}</span>`;
+						if (!meta) {
+							meta = getScreenshotMeta(pluginOptions, info);
+						}
+						if (meta) {
+							return `<span class="joplin-image-date-frame" data-date="${escapeAttr(meta.date)}" data-source="${escapeAttr(meta.source)}">${html}</span>`;
+						}
+						// Clipboard screenshots get a hash-like resource title and no
+						// EXIF. Leave a pending wrapper so screenshotDate.js can match
+						// them against the timestamped files in the screenshot folder.
+						const hashTitle = /^[0-9a-f]{32}\.[a-z0-9]+$/i.test(String(title || ''));
+						if (hashTitle) {
+							const filePath = resourceFilePath(pluginOptions, info);
+							if (filePath) {
+								return `<span class="joplin-image-date-frame" data-pending="1" data-resource-id="${escapeAttr(resourceId)}" data-resource-path="${escapeAttr(filePath)}">${html}</span>`;
+							}
+						}
+						return html;
 					} catch (error) {
 						return html;
 					}
@@ -437,6 +509,7 @@ module.exports = {
 				return [
 					{ inline: true, mime: 'text/css', text: CSS },
 					{ name: 'tinyMceCleanup.js', mime: 'application/javascript' },
+					{ name: 'screenshotDate.js', mime: 'application/javascript' },
 				];
 			},
 		};

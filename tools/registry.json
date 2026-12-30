@@ -737,7 +737,7 @@
     },
     {
       "id": "image-date-footer-plugin",
-      "name": "图片日期脚注插件（方案 A：底部元数据条，资源标题日期 + JPEG EXIF 拍摄时间兜底；删除图片自动清理空脚注；图片前文字保持独立段落）",
+      "name": "图片日期脚注插件（方案 A：底部元数据条，资源标题日期 + JPEG EXIF 拍摄时间兜底 + 截图文件夹 dHash 匹配；删除图片自动清理空脚注；图片前文字保持独立段落）",
       "layer": "profile",
       "check": [
         {
@@ -758,7 +758,10 @@
             "readExifDateFromFile",
             "DateTimeOriginal",
             "tinyMceCleanup.js",
-            ":not(:has(> img))"
+            ":not(:has(> img))",
+            "data-pending",
+            "screenshotDate.js",
+            "screenshot-dates.json"
           ]
         },
         {
@@ -770,9 +773,18 @@
             "insertBeforeBlock",
             "compositionstart"
           ]
+        },
+        {
+          "file": "cache/local.joplin.image-date-footer/screenshotDate.js",
+          "contains": [
+            "SCREENSHOT_DIR",
+            "data-resource-path",
+            "screenshot-dates.json",
+            "hammingDistance"
+          ]
         }
       ],
-      "doc": "joplin-plugins/image-date-footer/README.md、work/image-date-exif-20261229/README.md、work/image-date-footer-20261229/README.md、work/date-footer-delete-20261229/README.md、work/date-footer-newline-20261229/README.md",
+      "doc": "joplin-plugins/image-date-footer/README.md、work/image-date-exif-20261229/README.md、work/image-date-footer-20261229/README.md、work/date-footer-delete-20261229/README.md、work/date-footer-newline-20261229/README.md、work/screenshot-date-20261230/README.md",
       "reapply": "把 joplin-plugins/image-date-footer/local.joplin.image-date-footer.jpl 复制到 JoplinProfile/plugins/，重启 Joplin；若缓存未更新，清掉 JoplinProfile/cache/local.joplin.image-date-footer 后重启"
     },
     {
