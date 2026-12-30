@@ -429,7 +429,7 @@
 - **rAF 基准的测试环境坑**：CDP 里先确认 `document.visibilityState === 'visible'`；窗口被隐藏/最小化时 rAF 和定时器会被节流甚至不触发，基准脚本会永久 await（本次跑满 180s 才发现）。不要给 Joplin 传 Chromium 开关（如 `--disable-background-timer-throttling`）：Joplin 自己的参数解析会直接退出；`Browser.getWindowForTarget` 在 Electron CDP 不可用，`Page.bringToFront` 不一定让窗口可见。多个会话共享 CDP 端口（本次 9351 不可达/被占用，换 9360/9361 才通），启动前核对进程命令行并选独立端口；强杀测试实例后要等 10 秒 FileLocker 窗口再重启，否则新实例会立即退出。
 - **CDP 多 target 选择**：插件各自有 `plugin_index.html` target，必须按主页面特征选（标题 `startsWith('Joplin')` 且排除 `plugin_index`），否则会连到插件页，`count=0 / title=""` 或截图卡住。
 - **窄卡片 CSS 与总大小的关系**：`.content` 设为 size container，断点按**内容盒**宽度 195px / 150px 降级（>195 完整、150–195 有图只留“N 张图”且无图留大小、≤150 只留日期胶囊）；总大小从 KB 变 MB 不改变布局（已有 `128 张图 · 123.4 MB` 压力用例，`.lastLine` 无溢出）。测试占位图让画面显示 KB 级，真实占用要用正式文件大小另算确认（正式同篇 46 图、正文 14688B、图片 44,694,694B → 42.6MB）；不要把占位大小当成真实显示。
-- **清理与回滚**：perf-profile（约 220MB DB 副本 + 2293 小图）、perf-userdata、插件缓存副本、临时 probe/CDP 脚本和旧截图送回收站；保留 `bench-*.json`、`run-bench.mjs`、`layout-test.html`、插件产物、补丁脚本与回滚备份。正式换插件前备份 DB / settings / `.jpl` / cache，重启后核对 cache `index.js` sha256 与构建产物一致、`check-local-mods` 通过、同步恢复；本次正式 v2 cache sha256 `8853053C…`，自检 37/37。
+- **清理与回滚**：perf-profile（约 220MB DB 副本 + 2293 小图）、perf-userdata、插件缓存副本、临时 probe/CDP 脚本和旧截图送回收站；保留 `bench-*.json`、`run-bench.mjs`、`layout-test.html`、插件产物、补丁脚本与回滚备份。正式换插件前备份 DB / settings / `.jpl` / cache，重启后核对 cache `index.js` sha256 与构建产物一致、`check-local-mods` 通过、同步恢复；本次正式最终双图标版 cache sha256 `EEF141DB…`（v2 内容版为 `8853053C…`），自检 39/39。
 
 ## 29. 复制图片到系统剪贴板：WebP 右键复制与 Ctrl+C 都不写 image/png（2026-12-29 晚）
 

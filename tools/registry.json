@@ -175,7 +175,8 @@
             "case\"notemeta\":n=t.noteMeta||\"\";break;",
             "noteMeta-images",
             "has-images",
-            "{{noteMeta}}"
+            "{{noteMeta}}",
+            "noteMeta-icon"
           ]
         },
         {

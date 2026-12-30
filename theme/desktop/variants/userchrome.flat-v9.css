@@ -732,6 +732,9 @@ body {
   min-width: 0;
   margin-left: auto;
   padding-left: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--mc-text-subtle);
   font-family: var(--mc-font);
   font-size: 11px;
@@ -742,13 +745,29 @@ body {
   text-overflow: ellipsis;
 }
 
+.note-list-item .content .lastLine .noteMeta-images,
+.note-list-item .content .lastLine .noteMeta-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.note-list-item .content .lastLine .noteMeta-icon {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  display: block;
+  opacity: 0.78;
+}
+
 .note-list-item .content.-selected .lastLine .noteMeta {
   color: var(--mc-accent-strong);
   opacity: 0.8;
 }
 
 @container noteCard (max-width: 195px) {
-  .note-list-item .content .lastLine .noteMeta.has-images .noteMeta-sep,
   .note-list-item .content .lastLine .noteMeta.has-images .noteMeta-size {
     display: none;
   }
