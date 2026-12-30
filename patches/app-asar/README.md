@@ -11,7 +11,7 @@ and contains upstream code).
 3. `notelist-thumb/patch-app-thumbs.mjs` → `build-app-asar.mjs`
 4. `search-scope/patch-search-scope.mjs` → `build-search-scope-asar.mjs`
 5. `ime-fix/patch-ime.mjs` → `build-ime-asar.mjs`
-6. `editor-trailing/patch-trailing.mjs` → `build-trailing-asar.mjs` (`insert-setup.js` is the current injection; v4/v5/v6/v7/v8 are history)
+6. `editor-trailing/patch-trailing.mjs` → `build-trailing-asar.mjs` (`insert-setup.js` is the current injection; v4/v5/v6/v7/v8/v9 are history)
 7. `titlebar/patch-titlebar.mjs` → `build-titlebar-asar.mjs`
 8. `context-menu/patch-context-menu.mjs` (after titlebar, same tree; uses the latest `context-menu-inject.js` + `icons/`)
 9. `image-rotate-menu/patch-rotate-and-menu-icons.mjs` (after context-menu; adds rotate items, note-area menu icons, WebP MIME fix; uses the latest shared `context-menu-inject.js`)
