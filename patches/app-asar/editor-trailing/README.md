@@ -342,6 +342,8 @@
 
 修复：`joplinGetSentinel()` 增加 `joplinIsEmptyBlock(last)` 条件，只有仍为空的末尾哨兵才算哨兵；非空哨兵块保留原标记（若用户把内容删空，仍按空哨兵在保存前剔除），`joplinEnsureTrailingParagraph()` 看到最后块以对象结尾时会立即再补一个新的空哨兵，后续 `joplinNormalizeHiddenEnd()` 把隐藏光标移入该新空行并滚动可见；`NodeChange`/`keydown`/图片 `load` 都会触发补行。改动字面量只有 `joplinGetSentinel()` 中的 `&&joplinIsEmptyBlock(last)`。
 
+教训：带标记的“空哨兵/占位段”只在它仍为空、仍为末尾时有效；用户把兜底空行当输入区（输入文字、粘贴图片）是主路径，必须在每次读取标记时校验条件并在需要时重建空哨兵，而不是只在 `init`/`SetContent` 补一次。复现与回归都要覆盖“占位段被内容填充后”的过渡态；同一处失效会同时表现成补行、归一化、图片加载滚动和上下键四个功能的问题。
+
 验证（隔离实例：当前正式 3.7.27 asar 解包树 + `insert-setup-v9.js`，候选包 sha256 `901202ee…`，条目 7653 无增删；测试环境与正式 profile 分离，`sync.target=0`）：
 
 | 检查 | 结果 |
