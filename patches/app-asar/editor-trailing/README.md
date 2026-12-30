@@ -2,7 +2,7 @@
 
 适用：Joplin 3.7.27，`D:\Program\Joplin\JoplinProfile`。  
 状态：**已写入正式 profile 的 `userstyle.css`；用户 2026-12-21 20:48:05 已重启 Joplin，启动日志显示 `app/set up custom CSS` 已执行。**  
-续修：**笔记最后是图片时点击下方空白没有光标、粘贴图片后光标不可见、上下键落到隐藏位置、空段落无法停靠、清单空项无法进入、大图异步加载后末尾空行被顶出视野/按下键无反应、末尾图片段落按向下键停在隐藏边界、跨图片向下键在滚动/隐藏边界下失准、图片加载后的布局位移把光标顶出视野**，已由 app.asar 补丁修复并安装（2026-12-23 22:44 第 8 版；22:47 合并另一会话的 `duplicate-open-copy` 后，当前正式 asar `87d78c08…`）；用户 2026-12-21 21:49 确认第 3 版可用，第 4/5/6/7/8 版待验收。见文末“第二个问题”。
+续修：**笔记最后是图片时点击下方空白没有光标、粘贴图片后光标不可见、上下键落到隐藏位置、空段落无法停靠、清单空项无法进入、大图异步加载后末尾空行被顶出视野/按下键无反应、末尾图片段落按向下键停在隐藏边界、跨图片向下键在滚动/隐藏边界下失准、图片加载后的布局位移把光标顶出视野、末尾空行被输入/粘贴填充后不再被当作空哨兵**，已由 app.asar 补丁修复并安装（2026-12-23 22:44 第 8 版；2026-12-30 第 9 版；当前正式 asar `901202ee…`）；用户 2026-12-21 21:49 确认第 3 版可用，第 4/5/6/7/8/9 版待验收。见文末“第二个问题”。
 
 ## 现象与根因
 
@@ -264,9 +264,9 @@
 产物 / 文件：
 
 - `asar-trailing/patch-trailing.mjs`（非幂等；要求当前 bundle sha256 `8cbe645b…`；可从 argv[2] 指定新的 IME 基础解包树；读取 `insert-setup.js` 作为注入到 TinyMCE setup 的完整代码）
-- `asar-trailing/insert-setup.js`（v8：空段 + 粘贴/恢复归一化 + DOM 锚定上下键/空段落/清单空项导航 + 末尾图片段落向下键落到 sentinel + 图片加载后重新滚入视野 + sentinel 判定，供重复应用）
-- `asar-trailing/insert-setup-v4.js` / `insert-setup-v5.js` / `insert-setup-v6.js` / `insert-setup-v7.js` / `insert-setup-v8.js`（各版注入代码，供增量匹配替换）
-- `asar-trailing/patch-editor-current.mjs`（用法 `node patch-editor-current.mjs <树> [上一版注入文件]`；argv[3] 省略时为 v4；v5→v6 传 `insert-setup-v5.js`，v6→v7 传 `insert-setup-v6.js`，v7→v8 传 `insert-setup-v7.js`；保留 titlebar 块）
+- `asar-trailing/insert-setup.js`（v9：空段 + 粘贴/恢复归一化 + DOM 锚定上下键/空段落/清单空项导航 + 末尾图片段落向下键落到 sentinel + 图片加载后重新滚入视野 + sentinel 判定 + 非空哨兵块不再被当作空哨兵，供重复应用）
+- `asar-trailing/insert-setup-v4.js` / `insert-setup-v5.js` / `insert-setup-v6.js` / `insert-setup-v7.js` / `insert-setup-v8.js` / `insert-setup-v9.js`（各版注入代码，供增量匹配替换）
+- `asar-trailing/patch-editor-current.mjs`（用法 `node patch-editor-current.mjs <树> [上一版注入文件]`；argv[3] 省略时为 v4；v5→v6 传 `insert-setup-v5.js`，v6→v7 传 `insert-setup-v6.js`，v7→v8 传 `insert-setup-v7.js`，v8→v9 传 `insert-setup-v8.js`；保留 titlebar 块）
 - `asar-trailing/build-trailing-asar.mjs`（可选 argv[2] 源树、argv[3] 输出 asar、argv[4] 报告路径）
 - `asar-trailing/build-current-asar.mjs`（按当前正式包的 unpackDir 规则构建私有/候选 asar，并核对条目列表无增删）
 - `asar-trailing/patch-report.json`、`asar-trailing/build-report.json`、`asar-trailing/build-report-v5.json`、`asar-trailing/build-report-v6.json`、`asar-trailing/build-report-v7.json`、`asar-trailing/build-report-v8.json`
@@ -327,3 +327,30 @@
 - 鼠标点在正文中间图片边界的隐藏位置没有单独归一化；本补丁的 `joplinNormalizeHiddenEnd` 只处理最后一个以对象结尾的段落末尾。当前用户场景（笔记末尾图片、粘贴图片、图片间空行、粘贴大图异步加载）已覆盖。
 - 依赖 Chromium 的 `caretRangeFromPoint`/`getClientRects`/`selectionchange` 和 TinyMCE 的 `selection`/`NodeChange` 行为；升级 Joplin 或 TinyMCE 后需要重新验证。
 - 只影响桌面 Rich Text 编辑器；Markdown 编辑器、查看器和移动端不受影响。
+
+### 2026-12-30 第 9 版补充：末尾哨兵空段被输入/粘贴填充后不再被当作空哨兵
+
+用户反馈图文日记（一行字 → 一张图 → 一行字 → 一张图）在编辑过程中：粘贴图片后按向下键，光标到了最后一行，但视口（镜头）经常没有跟过去；继续打字时视口又能切到光标；再粘贴图片仍有同样问题；此时用上下键切换光标，视口也不能稳定显示光标所在行；过一段时间/重新载入后恢复正常。
+
+根因：`joplinGetSentinel()` 只检查最后一个块是否带 `data-joplin-trailing-sentinel="1"`，不检查它是否仍为空。用户在末尾“兜底空行”（sentinel）里输入文字或粘贴图片后，这个块带着哨兵标记变成有内容的普通块，但 `joplinGetSentinel()` 仍返回它：
+
+- `joplinEnsureTrailingParagraph()` 认为已有哨兵，不再补新的空行；粘贴的图片仍落在这个带标记的块里，图片后没有可编辑行，光标停在无行盒的隐藏边界；
+- `joplinNormalizeHiddenEnd()` / `joplinSelectionTailTextEmpty()` / `joplinOnImageLoad()` 都把这个带图/文字的块当成“末尾空行”，无法把光标归一化到真正的空行，也不再把图片加载后的行滚回视野；
+- `joplinCorrectArrow()` 也把它当 sentinel：向下键走 `oldLine.sentinel` 早退，只滚动整块矩形（大图时滚到图片中部），上下键落点和滚动因此不稳定。
+
+打字时浏览器自身会把新建的可视文字滚入视野，所以“打字又好”；保存/重载后 Markdown 不保留该属性、哨兵重新生成，所以“过一段时间又正常”。
+
+修复：`joplinGetSentinel()` 增加 `joplinIsEmptyBlock(last)` 条件，只有仍为空的末尾哨兵才算哨兵；非空哨兵块保留原标记（若用户把内容删空，仍按空哨兵在保存前剔除），`joplinEnsureTrailingParagraph()` 看到最后块以对象结尾时会立即再补一个新的空哨兵，后续 `joplinNormalizeHiddenEnd()` 把隐藏光标移入该新空行并滚动可见；`NodeChange`/`keydown`/图片 `load` 都会触发补行。改动字面量只有 `joplinGetSentinel()` 中的 `&&joplinIsEmptyBlock(last)`。
+
+验证（隔离实例：当前正式 3.7.27 asar 解包树 + `insert-setup-v9.js`，候选包 sha256 `901202ee…`，条目 7653 无增删；测试环境与正式 profile 分离，`sync.target=0`）：
+
+| 检查 | 结果 |
+| --- | --- |
+| 在末尾哨兵空行里粘贴图片（`insertContent`，与 Joplin onPaste 同路径） | 修复前：图片留在带哨兵标记的最后一块内、选区停在无行盒边界、向下键不补新行也不滚到底；修复后：该块不再被当作空哨兵，其后追加新的空哨兵，选区进入新空哨兵，`scrollTop=scrollMax`，光标可见 |
+| 粘贴图片延迟加载（先无 src 后恢复） | 新哨兵保留且图片 `load` 后仍可见，`scrollTop` 随图片加载增大并滚到底（最终等于 `scrollMax`，测试中 810→1343） |
+| 一行字 + 一张图的交替结构：Up/Down × 起点 × 顶部/中部/底部 | 30/30 光标可见（选区矩形或空块矩形在视口内） |
+| 真实笔记形状（每段文字 + 2 张内联图）：Up/Down 矩阵 | 48/48 光标可见；末尾哨兵中粘贴图片后出现新空哨兵并滚到底 |
+| 在哨兵空行输入 `X` 再退格删除 | 块保留空哨兵标记，`getContent()` 末尾 `&nbsp;` 仍被保存正则剔除（不写入多余空行） |
+| 图片日期脚注 `data-pending` → 解析显示（栏高增加） | 滚动锚定使新哨兵保持可见（`scrollTop` 1305→1343） |
+
+正式安装：2026-12-30 13:32 停 Joplin，把 `work/editor-focus-20261230/app-3.7.27-editor-focus-v9.asar` 复制到 `D:\Program\Joplin\resources\app.asar`（sha256 `901202eec69a0dd97e30507e4b5f1efcd3a813972dac815d98f1df75e40700ba`；安装前 `fdbd2a9f…` 已备份到 `work/editor-focus-20261230/backup/app.asar-before-editor-v9-20261230.asar`），重启后 API 200，`check-local-mods` 39/39，日志显示自定义 CSS 加载。回滚：停 Joplin，把该备份复制回 `resources/app.asar` 并重启。第 9 版待用户验收。
