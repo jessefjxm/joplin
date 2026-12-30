@@ -590,9 +590,19 @@ module.exports = {
 							if (preferredMs !== null && preferredMs === earliest.ms) {
 								return render(preferred, false);
 							}
+							const pairs = [
+								{ ms: earliest.ms, label: earliest.source, date: earliest.date },
+								{
+									ms: preferredMs === null ? Number.POSITIVE_INFINITY : preferredMs,
+									label: preferred.source || '文件名',
+									date: preferred.date,
+								},
+							].sort((a, b) => a.ms - b.ms);
 							return render({
-								date: `${earliest.date} / ${preferred.date}`,
-								source: `${earliest.source} / ${preferred.source || '文件名'}`,
+								date: pairs.map((pair) => `${pair.label} ${pair.date}`).join(' · '),
+								// The type labels are now next to their timestamps; keep
+								// the far-right source column empty for these rows.
+								source: '',
 							}, true);
 						}
 						return html;
