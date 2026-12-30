@@ -738,7 +738,7 @@
     },
     {
       "id": "image-date-footer-plugin",
-      "name": "图片日期脚注插件（v1.3.2；资源标题/EXIF/截图 dHash 匹配；资源/文件最早时间兜底；双日期“类型 时间戳”成对按时间排序；中文微软雅黑；删除图片自动清理空脚注；图片前文字保持独立段落）",
+      "name": "图片日期脚注插件（v1.3.3；资源标题/EXIF/截图 dHash 匹配；资源/文件最早时间兜底；双日期“类型 时间戳”成对按时间排序，文件名标签用“文件名时间”；中文微软雅黑；删除图片自动清理空脚注；图片前文字保持独立段落）",
       "layer": "profile",
       "check": [
         {
@@ -768,7 +768,8 @@
             "data-date-extra",
             "data-fallback-date",
             "pairs.map",
-            "Microsoft YaHei"
+            "Microsoft YaHei",
+            "文件名时间"
           ]
         },
         {
