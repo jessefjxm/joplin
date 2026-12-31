@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "id": "local.joplin.image-date-footer",
   "app_min_version": "3.7.0",
-  "version": "1.3.3",
+  "version": "1.4.0",
   "name": "图片日期脚注",
   "description": "在笔记里的图片下方显示从文件名、照片 EXIF、截图文件夹匹配或资源/文件时间兜底得到的日期与来源（方案 A：底部元数据条）。只改变显示，不修改笔记正文或图片。",
   "author": "Local",

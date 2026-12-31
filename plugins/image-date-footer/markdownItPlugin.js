@@ -220,7 +220,7 @@ function parseImageMeta(title) {
 			.replace(/\s+/g, ' ')
 			.trim();
 		if (GENERIC_SOURCE_RE.test(rest)) rest = '';
-		return { date, source: rest };
+		return { date, source: rest, type: 'filename' };
 	}
 	return null;
 }
@@ -459,7 +459,7 @@ function getScreenshotMeta(pluginOptions, info) {
 		}
 		const entry = SCREENSHOT_MAP_CACHE.entries[item.id];
 		if (!entry || !entry.date) return null;
-		return { date: String(entry.date), source: String(entry.source || '截图') };
+		return { date: String(entry.date), source: String(entry.source || '截图'), type: 'screenshot' };
 	} catch (error) {
 		return null;
 	}
@@ -497,13 +497,33 @@ function getExifMeta(pluginOptions, info) {
 		const filePath = resourceFilePath(pluginOptions, info);
 		if (filePath) {
 			const date = readExifDateFromFile(filePath);
-			if (date) meta = { date, source: 'EXIF' };
+			if (date) meta = { date, source: 'EXIF', type: 'exif' };
 		}
 	} catch (error) {
 		meta = null;
 	}
 	EXIF_CACHE.set(key, meta);
 	return meta;
+}
+
+function timeTypeLabel(meta) {
+	if (!meta) return '时间';
+	if (meta.type === 'filename') return '文件名时间';
+	if (meta.type === 'exif') return 'EXIF时间';
+	if (meta.type === 'screenshot') return '截图时间';
+	const source = String(meta.source || '').trim();
+	if (!source) return '时间';
+	return /时间$/.test(source) ? source : `${source}时间`;
+}
+
+// Every displayed date is a self-contained "type + timestamp" pair. A source
+// filename remainder (e.g. RimWorldWin64) is kept after the timestamp so the
+// time-type label itself always ends with "时间".
+function formatMetaTime(meta) {
+	if (!meta || !meta.date) return '';
+	let text = `${timeTypeLabel(meta)} ${meta.date}`;
+	if (meta.type === 'filename' && meta.source) text += `（${meta.source}）`;
+	return text;
 }
 
 function escapeAttr(value) {
@@ -575,35 +595,31 @@ module.exports = {
 						}
 
 						const earliest = getEarliestImageMeta(pluginOptions, info, screenshotMeta);
-						const render = (meta, extra) => {
-							const extraAttr = extra ? ' data-date-extra="1"' : '';
-							return `<span class="joplin-image-date-frame" data-date="${escapeAttr(meta.date)}" data-source="${escapeAttr(meta.source)}"${extraAttr}>${html}</span>`;
+						const renderText = (text) => {
+							// Every time type (including single-date ones) is shown
+							// as "type + timestamp" together; the far-right source
+							// column is intentionally empty.
+							return `<span class="joplin-image-date-frame" data-date="${escapeAttr(text)}" data-source="" data-date-extra="1">${html}</span>`;
 						};
 						if (!preferred && earliest) {
-							return render(earliest, false);
+							return renderText(formatMetaTime(earliest));
 						}
 						if (preferred && !earliest) {
-							return render(preferred, false);
+							return renderText(formatMetaTime(preferred));
 						}
 						if (preferred && earliest) {
 							const preferredMs = parseDisplayDateMs(preferred.date);
 							if (preferredMs !== null && preferredMs === earliest.ms) {
-								return render(preferred, false);
+								return renderText(formatMetaTime(preferred));
 							}
 							const pairs = [
-								{ ms: earliest.ms, label: earliest.source, date: earliest.date },
+								{ ms: earliest.ms, text: formatMetaTime(earliest) },
 								{
 									ms: preferredMs === null ? Number.POSITIVE_INFINITY : preferredMs,
-									label: preferred.source || '文件名时间',
-									date: preferred.date,
+									text: formatMetaTime(preferred),
 								},
 							].sort((a, b) => a.ms - b.ms);
-							return render({
-								date: pairs.map((pair) => `${pair.label} ${pair.date}`).join(' · '),
-								// The type labels are now next to their timestamps; keep
-								// the far-right source column empty for these rows.
-								source: '',
-							}, true);
+							return renderText(pairs.map((pair) => pair.text).join(' · '));
 						}
 						return html;
 					} catch (error) {

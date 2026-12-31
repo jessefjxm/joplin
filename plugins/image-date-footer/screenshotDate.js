@@ -231,6 +231,12 @@
 		}
 	}
 
+	function timeTypeLabel(source) {
+		const value = String(source || '').trim();
+		if (!value) return '时间';
+		return /时间$/.test(value) ? value : `${value}时间`;
+	}
+
 	function unwrap(wrapper) {
 		const parent = wrapper.parentNode;
 		if (!parent) return;
@@ -258,8 +264,9 @@
 					entry = null;
 				}
 				if (entry) {
-					wrapper.setAttribute('data-date', entry.date);
-					wrapper.setAttribute('data-source', entry.source || '截图');
+					wrapper.setAttribute('data-date', `${timeTypeLabel(entry.source || '截图')} ${entry.date}`);
+					wrapper.setAttribute('data-source', '');
+					wrapper.setAttribute('data-date-extra', '1');
 					wrapper.removeAttribute('data-pending');
 					wrapper.removeAttribute('data-pending-since');
 					wrapper.removeAttribute('data-resource-path');
@@ -271,8 +278,9 @@
 					} else if (Date.now() - since > MATCH_RETRY_MS) {
 						const fallbackDate = wrapper.getAttribute('data-fallback-date');
 						if (fallbackDate) {
-							wrapper.setAttribute('data-date', fallbackDate);
-							wrapper.setAttribute('data-source', wrapper.getAttribute('data-fallback-source') || '');
+							wrapper.setAttribute('data-date', `${timeTypeLabel(wrapper.getAttribute('data-fallback-source'))} ${fallbackDate}`);
+							wrapper.setAttribute('data-source', '');
+							wrapper.setAttribute('data-date-extra', '1');
 							wrapper.removeAttribute('data-pending');
 							wrapper.removeAttribute('data-pending-since');
 							wrapper.removeAttribute('data-resource-path');
