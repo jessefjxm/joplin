@@ -1,0 +1,38 @@
+
+	<script>
+	// joplin-image-viewer v1: open the note's images in the full-window viewer.
+	(function() {
+		'use strict';
+		document.addEventListener('dblclick', function(event) {
+			var target = event.target;
+			var img = target && target.closest ? target.closest('img') : null;
+			if (!img) return;
+			var root = document.getElementById('rendered-md') || document.getElementById('joplin-container-content');
+			if (!root || !root.contains(img)) return;
+			var imgs = Array.prototype.slice.call(root.querySelectorAll('img'));
+			var imageIndex = imgs.indexOf(img);
+			if (imageIndex < 0) return;
+			var images = imgs.map(function(el) {
+				var src = el.currentSrc || el.src || '';
+				var rid = el.getAttribute('data-resource-id') || '';
+				if (!rid) {
+					var match = src.match(/(?:\/resources\/|:\/)([0-9a-f]{32})(?:[.?#\/]|$)/i);
+					if (match) rid = match[1].toLowerCase();
+				}
+				return {
+					src: src,
+					rid: rid,
+					alt: el.getAttribute('alt') || '',
+					target: el.getAttribute('src') || src,
+				};
+			});
+			event.preventDefault();
+			event.stopPropagation();
+			window.parent.postMessage({
+				target: 'main',
+				name: '#joplinImageViewerOpen',
+				args: [{ images: images, index: imageIndex }],
+			}, '*');
+		}, true);
+	})();
+	</script>

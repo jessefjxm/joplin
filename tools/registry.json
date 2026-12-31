@@ -4,7 +4,7 @@
     "appAsar": "D:/Program/Joplin/resources/app.asar",
     "profileDir": "D:/Program/Joplin/JoplinProfile",
     "testedVersion": "3.7.27",
-    "knownGoodAsarSha256": "813dbd5d07293994dc7a0abdb883fd49cac0c1056795725b49c1785e3acc8884"
+    "knownGoodAsarSha256": "1a7153d0d6bf1178d137281799405992eafeb284345b8e54566c23f3811809e2"
   },
   "notes": [
     "每项本地魔改都在 mods 中登记。Joplin 升级后运行 check-local-mods.mjs；缺失的项按 reapply/doc 重做，全部通过后把 joplin.testedVersion / knownGoodAsarSha256 更新为新版本。",
@@ -880,6 +880,33 @@
       ],
       "doc": "work/inline-style-preserve-20261230/README.md",
       "reapply": "停 Joplin，解包当前 app.asar 到临时目录；运行 INLINE_STYLE_SRC=<解包目录> node work/inline-style-preserve-20261230/patch-inline-styles.mjs；再运行 INLINE_STYLE_SRC=<解包目录> INLINE_STYLE_DEST=<输出.asar> node work/inline-style-preserve-20261230/build-asar.mjs 并确认文件清单无增删；替换 D:\\Program\\Joplin\\resources\\app.asar，重启后运行自检。"
+    },
+    {
+      "id": "image-viewer",
+      "name": "笔记内图片查看器：双击图片进入全窗口查看模式，仅列当前笔记图片，←/→ 切换，Delete 从当前笔记移除当前图片",
+      "layer": "app.asar",
+      "check": [
+        {
+          "entry": "main-html.bundle.js",
+          "contains": [
+            "/* joplin-image-viewer v1 */",
+            "window.__joplinImageViewerStore=this.store_",
+            "window.__joplinImageViewerServices={Resource:JVl.default,Setting:Co.default}",
+            "window.__joplinImageViewerCm=u",
+            "window.__joplinImageViewerAttachTinyMCE&&window.__joplinImageViewerAttachTinyMCE(De)",
+            "删除当前图片"
+          ]
+        },
+        {
+          "entry": "gui\\note-viewer\\index.html",
+          "contains": [
+            "// joplin-image-viewer v1: open the note",
+            "#joplinImageViewerOpen"
+          ]
+        }
+      ],
+      "doc": "work/image-viewer-20261231/README.md",
+      "reapply": "停 Joplin，解包当前 app.asar 到临时目录；运行 IMAGE_VIEWER_SRC=<解包目录> node work/image-viewer-20261231/patch-image-viewer.mjs；再运行 IMAGE_VIEWER_SRC=<解包目录> IMAGE_VIEWER_DEST=<输出.asar> node work/image-viewer-20261231/build-asar.mjs；确认文件清单无增删且其他补丁标记仍在后替换 app.asar 并重启。"
     }
   ]
 }

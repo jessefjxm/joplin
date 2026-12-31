@@ -29,6 +29,7 @@ and contains upstream code).
 21. `image-date-resources/patch-app-asar.mjs` → `build-asar.mjs`
 22. `secondary-window-topbar/patch-secondary-topbar.mjs` → `build-asar.mjs` (also updates the profile/git userchrome CSS by default)
 23. `copy-image-clipboard/patch-copy-image.mjs` → `build-asar.mjs` (WebP right-click Copy image + Ctrl+C/Cut image/png; keeps internal paste reusing the original resource)
+24. `image-viewer/patch-image-viewer.mjs` → `build-asar.mjs` (in-note image viewer: double-click image, full-window overlay, current-note image gallery, ←/→ switch, Delete removes the current image reference)
 
 All patches match exact strings from the 3.7.27 bundles (after the previous
 patches). Multiple sessions may build the same `app.asar`: always unpack from
