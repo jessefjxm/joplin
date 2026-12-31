@@ -1,6 +1,6 @@
 # Joplin 笔记本自定义图标 · Twilight（全量）
 
-同一套 Twilight 风格的笔记本自定义图标，现已覆盖全部 341 个活跃笔记本（不含回收站）。
+同一套 Twilight 风格的笔记本自定义图标，现已覆盖全部 342 个活跃笔记本（不含回收站）。
 
 ## 当前覆盖
 
@@ -10,11 +10,11 @@
 | --- | ---: | --- |
 | 第 1 级 | 13 | 全部自定义 |
 | 第 2 级 | 58 | 全部自定义 |
-| 第 3 级 | 123 | 全部自定义 |
+| 第 3 级 | 124 | 全部自定义 |
 | 第 4 级 | 133 | 全部自定义 |
 | 第 5 级 | 13 | 全部自定义 |
 | 第 6 级 | 1 | 全部自定义 |
-| **合计** | **341** | **341/341** |
+| **合计** | **342** | **342/342** |
 
 唯一的第 6 级文件夹是：`【2】记录：人生体验 / 「书籍」读后感 / 工具书籍 / 自我管理 / 【计划】《GTD：Get Things Done》 / 略去部分`。
 
@@ -61,12 +61,12 @@
 - `lucide/`：Lucide 原始图标与 `LICENSE`。
 - `manifest.json`：第一轮 17 枚清单（`build-all-folder-icons.mjs` 的输入）。
 - `manifest-all.json`：第一至三级 193 个分配关系（`build-full-folder-icons.mjs` 的输入；不要删）。
-- `manifest-full.json`：全部 341 个分配关系、221 枚图标、配色和 SHA-256（当前权威清单）。
+- `manifest-full.json`：全部 342 个分配关系、221 枚图标、配色和 SHA-256（当前权威清单）。
 - `preview.png`：第一轮 17 枚预览。
 - `preview-all.png`：第一至三级 193 个预览。
 - `preview-depth4plus.png`：本轮新增 145 个（四级至六级）按父级分组的预览。
 - `sheet-depth4plus.png`：第三轮 51 枚新图标源图。
-- `applied-record.json` / `applied-record-all.json` / `applied-record-full.json` / `applied-record-new-20261229.json`：四轮应用记录，含应用前状态，可用于逐轮还原。
+- `applied-record.json` / `applied-record-all.json` / `applied-record-full.json` / `applied-record-new-20261229.json` / `applied-record-new-20261231.json`：应用记录，含应用前状态，可用于逐轮还原。
 - `joplin-notebook-icons-twilight-complete.zip`：本目录全部资产的打包副本（218 枚 PNG/SVG、清单、记录与预览）。
 
 ## 重建与应用
@@ -89,6 +89,8 @@ node restore-full-folder-icons.mjs --apply
 ```powershell
 # 2026-12-29 第四轮 3 个新增文件夹（已应用；默认 dry-run，需 Joplin 运行）
 node new-folder-icons-20261229.mjs --apply
+# 之后单个新增文件夹（复用现有 png；默认 dry-run）
+node add-folder-icon.mjs --id <uuid> --palette orange --lucide pickaxe --apply
 ```
 
 其余命令见上一版说明：`apply-all-folder-icons.mjs` / `restore-all-folder-icons.mjs` 负责第 2-3 级 176 个，`set-folder-icons.mjs` 负责第一轮 17 个。

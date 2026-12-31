@@ -1,7 +1,7 @@
 {
   "name": "Twilight complete notebook icons (all levels)",
   "version": 3,
-  "generatedAt": "2026-12-29T12:10:25.361Z",
+  "generatedAt": "2026-12-31T14:32:45.764Z",
   "source": "lucide-static 1.94.0 (ISC) — https://lucide.dev",
   "render": {
     "width": 64,
@@ -46,14 +46,14 @@
     ]
   },
   "counts": {
-    "assignments": 341,
-    "newToApply": 3,
+    "assignments": 342,
+    "newToApply": 4,
     "existingRetained": 338,
     "uniqueImages": 221,
     "byDepth": {
       "1": 13,
       "2": 58,
-      "3": 123,
+      "3": 124,
       "4": 133,
       "5": 13,
       "6": 1
@@ -6483,6 +6483,19 @@
       "status": "new-20261229",
       "apply": true,
       "pngSha256": "45758801cb45212ba694b25ad85fb4b1019568ce8231eba86042657a8e53f7b8"
+    },
+    {
+      "id": "9d852e82d55341e4a50f701a4b6c8ac3",
+      "title": "【矮人要塞】",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【矮人要塞】",
+      "depth": 3,
+      "palette": "orange",
+      "lucide": "pickaxe",
+      "iconKey": "orange--pickaxe",
+      "iconFile": "png/auto/orange--pickaxe.png",
+      "status": "new-20261231",
+      "apply": true,
+      "pngSha256": "0e09f748b49adc964a53382c388b81e01c776526fc9ce6fd19615a52e819abab"
     }
   ]
 }

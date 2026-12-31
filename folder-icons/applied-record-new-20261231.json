@@ -1,0 +1,16 @@
+{
+  "appliedAt": "2026-12-31T14:32:45.916Z",
+  "appliedCount": 1,
+  "rollback": "Clear icon fields on the ids listed below.",
+  "items": [
+    {
+      "id": "9d852e82d55341e4a50f701a4b6c8ac3",
+      "title": "【矮人要塞】",
+      "path": "【3】记录：游戏体验 / 「经营类」 / 【矮人要塞】",
+      "depth": 3,
+      "iconKey": "orange--pickaxe",
+      "iconFile": "png/auto/orange--pickaxe.png",
+      "beforeIcon": ""
+    }
+  ]
+}
