@@ -19,7 +19,7 @@
 - 备份：`backup-before-lossy-q85-20261231.sqlite`、`settings-before-lossy-q85-20261231.json`（工作区根目录）。
 - watcher 在全量转换期间临时停止（PID 13692，18:14 停），完成后 19:00:50 用计划任务重新启动（PID 161216）；
   重启后首轮扫描 `compressed=16 skipped=16477 errors=0`（16 张是同步期间新到的 PNG，正常压缩；16,477 张是已转完的 WebP，被跳过）。
-- Joplin 同步：更新后 Joplin 自动重传；同步在上传中（转完时已完成约 2,156/16,477，估计还需数小时，单资源小文件串行上传受延迟限制）。
+- Joplin 同步：更新后 Joplin 自动重传。18:23 起首轮上传完成约 2,170/16,477 时，Joplin 在 19:02 被并发会话（安装 image-viewer 的 app.asar，1a7153d0…）关闭；19:10 已用干净环境重新启动并继续同步（API 200，`updateRemote: local has changes` 正常）。预计剩余上传仍需 2–4 小时（单资源小文件串行上传受延迟限制），期间不要重启 Joplin。
   同步完成后可核对 `log.txt` 与 SyncThrottle；`.crypted` 缓存由 app.asar `crypted-cleanup` 定时清理（>30 分钟且 flag=0）。
 - 试点记录见 `../lossy-pilot-20261231/`；本次脚本：
   - `lossy_q85_full.py`（`--gather` 生成清单；`--limit N` 试跑；默认续跑全量）
