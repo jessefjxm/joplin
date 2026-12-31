@@ -1,17 +1,17 @@
 {
  "finished": "2026-12-31 18:58:25",
  "manifest": 17593,
- "processed": 17597,
+ "processed": 17593,
  "done": 16477,
- "skip": 1120,
+ "skip": 1116,
  "error": 0,
  "skip_reasons": {
-  "not_smaller_enough": 1120
+  "not_smaller_enough": 1116
  },
  "done_old_bytes": 19337361458,
  "done_new_bytes": 2925712116,
  "saved_bytes": 16411649342,
  "ratio_pct": 15.13,
  "elapsed_sec": 2546.8,
- "note": "full run 18:15:58-18:58:25; 4 residual items from earlier limit test included; sync uploading in background"
+ "note": "full run 18:15:58-18:58:25; counts are unique resource IDs; sync uploading in background"
 }
