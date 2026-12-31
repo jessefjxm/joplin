@@ -36,3 +36,17 @@
 
 - q85 有损；试点 100% 裁剪对比见 `../lossy-pilot-20261231/compare-100pct.png`（文字、UI 仍清晰，平滑渐变有轻微差别）。
 - 只处理无损 WebP；已经是有损 WebP 的 15,163 张未动。
+
+## 2026-12-31 19:20 补充：watcher 规则改为「所有图片都用 q85」+ 补转新无损图
+
+用户看到 18:21 新笔记 26 张 33.0 MB（当时 watcher 因全量转换暂停），随后明确「所有图片都用 q85」。
+
+- **watcher 规则修改**（`D:\Program\Joplin\AutoCompress\watcher.py`）：
+  - PNG：由无损 WebP 改为**有损 WebP q85**（`quality=85, lossless=False`，RGBA 透明通道保留）。
+  - JPEG：不再按源质量 `<=85` / unknown 跳过，统一尝试有损 WebP q85。
+  - 保留：动画/MPO/GIF、非 JPEG/PNG 跳过；结果节省不足 5% 不替换（避免小图变大）；已 webp 跳过（无损 WebP 由本工具一次性补转，watcher 不处理 webp）。
+  - 备份：`watcher.py.before-q85-all-20261231`、`README-watcher.before-q85-all-20261231.txt`；watcher 重启 PID 167388（19:21:21）。
+  - 单测：合成 RGB PNG / RGBA PNG 均输出 `lossless False` 的 WebP；新笔记 26 张 15.37 MB（15 张无损）→ **4.15 MB（26 张全 VP8 有损）**。
+- **补转**：19:21:49–19:22:15 对 1,132 张剩余无损 WebP 再跑一次（15 张新笔记 + 1 张其他 + 1,116 张此前跳过的小图）：16 张成功（14.94 MB → 2.16 MB，8 张新笔记内 PNG 的无损 WebP 全转 q85）；1,116 张小图仍因 q85 更大保留无损（39.84 MB）。
+- **累计**：16,493 张转换成功（19,352,299,108 → 2,927,875,092 B，15.13%，省 15.28 GiB）；1,116 张跳过；0 错误。
+- 说明：已压缩过的有损 WebP 不会重压；旧的低质量 JPG（迁移时跳过的 4,206 张）会保持原样，新的 JPEG 会按 q85 尝试（节省不足则保留原 JPG）。
