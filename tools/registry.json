@@ -4,7 +4,7 @@
     "appAsar": "D:/Program/Joplin/resources/app.asar",
     "profileDir": "D:/Program/Joplin/JoplinProfile",
     "testedVersion": "3.7.27",
-    "knownGoodAsarSha256": "1a7153d0d6bf1178d137281799405992eafeb284345b8e54566c23f3811809e2"
+    "knownGoodAsarSha256": "931a5cb194c24c3cdf7858787ea4335e48ab84ca1f1703cd8581b33d8c9ce595"
   },
   "notes": [
     "每项本地魔改都在 mods 中登记。Joplin 升级后运行 check-local-mods.mjs；缺失的项按 reapply/doc 重做，全部通过后把 joplin.testedVersion / knownGoodAsarSha256 更新为新版本。",
@@ -907,6 +907,24 @@
       ],
       "doc": "work/image-viewer-20261231/README.md",
       "reapply": "停 Joplin，解包当前 app.asar 到临时目录；运行 IMAGE_VIEWER_SRC=<解包目录> node work/image-viewer-20261231/patch-image-viewer.mjs；再运行 IMAGE_VIEWER_SRC=<解包目录> IMAGE_VIEWER_DEST=<输出.asar> node work/image-viewer-20261231/build-asar.mjs；确认文件清单无增删且其他补丁标记仍在后替换 app.asar 并重启。"
+    },
+    {
+      "id": "insert-webp",
+      "name": "PC 插图即转 WebP q85（createResourceFromPath 内、保存/上传之前）",
+      "layer": "app.asar",
+      "check": [
+        {
+          "entry": "main-html.bundle.js",
+          "contains": [
+            "/* joplin-insert-webp v1 */",
+            "joplinConvertInsertedImageToWebp_",
+            "[joplin-insert-webp] converted ",
+            "[joplin-insert-webp] skipped animated PNG"
+          ]
+        }
+      ],
+      "doc": "work/pc-webp-v1/README.md",
+      "reapply": "停 Joplin，解包当前 app.asar；PC_WEBP_SRC=<解包目录> node work/pc-webp-v1/patch-insert-webp.mjs；再 PC_WEBP_SRC=<解包目录> PC_WEBP_DEST=<输出.asar> node work/pc-webp-v1/build-asar.mjs；确认文件清单无增删且其他补丁标记仍在后，把输出覆盖 D:\\Program\\Joplin\\resources\\app.asar 并重启。"
     }
   ]
 }

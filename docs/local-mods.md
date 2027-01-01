@@ -133,3 +133,10 @@ node work\local-mods\check-local-mods.mjs
 
 - 笔记、笔记本图标、日记模板、插件设置等**用户数据**（存在数据库/profile，不是程序补丁）；升级 Joplin 不会丢，备份仍按 `运维手册.md` 处理。
 - 同步限速代理、自动压缩 watcher、启动项等外部运维脚本不是在 `app.asar` 内，升级 Joplin 不影响；它们的状态见 `运维手册.md`。
+
+## PC 插图即转 WebP q85（insert-webp，2027-01-01）
+
+- 位置：`app.asar` 内 `main-html.bundle.js` 的 `shim.createResourceFromPath()`；标记 `/* joplin-insert-webp v1 */`，helper `joplinConvertInsertedImageToWebp_`。
+- 行为：插入图片写出目标文件后、`Resource.save()`/同步之前，用 `<img>` + `OffscreenCanvas.convertToBlob({type:'image/webp',quality:0.85})` 转有损 WebP q85；仅 JPEG/PNG、非 APNG、收益≥5% 才替换（同 id 改名 `.webp`，删旧 jpg/png，标题改 `.webp`，保留 alpha，JPEG 按 EXIF 转正）。失败/跳过保留原文件，watcher 仍兜底。
+- 构建/回滚/验证：`work/pc-webp-v1/README.md`；补丁脚本 `work/pc-webp-v1/patch-insert-webp.mjs` + `build-asar.mjs`。已登记 `work/local-mods/registry.json`，当前正式 asar SHA-256 `931a5cb194c24c3cdf7858787ea4335e48ab84ca1f1703cd8581b33d8c9ce595`；回滚备份 `work/pc-webp-v1/backup/app.asar-before-insert-webp-20270101.asar`（1a7153d0…）。
+- 安卓对应：v43（`modern-card-ui-android-2026-12-23-v43/README.md`）用原生 `ImageCompressor`（Android Bitmap/WebP q85）在 `createResourceFromPicker` 保存资源前转码；规则同上。

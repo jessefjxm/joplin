@@ -1,0 +1,458 @@
+--- a/packages/app-mobile/components/screens/Note/Note.tsx
++++ b/packages/app-mobile/components/screens/Note/Note.tsx
+@@ -56,6 +56,7 @@
+ import { ResourceInfo } from '../../NoteBodyViewer/hooks/useRerenderHandler';
+ import getImageDimensions from '../../../utils/image/getImageDimensions';
+ import resizeImage from '../../../utils/image/resizeImage';
++import { compressResourceToWebpOnInsert } from '../../../utils/image/compressResourceToWebp';
+ import { CameraResult } from '../../CameraView/types';
+ import { DialogContext, DialogControl } from '../../DialogManager';
+ import { CommandRuntimeProps, NoteViewerMode, PickerResponse } from './types';
+@@ -1105,10 +1106,22 @@
+ 			return null;
+ 		}
+ 
+-		const itDoes = await shim.fsDriver().waitTillExists(targetPath);
++		// On Android, convert to lossy WebP q85 now, before the resource is saved and uploaded.
++		// The native side only accepts JPEG/PNG, skips animations, and only writes the output
++		// when it saves at least 5%. Anything else keeps the original file untouched.
++		let finalPath = targetPath;
++		if (resource.mime && resource.mime.startsWith('image/')) {
++			const converted = await compressResourceToWebpOnInsert(resource, finalPath);
++			if (converted) {
++				resource = converted.resource;
++				finalPath = converted.path;
++			}
++		}
++
++		const itDoes = await shim.fsDriver().waitTillExists(finalPath);
+ 		if (!itDoes) throw new Error(`Resource file was not created: ${targetPath}`);
+ 
+-		const fileStat = await shim.fsDriver().stat(targetPath);
++		const fileStat = await shim.fsDriver().stat(finalPath);
+ 		resource.size = fileStat.size;
+ 
+ 		resource = await Resource.save(resource, { isNew: true });
+--- a/packages/app-mobile/components/screens/Note/Note.js
++++ b/packages/app-mobile/components/screens/Note/Note.js
+@@ -88,6 +88,7 @@
+ const CommandService_1 = __importDefault(require("@joplin/lib/services/CommandService"));
+ const getImageDimensions_1 = __importDefault(require("../../../utils/image/getImageDimensions"));
+ const resizeImage_1 = __importDefault(require("../../../utils/image/resizeImage"));
++const compressResourceToWebp_1 = require("../../../utils/image/compressResourceToWebp");
+ const DialogManager_1 = require("../../DialogManager");
+ const commands_1 = __importDefault(require("./commands"));
+ const attachFile_1 = require("./commands/attachFile");
+@@ -824,8 +825,7 @@
+         this.saveActionQueue(state.note.id).push(this.makeSaveAction(state, editorNoteReloadTimeRequest));
+     }
+     // Leaving the editor means editing is finished, so flush the pending edit
+-    // sync instead of waiting for `syncAsYouTypeInterval`. The delay lets the
+-    // debounced editor change and the save queue finish first.
++    // sync now instead of waiting for `syncAsYouTypeInterval`.
+     flushEditSyncAfterEditorExit_() {
+         var _a;
+         const noteId = (_a = this.state.note) === null || _a === void 0 ? void 0 : _a.id;
+@@ -1030,10 +1030,21 @@
+             await this.props.dialogs.error(error.message);
+             return null;
+         }
+-        const itDoes = await shim_1.default.fsDriver().waitTillExists(targetPath);
++        // On Android, convert to lossy WebP q85 now, before the resource is saved and uploaded.
++        // The native side only accepts JPEG/PNG, skips animations, and only writes the output
++        // when it saves at least 5%. Anything else keeps the original file untouched.
++        let finalPath = targetPath;
++        if (resource.mime && resource.mime.startsWith('image/')) {
++            const converted = await (0, compressResourceToWebp_1.compressResourceToWebpOnInsert)(resource, finalPath);
++            if (converted) {
++                resource = converted.resource;
++                finalPath = converted.path;
++            }
++        }
++        const itDoes = await shim_1.default.fsDriver().waitTillExists(finalPath);
+         if (!itDoes)
+             throw new Error(`Resource file was not created: ${targetPath}`);
+-        const fileStat = await shim_1.default.fsDriver().stat(targetPath);
++        const fileStat = await shim_1.default.fsDriver().stat(finalPath);
+         resource.size = fileStat.size;
+         resource = await Resource_1.default.save(resource, { isNew: true });
+         return resource;
+--- /dev/null
++++ b/packages/app-mobile/utils/image/compressResourceToWebp.ts
+@@ -0,0 +1,56 @@
++import shim from '@joplin/lib/shim';
++import Resource from '@joplin/lib/models/Resource';
++import { ResourceEntity } from '@joplin/lib/services/database/types';
++import Logger from '@joplin/utils/Logger';
++import { NativeModules, Platform } from 'react-native';
++
++const logger = Logger.create('compressResourceToWebp');
++
++interface NativeCompressionResult {
++	compressed: boolean;
++	reason?: string;
++	path?: string;
++	origBytes?: number;
++	newBytes?: number;
++	width?: number;
++	height?: number;
++	outWidth?: number;
++	outHeight?: number;
++}
++
++// Converts a just-inserted Android image to lossy WebP q85 before it is saved
++// and uploaded, using the same acceptance rule as the PC AutoCompress watcher.
++// Returns null when the image is kept as-is (already WebP, animated, other
++// format, savings below 5%, native module missing or any native error).
++export const compressResourceToWebpOnInsert = async (resource: ResourceEntity, inputPath: string): Promise<{ resource: ResourceEntity; path: string } | null> => {
++	if (Platform.OS !== 'android') return null;
++	const mediaStore = NativeModules.JoplinMediaStore;
++	if (!mediaStore || typeof mediaStore.compressImageToWebp !== 'function') return null;
++
++	const title = resource.title || '';
++	const stem = title.replace(/\.[^./\\]+$/, '');
++	const nextResource: ResourceEntity = {
++		...resource,
++		mime: 'image/webp',
++		file_extension: 'webp',
++		title: `${stem || resource.id}.webp`,
++	};
++	const outputPath = Resource.fullPath(nextResource);
++
++	try {
++		const result: NativeCompressionResult = await mediaStore.compressImageToWebp(inputPath, outputPath, 85);
++		if (!result || !result.compressed) return null;
++
++		try {
++			await shim.fsDriver().remove(inputPath);
++		} catch (error) {
++			logger.warn('Could not remove the superseded original image:', error);
++		}
++
++		logger.info(`Converted inserted image to WebP q85: ${result.origBytes} -> ${result.newBytes} bytes (${result.width}x${result.height} -> ${result.outWidth}x${result.outHeight})`);
++		return { resource: nextResource, path: outputPath };
++	} catch (error) {
++		logger.warn('Could not convert the image to WebP; keeping the original:', error);
++		return null;
++	}
++};
+--- /dev/null
++++ b/packages/app-mobile/utils/image/compressResourceToWebp.js
+@@ -0,0 +1,45 @@
++"use strict";
++var __importDefault = (this && this.__importDefault) || function (mod) {
++    return (mod && mod.__esModule) ? mod : { "default": mod };
++};
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.compressResourceToWebpOnInsert = void 0;
++const shim_1 = __importDefault(require("@joplin/lib/shim"));
++const Resource_1 = __importDefault(require("@joplin/lib/models/Resource"));
++const Logger_1 = __importDefault(require("@joplin/utils/Logger"));
++const react_native_1 = require("react-native");
++const logger = Logger_1.default.create('compressResourceToWebp');
++// Converts a just-inserted Android image to lossy WebP q85 before it is saved
++// and uploaded, using the same acceptance rule as the PC AutoCompress watcher.
++// Returns null when the image is kept as-is (already WebP, animated, other
++// format, savings below 5%, native module missing or any native error).
++const compressResourceToWebpOnInsert = async (resource, inputPath) => {
++    if (react_native_1.Platform.OS !== 'android')
++        return null;
++    const mediaStore = react_native_1.NativeModules.JoplinMediaStore;
++    if (!mediaStore || typeof mediaStore.compressImageToWebp !== 'function')
++        return null;
++    const title = resource.title || '';
++    const stem = title.replace(/\.[^./\\]+$/, '');
++    const nextResource = Object.assign(Object.assign({}, resource), { mime: 'image/webp', file_extension: 'webp', title: `${stem || resource.id}.webp` });
++    const outputPath = Resource_1.default.fullPath(nextResource);
++    try {
++        const result = await mediaStore.compressImageToWebp(inputPath, outputPath, 85);
++        if (!result || !result.compressed)
++            return null;
++        try {
++            await shim_1.default.fsDriver().remove(inputPath);
++        }
++        catch (error) {
++            logger.warn('Could not remove the superseded original image:', error);
++        }
++        logger.info(`Converted inserted image to WebP q85: ${result.origBytes} -> ${result.newBytes} bytes (${result.width}x${result.height} -> ${result.outWidth}x${result.outHeight})`);
++        return { resource: nextResource, path: outputPath };
++    }
++    catch (error) {
++        logger.warn('Could not convert the image to WebP; keeping the original:', error);
++        return null;
++    }
++};
++exports.compressResourceToWebpOnInsert = compressResourceToWebpOnInsert;
++//# sourceMappingURL=compressResourceToWebp.js.map--- a/work/android-mediastore-native/java/src/net/cozic/joplin/mediastore/MediaStoreModule.java
++++ b/work/android-mediastore-native/java/src/net/cozic/joplin/mediastore/MediaStoreModule.java
+@@ -103,4 +103,36 @@
+       promise.reject("MEDIASTORE_COPY_FAILED", error.getMessage(), error);
+     }
+   }
++
++  // Returns {compressed, reason, path, origBytes, newBytes, width, height, outWidth, outHeight}.
++  // The output file is only written when it is a valid WebP at least 5% smaller than the input.
++  @ReactMethod
++  public void compressImageToWebp(String inputPath, String outputPath, int quality, Promise promise) {
++    try {
++      ImageCompressor.Result result = ImageCompressor.compress(toFile(inputPath), toFile(outputPath), quality);
++      WritableMap map = Arguments.createMap();
++      map.putBoolean("compressed", result.compressed);
++      map.putString("reason", result.reason);
++      map.putString("path", outputPath);
++      map.putDouble("origBytes", result.origBytes);
++      map.putDouble("newBytes", result.newBytes);
++      map.putDouble("width", result.width);
++      map.putDouble("height", result.height);
++      map.putDouble("outWidth", result.outWidth);
++      map.putDouble("outHeight", result.outHeight);
++      Log.i("JoplinMediaStore", "compressImageToWebp " + result.reason + " orig=" + result.origBytes
++          + " new=" + result.newBytes + " " + result.width + "x" + result.height
++          + " -> " + result.outWidth + "x" + result.outHeight);
++      promise.resolve(map);
++    } catch (Exception error) {
++      promise.reject("IMAGE_COMPRESS_FAILED", error.getMessage(), error);
++    }
++  }
++
++  private static File toFile(String path) {
++    if (path != null && path.startsWith("file://")) {
++      return new File(Uri.parse(path).getPath());
++    }
++    return new File(path);
++  }
+ }
+--- /dev/null
++++ b/work/android-mediastore-native/java/src/net/cozic/joplin/mediastore/ImageCompressor.java
+@@ -0,0 +1,231 @@
++package net.cozic.joplin.mediastore;
++
++import android.graphics.Bitmap;
++import android.graphics.BitmapFactory;
++import android.graphics.Matrix;
++import android.media.ExifInterface;
++import android.os.Build;
++
++import java.io.ByteArrayOutputStream;
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.io.IOException;
++import java.io.InputStream;
++
++/**
++ * Insert-time equivalent of the PC AutoCompress watcher: JPEG/PNG -> lossy
++ * WebP q85, no resizing, alpha preserved, only accepted when it saves >= 5%.
++ * Animated images, other formats and failed decodes are left untouched.
++ */
++final class ImageCompressor {
++  static final class Result {
++    boolean compressed = false;
++    String reason = "";
++    long origBytes = 0;
++    long newBytes = 0;
++    int width = 0;
++    int height = 0;
++    int outWidth = 0;
++    int outHeight = 0;
++  }
++
++  private ImageCompressor() {}
++
++  private static String formatFromMagic(File file) throws IOException {
++    byte[] head = new byte[16];
++    int n;
++    try (InputStream in = new FileInputStream(file)) {
++      n = in.read(head);
++    }
++    if (n >= 3 && (head[0] & 0xFF) == 0xFF && (head[1] & 0xFF) == 0xD8 && (head[2] & 0xFF) == 0xFF) {
++      return "JPEG";
++    }
++    if (n >= 8 && (head[0] & 0xFF) == 0x89 && head[1] == 0x50 && head[2] == 0x4E && head[3] == 0x47
++        && head[4] == 0x0D && head[5] == 0x0A && head[6] == 0x1A && head[7] == 0x0A) {
++      return "PNG";
++    }
++    return "";
++  }
++
++  private static void readFully(InputStream in, byte[] buffer) throws IOException {
++    int offset = 0;
++    while (offset < buffer.length) {
++      int read = in.read(buffer, offset, buffer.length - offset);
++      if (read < 0) throw new IOException("Unexpected end of PNG");
++      offset += read;
++    }
++  }
++
++  private static int readInt(InputStream in) throws IOException {
++    int b0 = in.read();
++    int b1 = in.read();
++    int b2 = in.read();
++    int b3 = in.read();
++    if ((b0 | b1 | b2 | b3) < 0) return -1;
++    return (b0 << 24) | (b1 << 16) | (b2 << 8) | b3;
++  }
++
++  private static boolean isAnimatedPng(File file) throws IOException {
++    // APNG keeps an acTL chunk before the first IDAT.
++    try (InputStream in = new FileInputStream(file)) {
++      byte[] signature = new byte[8];
++      readFully(in, signature);
++      while (true) {
++        int length = readInt(in);
++        if (length < 0) return false;
++        byte[] typeBytes = new byte[4];
++        readFully(in, typeBytes);
++        String type = new String(typeBytes, "US-ASCII");
++        if ("acTL".equals(type)) return true;
++        if ("IDAT".equals(type) || "IEND".equals(type)) return false;
++        long toSkip = (long) length + 4L;
++        while (toSkip > 0) {
++          long skipped = in.skip(toSkip);
++          if (skipped <= 0) {
++            if (in.read() < 0) return false;
++            skipped = 1;
++          }
++          toSkip -= skipped;
++        }
++      }
++    }
++  }
++
++  private static int readExifOrientation(File file) {
++    try {
++      ExifInterface exif = new ExifInterface(file.getAbsolutePath());
++      return exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
++    } catch (Throwable ignored) {
++      return ExifInterface.ORIENTATION_NORMAL;
++    }
++  }
++
++  private static Matrix orientationMatrix(int orientation) {
++    Matrix matrix = new Matrix();
++    switch (orientation) {
++      case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
++        matrix.setScale(-1, 1);
++        break;
++      case ExifInterface.ORIENTATION_ROTATE_180:
++        matrix.setRotate(180);
++        break;
++      case ExifInterface.ORIENTATION_FLIP_VERTICAL:
++        matrix.setScale(1, -1);
++        break;
++      case ExifInterface.ORIENTATION_TRANSPOSE:
++        matrix.setRotate(90);
++        matrix.postScale(-1, 1);
++        break;
++      case ExifInterface.ORIENTATION_ROTATE_90:
++        matrix.setRotate(90);
++        break;
++      case ExifInterface.ORIENTATION_TRANSVERSE:
++        matrix.setRotate(270);
++        matrix.postScale(-1, 1);
++        break;
++      case ExifInterface.ORIENTATION_ROTATE_270:
++        matrix.setRotate(270);
++        break;
++      default:
++        return null;
++    }
++    return matrix;
++  }
++
++  static Result compress(File src, File dst, int quality) {
++    Result result = new Result();
++    try {
++      result.origBytes = src.length();
++    } catch (Throwable ignored) {
++      result.reason = "stat";
++      return result;
++    }
++
++    Bitmap decoded = null;
++    Bitmap oriented = null;
++    try {
++      String format = formatFromMagic(src);
++      if (!"JPEG".equals(format) && !"PNG".equals(format)) {
++        result.reason = "format";
++        return result;
++      }
++      if ("PNG".equals(format) && isAnimatedPng(src)) {
++        result.reason = "animated";
++        return result;
++      }
++
++      BitmapFactory.Options bounds = new BitmapFactory.Options();
++      bounds.inJustDecodeBounds = true;
++      BitmapFactory.decodeFile(src.getAbsolutePath(), bounds);
++      if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
++        result.reason = "decode-bounds";
++        return result;
++      }
++
++      BitmapFactory.Options options = new BitmapFactory.Options();
++      options.inPreferredConfig = Bitmap.Config.ARGB_8888;
++      decoded = BitmapFactory.decodeFile(src.getAbsolutePath(), options);
++      if (decoded == null) {
++        result.reason = "decode-failed";
++        return result;
++      }
++      result.width = decoded.getWidth();
++      result.height = decoded.getHeight();
++
++      oriented = decoded;
++      if ("JPEG".equals(format)) {
++        Matrix matrix = orientationMatrix(readExifOrientation(src));
++        if (matrix != null) {
++          oriented = Bitmap.createBitmap(decoded, 0, 0, decoded.getWidth(), decoded.getHeight(), matrix, true);
++        }
++      }
++
++      ByteArrayOutputStream buffer = new ByteArrayOutputStream(Math.max(1024, (int) (result.origBytes / 2)));
++      Bitmap.CompressFormat compressFormat = Build.VERSION.SDK_INT >= 30
++          ? Bitmap.CompressFormat.WEBP_LOSSY
++          : Bitmap.CompressFormat.WEBP;
++      boolean encoded = oriented.compress(compressFormat, quality, buffer);
++      if (!encoded || buffer.size() == 0) {
++        result.reason = "encode-failed";
++        return result;
++      }
++      result.newBytes = buffer.size();
++      if ((double) result.newBytes >= (double) result.origBytes * 0.95d) {
++        result.reason = "not-smaller-enough";
++        return result;
++      }
++
++      File parent = dst.getParentFile();
++      if (parent != null && !parent.exists()) parent.mkdirs();
++      File tmp = new File(dst.getAbsolutePath() + ".tmp");
++      try (FileOutputStream fos = new FileOutputStream(tmp)) {
++        buffer.writeTo(fos);
++      }
++      if (dst.exists() && !dst.delete()) {
++        tmp.delete();
++        result.reason = "replace-failed";
++        return result;
++      }
++      if (!tmp.renameTo(dst)) {
++        tmp.delete();
++        result.reason = "write-failed";
++        return result;
++      }
++      result.compressed = true;
++      result.reason = "ok";
++      result.outWidth = oriented.getWidth();
++      result.outHeight = oriented.getHeight();
++      return result;
++    } catch (OutOfMemoryError error) {
++      result.reason = "out-of-memory";
++      return result;
++    } catch (Throwable error) {
++      result.reason = "error:" + error.getClass().getSimpleName();
++      return result;
++    } finally {
++      if (oriented != null && oriented != decoded) oriented.recycle();
++      if (decoded != null) decoded.recycle();
++    }
++  }
++}
