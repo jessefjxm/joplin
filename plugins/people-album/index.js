@@ -1,0 +1,265 @@
+// Joplin plugin: 人物相册 (local.joplin.people)
+// A dockable "人物" panel: people list + Picasa-style photo wall (default) / timeline toggle.
+// Reads a local index + small thumbnail cache from the plugin data directory. Original
+// photos remain Joplin resources (never copied); names/descriptions are stored in the
+// plugin data's people.json.
+
+const PANEL_ID = 'people';
+const COMMAND_NAME = 'togglePeoplePanel';
+const PANEL_TITLE = '人物';
+
+let panel;
+let panelVisible = false;
+let dataDir = '';
+let fs = null;
+let pathMod = null;
+
+const PANEL_CSS = `
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #f3f5f9; color: #1c2430; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 13px; line-height: 1.5; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+img { display: block; }
+#app { height: 100vh; display: flex; flex-direction: column; min-width: 0; }
+.pp-head { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 9px 12px 8px; background: #fff; border-bottom: 1px solid #e3e7ee; }
+.pp-head-title { font-size: 15px; font-weight: 700; letter-spacing: .2px; display: flex; align-items: center; gap: 6px; }
+.pp-head-title .pp-sub { font-weight: 400; font-size: 11px; color: #667085; margin-left: 3px; }
+.pp-head-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.pp-seg { display: flex; border: 1px solid #e3e7ee; border-radius: 8px; overflow: hidden; background: #f8fafc; }
+.pp-seg button { border: none; background: transparent; padding: 5px 10px; font-size: 12px; color: #475467; }
+.pp-seg button.on { background: #2563eb; color: #fff; font-weight: 600; box-shadow: 0 2px 8px rgba(37,99,235,.25); }
+.pp-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 168px minmax(0, 1fr); }
+.pp-people { background: #fff; border-right: 1px solid #e3e7ee; overflow-y: auto; padding: 10px 8px 12px; }
+.pp-people-title { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: #667085; letter-spacing: .3px; padding: 0 5px 6px; }
+.pp-people-title span { font-weight: 400; opacity: .8; }
+.pp-person { display: flex; align-items: center; gap: 8px; width: 100%; border: 1px solid transparent; background: transparent; border-radius: 10px; padding: 6px 6px; margin-bottom: 3px; text-align: left; color: #344054; }
+.pp-person:hover { background: #f8fafc; }
+.pp-person.active { background: #f1f6ff; border-color: #bfd4ff; }
+.pp-person img { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; flex: 0 0 38px; background: #e5e7eb; }
+.pp-person .pp-pname { font-size: 12.5px; font-weight: 600; color: #1c2430; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-person .pp-pmeta { font-size: 10.5px; color: #667085; white-space: nowrap; }
+.pp-person .pp-pending { display: inline-block; font-size: 9.5px; font-weight: 500; color: #b45309; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 999px; padding: 0 4px; margin-left: 3px; vertical-align: 1px; }
+.pp-main { min-width: 0; overflow-y: auto; padding: 12px 14px 26px; }
+.pp-person-head { display: flex; gap: 11px; align-items: flex-start; }
+.pp-avatar { width: 58px; height: 58px; border-radius: 14px; object-fit: cover; flex: 0 0 58px; border: 2px solid #fff; box-shadow: 0 0 0 1px #e3e7ee; }
+.pp-info { flex: 1 1 auto; min-width: 0; }
+.pp-name-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.pp-name-input { border: 1px solid transparent; background: transparent; border-radius: 6px; padding: 1px 4px; margin-left: -4px; font-size: 18px; font-weight: 700; color: #1c2430; width: 200px; max-width: 100%; outline: none; }
+.pp-name-input:hover { background: #fff; border-color: #e3e7ee; }
+.pp-name-input:focus { background: #fff; border-color: #93c5fd; box-shadow: 0 0 0 3px rgba(37,99,235,.08); }
+.pp-badge-pending { font-size: 10.5px; background: #fff7ed; color: #b45309; border: 1px solid #fed7aa; border-radius: 999px; padding: 0 7px; }
+.pp-stats { font-size: 11.5px; color: #667085; margin-top: 2px; }
+.pp-desc-label { display: block; font-size: 11px; font-weight: 600; color: #475467; margin: 9px 0 4px; }
+.pp-desc-input { width: 100%; border: 1px solid #e3e7ee; border-radius: 8px; padding: 6px 8px; font-size: 12.5px; line-height: 1.5; color: #344054; background: #fcfcfd; resize: vertical; min-height: 48px; outline: none; }
+.pp-desc-input:focus { background: #fff; border-color: #93c5fd; box-shadow: 0 0 0 3px rgba(37,99,235,.08); }
+.pp-save-state { font-size: 10.5px; color: #667085; margin-left: 5px; }
+.pp-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 10px 0 9px; padding-top: 9px; border-top: 1px solid #e9edf3; }
+.pp-chip { border: 1px solid #e3e7ee; background: #fff; border-radius: 999px; padding: 3px 10px; font-size: 11.5px; color: #475467; }
+.pp-chip.on { background: #e8efff; border-color: #bfd4ff; color: #1d4ed8; font-weight: 600; }
+.pp-toolbar .pp-hint { margin-left: auto; font-size: 10.5px; color: #98a2b3; }
+.pp-wall { columns: 206px; column-gap: 11px; }
+.pp-card { break-inside: avoid; margin-bottom: 11px; background: #fff; border: 1px solid #e3e7ee; border-radius: 11px; overflow: hidden; position: relative; cursor: pointer; box-shadow: 0 4px 12px rgba(20,30,50,.04); }
+.pp-card:hover { border-color: #93c5fd; box-shadow: 0 8px 22px rgba(37,99,235,.12); }
+.pp-photo { position: relative; overflow: hidden; background: #e5e7eb; }
+.pp-photo img { width: 100%; height: auto; }
+.pp-face-box { position: absolute; border: 2.5px solid #ff3b30; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(255,255,255,.88), 0 0 12px rgba(255,59,48,.65); pointer-events: none; }
+.pp-idx { position: absolute; left: 5px; bottom: 5px; background: rgba(0,0,0,.62); color: #fff; border-radius: 5px; padding: 1px 6px; font-size: 10.5px; }
+.pp-cap { display: flex; justify-content: space-between; gap: 6px; padding: 5px 8px; font-size: 11px; color: #667085; }
+.pp-hover { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 9px 9px; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.78) 38%, rgba(0,0,0,.9) 100%); color: #fff; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.pp-card:hover .pp-hover { opacity: 1; }
+.pp-hover b { display: block; font-size: 12px; line-height: 1.4; }
+.pp-hover p { margin: 3px 0 0; font-size: 11px; line-height: 1.45; opacity: .92; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pp-empty { color: #667085; padding: 30px 6px; text-align: center; }
+.pp-year { font-size: 12.5px; font-weight: 700; color: #344054; margin: 11px 0 7px; display: flex; align-items: baseline; gap: 7px; }
+.pp-year span { font-weight: 400; font-size: 10.5px; color: #98a2b3; }
+.pp-tl { display: flex; align-items: flex-start; gap: 10px; border: 1px solid #e3e7ee; border-radius: 10px; padding: 8px; margin-bottom: 7px; background: #fff; cursor: pointer; }
+.pp-tl:hover { border-color: #bfd4ff; box-shadow: 0 4px 14px rgba(37,99,235,.08); }
+.pp-tl-thumb { flex: 0 0 62px; width: 62px; }
+.pp-tl-thumb img.pp-crop { width: 62px; height: 62px; object-fit: cover; border-radius: 9px; border: 1px solid #e3e7ee; background: #111; }
+.pp-tl-thumb .pp-photo { border-radius: 8px; }
+.pp-tl-main { flex: 1 1 auto; min-width: 0; }
+.pp-tl-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 10.5px; color: #667085; }
+.pp-idx2 { background: #fff1f0; color: #b42318; border-radius: 5px; padding: 0 5px; font-weight: 600; }
+.pp-tl-title { font-size: 12.5px; font-weight: 600; color: #1849a9; margin: 2px 0 1px; }
+.pp-excerpt { margin: 0; font-size: 11.5px; line-height: 1.5; color: #475467; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pp-link { border: none; background: none; padding: 0; color: #2563eb; font-size: 11px; margin-top: 2px; }
+.pp-modal { position: fixed; inset: 0; z-index: 50; background: rgba(10,15,25,.64); display: flex; align-items: center; justify-content: center; padding: 14px; backdrop-filter: blur(2px); }
+.pp-modal[hidden] { display: none; }
+.pp-modal-card { background: #fff; border-radius: 13px; width: 100%; max-width: 620px; max-height: 94vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+.pp-modal-img-wrap { background: #0b1020; padding: 9px; display: flex; justify-content: center; align-items: center; flex: 1 1 auto; min-height: 120px; overflow: hidden; }
+.pp-modal-photo { position: relative; max-width: 100%; display: inline-block; line-height: 0; }
+.pp-modal-photo img { max-width: 100%; max-height: 50vh; width: auto; height: auto; border-radius: 6px; }
+.pp-modal-bar { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 6px 10px; background: #0b1020; color: #cbd5e1; font-size: 11px; }
+.pp-modal-bar button { border: 1px solid #334155; background: #151b2b; color: #dbe4f0; border-radius: 7px; padding: 3px 9px; font-size: 11px; }
+.pp-modal-info { padding: 11px 15px 13px; overflow-y: auto; }
+.pp-modal-close { float: right; border: none; background: #f2f4f7; border-radius: 50%; width: 26px; height: 26px; color: #475467; font-size: 13px; line-height: 1; }
+.pp-modal-title { font-size: 14px; font-weight: 700; color: #1849a9; margin: 4px 0 3px; line-height: 1.4; }
+.pp-modal-meta { font-size: 11px; color: #667085; }
+.pp-modal-quote { border-left: 3px solid #cbd5e1; margin: 8px 0; padding: 1px 0 1px 9px; font-size: 12.5px; line-height: 1.6; color: #475467; white-space: pre-wrap; }
+.pp-modal-desc { background: #f8fafc; border: 1px solid #e3e7ee; border-radius: 8px; padding: 7px 9px; margin: 8px 0; font-size: 11.5px; color: #475467; white-space: pre-wrap; }
+.pp-modal-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+.pp-btn { border: 1px solid #e3e7ee; background: #fff; border-radius: 8px; padding: 5px 10px; font-size: 12px; color: #344054; }
+.pp-btn:hover { background: #f8fafc; }
+.pp-btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.pp-btn.primary:hover { background: #1d4ed8; }
+.pp-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(12px); background: #101828; color: #fff; padding: 7px 13px; border-radius: 9px; font-size: 12px; opacity: 0; transition: all .2s; pointer-events: none; z-index: 80; }
+.pp-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.pp-error { margin: 22px; padding: 16px; background: #fff; border: 1px solid #fed7aa; border-radius: 12px; color: #7c2d12; font-size: 12.5px; line-height: 1.7; }
+@media (max-width: 540px) {
+  .pp-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .pp-people { border-right: none; border-bottom: 1px solid #e3e7ee; display: flex; gap: 5px; overflow-x: auto; overflow-y: hidden; padding: 7px 8px; }
+  .pp-people-title { display: none; }
+  .pp-person { width: auto; flex: 0 0 auto; margin: 0; padding: 4px 7px; }
+  .pp-person img { width: 30px; height: 30px; flex-basis: 30px; }
+  .pp-person .pp-pmeta { display: none; }
+  .pp-main { padding: 10px 11px 22px; }
+}
+`;
+
+function nodeRequire(name) {
+	try {
+		if (typeof joplin !== 'undefined' && joplin && typeof joplin.require === 'function') return joplin.require(name);
+	} catch (e) {}
+	try {
+		if (typeof joplin !== 'undefined' && joplin && joplin.plugins && typeof joplin.plugins.require === 'function') return joplin.plugins.require(name);
+	} catch (e) {}
+	try {
+		if (typeof require === 'function') return require(name);
+	} catch (e) {}
+	try {
+		if (typeof module !== 'undefined' && module && typeof module.require === 'function') return module.require(name);
+	} catch (e) {}
+	return null;
+}
+
+function readData() {
+	if (!fs || !pathMod || !dataDir) return null;
+	const file = pathMod.join(dataDir, 'people.json');
+	if (!fs.existsSync(file)) return null;
+	return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+function dataUrl(relPath) {
+	if (!relPath || !fs || !pathMod) return '';
+	const p = pathMod.join(dataDir, relPath);
+	if (!fs.existsSync(p)) return '';
+	return 'data:image/jpeg;base64,' + fs.readFileSync(p).toString('base64');
+}
+
+function buildPayload(raw) {
+	const payload = {
+		generatedAt: raw.generatedAt || '',
+		people: (raw.people || []).map(p => ({ ...p, cover: dataUrl(p.cover) })),
+		entries: (raw.entries || []).map(e => ({ ...e, thumb: dataUrl(e.thumb), crop: dataUrl(e.crop) })),
+	};
+	return payload;
+}
+
+function buildHtml(payload) {
+	const json = JSON.stringify(payload).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+	return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><style>' + PANEL_CSS + '</style></head><body>'
+		+ '<div id="app"></div>'
+		+ '<script id="people-data" type="application/json">' + json + '</script>'
+		+ '</body></html>';
+}
+
+function errorHtml(message) {
+	return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><style>' + PANEL_CSS + '</style></head><body><div class="pp-error"><b>人物相册：还没有数据</b><br>' + message + '<br><br>请运行 <code>work/people-plugin/build_data.py</code>，并把生成的 <code>data</code> 目录内容复制到本插件的数据目录（<code>plugin-data/local.joplin.people</code>），然后重启 Joplin。</div></body></html>';
+}
+
+async function refreshPanel() {
+	if (!panel) return;
+	let raw = null;
+	try { raw = readData(); } catch (e) { console.warn('[people] read data failed:', e); }
+	if (!raw) {
+		await joplin.views.panels.setHtml(panel, errorHtml('未找到 people.json。'));
+		return;
+	}
+	const payload = buildPayload(raw);
+	await joplin.views.panels.setHtml(panel, buildHtml(payload));
+}
+
+async function savePerson(message) {
+	try {
+		const raw = readData();
+		if (!raw) return { ok: false, error: 'no data' };
+		const p = (raw.people || []).find(x => x.id === message.id);
+		if (!p) return { ok: false, error: 'person not found' };
+		if (typeof message.name === 'string') {
+			const name = message.name.trim().slice(0, 60);
+			if (name) {
+				p.name = name;
+				if (message.name.trim() !== ('人物 ' + p.id)) p.pending = false;
+			}
+		}
+		if (typeof message.description === 'string') p.description = message.description.slice(0, 4000);
+		p.updatedAt = new Date().toISOString();
+		fs.writeFileSync(pathMod.join(dataDir, 'people.json'), JSON.stringify(raw, null, 1), 'utf8');
+		// Keep the pilot's person index note title in sync with the plugin name (best effort).
+		if (p.pilotNoteId && p.name && !p.pending) {
+			try {
+				await joplin.data.put(['notes', p.pilotNoteId], { title: p.name });
+			} catch (e) { console.warn('[people] title sync failed:', e); }
+		}
+		return { ok: true, person: { id: p.id, name: p.name, pending: p.pending, description: p.description } };
+	} catch (e) {
+		console.warn('[people] savePerson failed:', e);
+		return { ok: false, error: String(e) };
+	}
+}
+
+joplin.plugins.register({
+	onStart: async function() {
+		try {
+			fs = nodeRequire('fs');
+			pathMod = nodeRequire('path');
+			dataDir = await joplin.plugins.dataDir();
+			console.log('[people] dataDir', dataDir);
+		} catch (e) {
+			console.warn('[people] init paths failed:', e);
+		}
+		try {
+			panel = await joplin.views.panels.create(PANEL_ID);
+			await joplin.views.panels.onMessage(panel, async message => {
+				if (!message || typeof message !== 'object') return null;
+				if (message.type === 'savePerson') return await savePerson(message);
+				if (message.type === 'openNote' && message.noteId) {
+					try {
+						await joplin.commands.execute('openNote', message.noteId);
+						return { ok: true };
+					} catch (e) {
+						console.warn('[people] openNote failed:', e);
+						return { ok: false, error: String(e) };
+					}
+				}
+				if (message.type === 'panelReady') return { ok: true };
+				return null;
+			});
+			await refreshPanel();
+			await joplin.views.panels.addScript(panel, './panel.js');
+			await joplin.views.panels.show(panel, true);
+			panelVisible = true;
+		} catch (e) {
+			console.warn('[people] panel init failed:', e);
+		}
+
+		try {
+			await joplin.commands.register({
+				name: COMMAND_NAME,
+				label: '人物相册',
+				iconName: 'fas fa-users',
+				execute: async () => {
+					if (!panel) return;
+					panelVisible = !panelVisible;
+					await joplin.views.panels.show(panel, panelVisible);
+				},
+			});
+			await joplin.views.menuItems.create('peopleMenuItem', COMMAND_NAME);
+			try {
+				await joplin.views.toolbarButtons.create('peopleToolbarBtn', COMMAND_NAME, 'noteToolbar');
+			} catch (e) { console.warn('[people] toolbar button failed:', e); }
+		} catch (e) {
+			console.warn('[people] command/menu registration failed:', e);
+		}
+	},
+});
