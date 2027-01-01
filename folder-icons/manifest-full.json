@@ -1,7 +1,7 @@
 {
   "name": "Twilight complete notebook icons (all levels)",
   "version": 3,
-  "generatedAt": "2026-12-31T14:32:45.764Z",
+  "generatedAt": "2027-01-01T14:04:13.823Z",
   "source": "lucide-static 1.94.0 (ISC) — https://lucide.dev",
   "render": {
     "width": 64,
@@ -46,14 +46,14 @@
     ]
   },
   "counts": {
-    "assignments": 342,
-    "newToApply": 4,
+    "assignments": 344,
+    "newToApply": 6,
     "existingRetained": 338,
-    "uniqueImages": 221,
+    "uniqueImages": 222,
     "byDepth": {
-      "1": 13,
+      "1": 14,
       "2": 58,
-      "3": 124,
+      "3": 125,
       "4": 133,
       "5": 13,
       "6": 1
@@ -2048,6 +2048,15 @@
       "svgRel": "svg/auto/orange--tree-pine.svg",
       "pngBytes": 4490,
       "pngSha256": "45758801cb45212ba694b25ad85fb4b1019568ce8231eba86042657a8e53f7b8"
+    },
+    {
+      "key": "sky--scan-face",
+      "palette": "sky",
+      "lucide": "scan-face",
+      "pngRel": "png/auto/sky--scan-face.png",
+      "svgRel": "svg/auto/sky--scan-face.svg",
+      "pngBytes": 4550,
+      "pngSha256": "dd08e4e2483f5ccba4184d8921ef81e650ac82bbeb6f806ac87ff1c760c3a2e9"
     }
   ],
   "assignments": [
@@ -6496,6 +6505,32 @@
       "status": "new-20261231",
       "apply": true,
       "pngSha256": "0e09f748b49adc964a53382c388b81e01c776526fc9ce6fd19615a52e819abab"
+    },
+    {
+      "id": "fed70bb6357b43138941baa5f665072f",
+      "title": "[试点] 人脸识别",
+      "path": "[试点] 人脸识别",
+      "depth": 1,
+      "palette": "sky",
+      "lucide": "scan-face",
+      "iconKey": "sky--scan-face",
+      "iconFile": "png/auto/sky--scan-face.png",
+      "status": "new-20270101",
+      "apply": true,
+      "pngSha256": "dd08e4e2483f5ccba4184d8921ef81e650ac82bbeb6f806ac87ff1c760c3a2e9"
+    },
+    {
+      "id": "ee3698c7e59c44709c6c27a5dc1bda13",
+      "title": "2027年",
+      "path": "【0】记录：时间流 / [1]日记 / 2027年",
+      "depth": 3,
+      "palette": "violet",
+      "lucide": "calendar",
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "status": "new-20270101",
+      "apply": true,
+      "pngSha256": "c25affed4fac9f1050f9c99068e5eec19722c9edae69112d0aac45f22c2e81ed"
     }
   ]
 }

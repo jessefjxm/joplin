@@ -1,0 +1,25 @@
+{
+  "appliedAt": "2027-01-01T14:04:13.846Z",
+  "appliedCount": 2,
+  "rollback": "Clear icon fields on the ids listed below.",
+  "items": [
+    {
+      "id": "fed70bb6357b43138941baa5f665072f",
+      "title": "[试点] 人脸识别",
+      "path": "[试点] 人脸识别",
+      "depth": 1,
+      "iconKey": "sky--scan-face",
+      "iconFile": "png/auto/sky--scan-face.png",
+      "beforeIcon": ""
+    },
+    {
+      "id": "ee3698c7e59c44709c6c27a5dc1bda13",
+      "title": "2027年",
+      "path": "【0】记录：时间流 / [1]日记 / 2027年",
+      "depth": 3,
+      "iconKey": "violet--calendar",
+      "iconFile": "png/auto/violet--calendar.png",
+      "beforeIcon": ""
+    }
+  ]
+}
