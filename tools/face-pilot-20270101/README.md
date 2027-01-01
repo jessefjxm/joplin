@@ -1,45 +1,39 @@
-# 人脸识别 + Joplin Data API 试点（2027-01-01）
+# 人脸识别 + Joplin Data API 试点（2027-01-01，16:10 更新展示）
 
-## 做了什么
+## 本次更新（回应用户反馈）
 
-1. **本地人脸识别**（不联网、不上传云端）：用 InsightFace `buffalo_sc`（det_500m 检测 + w600k_mbf 识别，CPU）扫描 Joplin 中 `【0】记录：时间流 / [1]日记 / 2017年、2018年` 的图片资源，共 1,486 张图片。
-   - 检出 618 个面孔，分布在 221 张图片里（其余多为截图/游戏画面/风景/食物等，没有可检出的真实人脸）。
-   - 过滤 `det_score < 0.6` 的弱检出；同一张图片里的不同面孔不会被并进同一簇；用 512 维归一化人脸向量的余弦相似度（阈值 0.5）做贪心聚类。
-   - 得到 23 个人脸簇（≥2 张照片），其中 13 个簇 ≥3 张照片；最大簇 50 张照片（同一位戴眼镜的男生）。
-   - 质量说明：包含游戏/动漫类人脸（如 C2/C3/C6/C12 等簇），不是真人；小图/合影里的误聚和漏聚也存在，这是试点未做人工校正和更严质量过滤的结果。
-2. **Joplin Data API 写回**（只走本地 `http://127.0.0.1:41184`，不改 `app.asar`/SQLite）：
-   - 新建顶层笔记本 `[试点] 人脸识别`。
-   - 为前 8 个簇各建一篇“人物索引”笔记：`人物 A（待命名）` ～ `人物 H（待命名）`（对应簇 C0～C7，按照片数从多到少）。笔记正文按年份/原日记分组，并用 `![](:/资源id)` 引用**原有资源**（未复制图片文件，不额外占资源空间）。
-   - 建了 9 个标签：`人脸识别试点`（全部试点笔记）+ `人物/待命名A` ～ `人物/待命名H`（各自人物笔记）。
-   - 另建说明笔记 `【试点说明】人脸识别 2017–2018`。
-   - 已创建的对象 ID 记在 `out/pilot_created.json`；撤回用 `python joplin_cleanup.py`（把 9 篇笔记送回收站、删 9 个标签，并尝试删除试点笔记本）。
-3. **人工确认入口**：`out/contact_sheet.jpg` 是前 16 个簇的缩略拼图（每行一个簇，左侧标注 C编号、照片数/面孔数）。C0→人物A、C1→人物B……C7→人物H。
+- 旧版人物笔记直接摆出原照片（合影里一堆人，不知道标的是谁）。已改为：每人一篇笔记顶部是一张 **人脸拼图**——把每张照片里被归到该人物的那张脸单独裁出来并编号 1–N；下方只列**原日记链接**（第几张对应哪篇日记），不再显示整张合影。
+- **没有复制原照片**：人物笔记里的照片引用仍是 `:/资源id`；本轮唯一新增的是 8 张拼图小图（A–H，共约 388 KB），Joplin 资源数 37,138 → 37,146。原 37,138 个资源未动。
+- 拼图在 `out/montage_A.jpg` ～ `out/montage_H.jpg`；已上传到 Joplin 并改写 `人物 A–H` 笔记与 `【试点说明】` 笔记。
 
-## 关键结果
+## 试点结果（上一轮）
 
-- 1,486 张日记图片 → 618 个面孔 → 23 个簇（≥2 照片）。
-- 最大簇 50 张（用户本人，跨 2017–2018）；其余为家人/朋友/同学及游戏角色等。
-- 人物索引笔记中的图片引用已校验：全部指向存在的 Joplin 资源（`![](:/id)` 0 缺失）。
+1. **本地人脸识别**（不联网、不上传云端）：InsightFace `buffalo_sc`（det_500m + w600k_mbf，CPU）扫描 `[1]日记 / 2017年、2018年` 共 1,486 张图片。
+   - 检出 618 个面孔（221 张图片）；过滤 `det_score<0.6`，同一张照片里的不同脸不合并，512 维向量余弦阈值 0.5 贪心聚类 → 23 个簇（≥2 张照片），13 个簇 ≥3 张；最大簇 50 张。
+   - 包含游戏/动漫角色（C2/C3/C6 等）与小图误聚/漏聚。
+2. **Joplin Data API 写入**（本地 `127.0.0.1:41184`，不改 `app.asar`/SQLite）：
+   - 新建顶层笔记本 `[试点] 人脸识别`；前 8 个簇各一篇人物索引笔记 `人物 A（待命名）` ～ `人物 H（待命名）`（对应簇 C0–C7），另加 `【试点说明】人脸识别 2017–2018`。
+   - 标签 9 个：`人脸识别试点`、`人物/待命名A`～`人物/待命名H`。
+   - 已校验：人物笔记只引用 1 张拼图 + 原日记链接；拼图与链接均存在。
+   - 对象 ID 记录在 `out/pilot_created.json`（含 `montage_resources`）；`python joplin_cleanup.py` 可撤回（9 篇笔记送回收站、删 9 个标签、删 8 张拼图资源、尝试删除试点笔记本）。
 
-## 命名/后续
+## 确认标记
 
-- 直接改 Joplin 里 `[试点] 人脸识别` 笔记本中的笔记标题即可（例如 `人物 A（待命名）` → `人物 A` 或真实姓名）；标签 `人物/待命名A` 也按需重命名。
-- 如果要正式做：扩大到全部年份（17,127 张日记图片）、加人工确认队列、提高人脸筛选阈值、用更强的识别模型（buffalo_l 的 w600k_r50 在本机 CPU 上约 0.5 秒/张，1,486 张约 12 分钟，试跑中止未采用）、跨年合并同一人、并决定标签打在原日记笔记还是人物索引笔记。
+看每个人物笔记顶部的人脸拼图（或 `out/montage_*.jpg`）确认每组脸对应谁，然后直接改 Joplin 里笔记标题和 `人物/待命名X` 标签，或告诉我对应关系由我批量改。确认后可按同样方式扩大年份范围（全部 17,127 张日记图片）。
 
 ## 文件
 
-- `out/contact_sheet.jpg`：前 16 个簇的人脸缩略拼图（人工确认用）。
-- `out/clusters.json`：23 个簇的成员（资源 ID、原日记、bbox、det_score）。
-- `out/faces_meta.json`、`out/faces_emb.npy`：618 个面孔元数据与 512 维向量（本地，未上传）。
-- `out/pilot_created.json`：在 Joplin 中创建的笔记本/笔记/标签 ID。
-- `face_scan.py`：扫描 + 检测 + 提取向量。
-- `cluster_final.py`：过滤/聚类/生成拼图。
-- `joplin_pilot_sync.py`：建试点笔记本/笔记/标签；`joplin_cleanup.py`：清理脚本。
-- 试点时用到的 Python 依赖（`libs/`、`models/`、临时 `venv/`、`out_r50/` 半成品）已送回收站，约 0.93 GB；复跑按下面的命令准备即可。
+- `out/montage_A.jpg` ～ `montage_H.jpg`：每个人物的人脸拼图（编号 1–N）。
+- `out/montage_notes.json`：拼图编号 ↔ 资源 ID/原日记的对应表。
+- `out/contact_sheet.jpg`：前 16 个簇总览拼图。
+- `out/clusters.json`：23 个簇成员（资源 ID、原日记、bbox、det_score）。
+- `out/faces_meta.json`、`out/faces_emb.npy`：618 个面孔元数据与向量（本地）。
+- `out/pilot_created.json`：Joplin 中创建的笔记本/笔记/标签/拼图资源 ID。
+- `face_scan.py`：扫描 + 检测 + 向量；`cluster_final.py`：过滤/聚类/总览拼图；`make_montages.py`：每人脸拼图；`joplin_pilot_sync.py`：建试点笔记；`joplin_update_montages.py`：上传拼图并改写试点笔记；`joplin_cleanup.py`：撤回。
+- 依赖（`libs/`、`models/`、临时 `venv/`、`out_r50/` 半成品）已回收，约 0.93 GB；复跑按 README 末尾命令准备。
 
 ## 复跑环境（本次实际使用）
 
-- Python：`C:\Users\Lenovo\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe`（已有 numpy/onnxruntime/opencv/pillow）。
-- 额外依赖：insightface 0.7.3 源码（`pip install --target libs/py onnx requests tqdm` 所需的最小包；本机因无 MSVC，改用源码 + 现有 onnxruntime，并给 `insightface/app/__init__.py` 去掉 mask_renderer、`utils/face_align.py` 用 `cv2.estimateAffinePartial2D` 替换 skimage、`utils/transform.py` 的 skimage import 加 try/except）。
-- 模型：`buffalo_sc.zip`（约 15 MB，det_500m.onnx + w600k_mbf.onnx），从 insightface v0.7 release 下载，放到 `models/buffalo_sc`。
-- 本试点只读 Joplin 图片、只通过 Data API 新增试点笔记；未改现有笔记/资源/数据库。
+- Python：`C:\Users\Lenovo\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe`（已有 numpy/onnxruntime/opencv/pillow；`make_montages.py` 和 `joplin_update_montages.py` 目前也可用系统 Python + Pillow/cv2？`make_montages.py` 需要 numpy/cv2/PIL）。
+- insightface 0.7.3 源码（pip `--target libs/py onnx requests tqdm`；本机无 MSVC，给 `insightface/app/__init__.py` 去掉 mask_renderer、`utils/face_align.py` 用 `cv2.estimateAffinePartial2D`、`utils/transform.py` 的 skimage import 加 try/except）。
+- 模型：`buffalo_sc.zip`（15 MB，det_500m.onnx + w600k_mbf.onnx），放到 `models/buffalo_sc`。

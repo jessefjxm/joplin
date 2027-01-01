@@ -33,6 +33,9 @@ def main():
     for n in c['notes']:
         api('DELETE', f"notes/{n['id']}", params={'permanent': 0})
         print('trashed note', n['title'])
+    for letter, rid in (c.get('montage_resources') or {}).items():
+        r = api('DELETE', f'resources/{rid}')
+        print('deleted montage resource', letter, rid, 'ok' if r is not None else 'failed')
     # find tags by title
     s = json.load(open(SETTINGS, encoding='utf-8'))
     def list_tags():
