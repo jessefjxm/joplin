@@ -1,0 +1,441 @@
+--- a/packages/lib/models/Note.ts
++++ b/packages/lib/models/Note.ts
+@@ -424,7 +424,7 @@
+ 
+ 	public static async listPreview(noteId: string) {
+ 		return await this.db().selectOne(
+-			'SELECT substr(body, 1, 8000) AS body_excerpt, COALESCE(NULLIF(extracted_resource_ids, \'\'), (SELECT GROUP_CONCAT(resource_id) FROM note_resources WHERE note_id = notes.id)) AS extracted_resource_ids FROM notes WHERE id = ?',
++			'SELECT substr(body, 1, 8000) AS body_excerpt, body AS body_full, length(CAST(COALESCE(body, \'\') AS BLOB)) AS body_bytes, COALESCE(NULLIF(extracted_resource_ids, \'\'), (SELECT GROUP_CONCAT(resource_id) FROM note_resources WHERE note_id = notes.id)) AS extracted_resource_ids FROM notes WHERE id = ?',
+ 			[noteId],
+ 		);
+ 	}
+--- a/packages/lib/models/Resource.ts
++++ b/packages/lib/models/Resource.ts
+@@ -609,6 +609,11 @@
+ 		return this.modelSelectAll(`SELECT id, ocr_text FROM resources WHERE id IN (${this.escapeIdsForSql(ids)})`);
+ 	}
+ 
++	public static async previewSizesByIds(ids: string[]) {
++		if (!ids.length) return [];
++		return this.modelSelectAll(`SELECT id, size, file_extension, mime FROM resources WHERE id IN (${this.escapeIdsForSql(unique(ids))})`);
++	}
++
+ 	public static async allForNormalization(updatedTime: number, id: string, limit = 100, options: LoadOptions = null) {
+ 		const makeQuery = (useRowValue: boolean): SqlQuery => {
+ 			const whereSql = useRowValue ? '(updated_time, id) > (?, ?)' : 'updated_time > ?';
+--- a/packages/lib/locales/zh_CN.json
++++ b/packages/lib/locales/zh_CN.json
+@@ -1429,6 +1429,9 @@
+ 	],
+ 	"Duplicate without images": [
+ 		"创建无图副本"
++	],
++	"%d images": [
++		"%d 张"
+ 	],
+ 	"Duplicate line": [
+ 		"原地复制行"
+--- a/packages/app-mobile/components/NoteListPreview.ts
++++ b/packages/app-mobile/components/NoteListPreview.ts
+@@ -4,11 +4,46 @@
+ import Logger from '@joplin/utils/Logger';
+ import resizeImage from '../utils/image/resizeImage';
+ 
++export interface NoteListStats {
++	imageCount: number;
++	bodyBytes: number;
++	imageBytes: number;
++	totalBytes: number;
++}
++
+ export interface NoteListPreview {
+ 	excerpt: string;
+ 	thumbnailUri: string | null;
+ 	thumbnailPending: boolean;
++	stats: NoteListStats;
+ }
++
++export const EMPTY_NOTE_LIST_STATS: NoteListStats = {
++	imageCount: 0,
++	bodyBytes: 0,
++	imageBytes: 0,
++	totalBytes: 0,
++};
++
++// Matches the desktop noteMeta rules: only images embedded in the body count,
++// not attachments that merely happen to be linked to the note.
++export const extractNoteImageIds = (body: string) => {
++	const ids = new Set<string>();
++	const re = /!\[[^\]]*\]\(:\/([\da-z]{32})|<img\b[^>]*?src=["']?:\/([\da-z]{32})/gi;
++	let match: RegExpExecArray | null;
++	while ((match = re.exec(body || '')) !== null) ids.add(match[1] || match[2]);
++	return Array.from(ids);
++};
++
++export const formatNoteSize = (size: number) => {
++	const bytes = Number(size) || 0;
++	if (bytes < 1024) return `${bytes} B`;
++	if (bytes < 1048576) {
++		const kb = bytes / 1024;
++		return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB`;
++	}
++	return `${(bytes / 1048576).toFixed(1)} MB`;
++};
+ 
+ interface ThumbnailInfo {
+ 	resourceId: string;
+@@ -244,38 +279,73 @@
+ 	}
+ };
+ 
++const loadNoteStats = async (row: { body_full?: string; body_bytes?: number }): Promise<NoteListStats> => {
++	const imageIds = extractNoteImageIds(String(row.body_full || ''));
++	let imageBytes = 0;
++
++	if (imageIds.length) {
++		try {
++			const resources = await Resource.previewSizesByIds(imageIds);
++			const resourcesById = new Map(resources.map(resource => [resource.id, resource]));
++			for (const id of imageIds) {
++				const resource = resourcesById.get(id);
++				if (!resource) continue;
++				let bytes = 0;
++				let foundFile = false;
++				try {
++					const fileStat = await shim.fsDriver().stat(Resource.fullPath(resource));
++					if (fileStat && !fileStat.isDirectory()) {
++						bytes = Number(fileStat.size) || 0;
++						foundFile = true;
++					}
++				} catch (error) {
++					// The metadata size below is the same fallback used by the desktop plugin.
++				}
++				if (!foundFile) bytes = Number(resource.size) || 0;
++				imageBytes += bytes;
++			}
++		} catch (error) {
++			logger.warn(`Could not read image sizes for note preview: ${error?.message || error}`);
++		}
++	}
++
++	const bodyBytes = Number(row.body_bytes) || 0;
++	return { imageCount: imageIds.length, bodyBytes, imageBytes, totalBytes: bodyBytes + imageBytes };
++};
++
+ const loadPreview = async (noteId: string, key: string): Promise<NoteListPreview> => {
+-	const row = await Note.listPreview(noteId) as { body_excerpt?: string; extracted_resource_ids?: string } | null;
++	const row = await Note.listPreview(noteId) as { body_excerpt?: string; body_full?: string; body_bytes?: number; extracted_resource_ids?: string } | null;
+ 	if (!row || !String(row.body_excerpt || '').trim()) {
+ 		schedulePreviewRetry(key);
+-		return { excerpt: '', thumbnailUri: null, thumbnailPending: true };
++		return { excerpt: '', thumbnailUri: null, thumbnailPending: true, stats: EMPTY_NOTE_LIST_STATS };
+ 	}
+ 
+ 	const excerpt = bodyToExcerpt(row.body_excerpt || '');
++	const stats = await loadNoteStats(row);
+ 	const resourceIds = extractResourceIds(row.body_excerpt || '', row.extracted_resource_ids || '');
+ 	const thumbnailLookup = await loadThumbnailInfo(resourceIds);
+ 	const thumbnail = thumbnailLookup.info;
+ 
+ 	if (!thumbnail) {
+ 		if (thumbnailLookup.pending) schedulePreviewRetry(key);
+-		return { excerpt, thumbnailUri: null, thumbnailPending: thumbnailLookup.pending };
++		return { excerpt, thumbnailUri: null, thumbnailPending: thumbnailLookup.pending, stats };
+ 	}
+ 
+ 	if (failedResourceIds.has(thumbnail.resourceId)) {
+-		return { excerpt, thumbnailUri: toFileUri(thumbnail.sourcePath), thumbnailPending: false };
++		return { excerpt, thumbnailUri: toFileUri(thumbnail.sourcePath), thumbnailPending: false, stats };
+ 	}
+ 
+ 	if (thumbnailReadyPaths.has(thumbnail.cachePath)) {
+-		return { excerpt, thumbnailUri: thumbnail.cacheUri, thumbnailPending: false };
++		return { excerpt, thumbnailUri: thumbnail.cacheUri, thumbnailPending: false, stats };
+ 	}
+ 
+ 	if (await shim.fsDriver().exists(thumbnail.cachePath)) {
+ 		thumbnailReadyPaths.add(thumbnail.cachePath);
+-		return { excerpt, thumbnailUri: thumbnail.cacheUri, thumbnailPending: false };
++		return { excerpt, thumbnailUri: thumbnail.cacheUri, thumbnailPending: false, stats };
+ 	}
+ 
+ 	requestThumbnail(thumbnail, key);
+-	return { excerpt, thumbnailUri: null, thumbnailPending: true };
++	return { excerpt, thumbnailUri: null, thumbnailPending: true, stats };
+ };
+ 
+ const loadPreviewSafe = async (noteId: string, key: string): Promise<NoteListPreview> => {
+@@ -283,7 +353,7 @@
+ 		return await loadPreview(noteId, key);
+ 	} catch (error) {
+ 		logger.warn(`Could not load preview for ${noteId}: ${error?.message || error}`);
+-		return { excerpt: '', thumbnailUri: null, thumbnailPending: false };
++		return { excerpt: '', thumbnailUri: null, thumbnailPending: false, stats: EMPTY_NOTE_LIST_STATS };
+ 	}
+ };
+ 
+--- a/packages/app-mobile/components/NoteListPreview.test.ts
++++ b/packages/app-mobile/components/NoteListPreview.test.ts
+@@ -1,10 +1,12 @@
+-import { loadNoteListPreview, subscribeNoteListPreviewUpdates } from './NoteListPreview';
++import { extractNoteImageIds, formatNoteSize, loadNoteListPreview, subscribeNoteListPreviewUpdates } from './NoteListPreview';
+ 
+ const mockNoteListPreview = jest.fn();
+ const mockResourceLoad = jest.fn();
+ const mockResourceLocalState = jest.fn();
++const mockResourcePreviewSizesByIds = jest.fn();
+ const mockFsExists = jest.fn();
+ const mockFsMkdir = jest.fn();
++const mockFsStat = jest.fn();
+ const mockResizeImage = jest.fn();
+ 
+ jest.mock('@joplin/lib/models/Note', () => ({
+@@ -21,6 +23,7 @@
+ 		FETCH_STATUS_DONE: 2,
+ 		load: (...args: unknown[]) => mockResourceLoad(...args),
+ 		localState: (...args: unknown[]) => mockResourceLocalState(...args),
++		previewSizesByIds: (...args: unknown[]) => mockResourcePreviewSizesByIds(...args),
+ 		fullPath: (resource: { id: string }) => `/resources/${resource.id}.jpg`,
+ 	},
+ }));
+@@ -32,6 +35,7 @@
+ 			getCacheDirectoryPath: () => '/cache',
+ 			exists: (...args: unknown[]) => mockFsExists(...args),
+ 			mkdir: (...args: unknown[]) => mockFsMkdir(...args),
++			stat: (...args: unknown[]) => mockFsStat(...args),
+ 		}),
+ 	},
+ }));
+@@ -58,6 +62,7 @@
+ 		mockFsExists.mockResolvedValue(true);
+ 		mockFsMkdir.mockResolvedValue(undefined);
+ 		mockResizeImage.mockResolvedValue(undefined);
++		mockFsStat.mockResolvedValue(null);
+ 	});
+ 
+ 	afterEach(() => {
+@@ -143,4 +148,85 @@
+ 		expect(onChange).not.toHaveBeenCalled();
+ 		unsubscribe();
+ 	});
++
++	it.each([
++		[0, '0 B'],
++		[1023, '1023 B'],
++		[1024, '1.0 KB'],
++		[10240, '10 KB'],
++		[1048576, '1.0 MB'],
++		[44672000, '42.6 MB'],
++	])('formats note size %d as %s', (bytes, expected) => {
++		expect(formatNoteSize(bytes)).toBe(expected);
++	});
++
++	it('counts only unique body image references, ignoring other attachments and repetitions', () => {
++		const first = '0123456789abcdef0123456789abcdef';
++		const second = 'fedcba9876543210fedcba9876543210';
++		const attachment = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
++		const body = `![a](:/${first}) <img src=":/${second}"> ![again](:/${first}) [pdf](:/${attachment})`;
++		expect(extractNoteImageIds(body).sort()).toEqual([first, second].sort());
++		expect(extractNoteImageIds('')).toEqual([]);
++	});
++
++	it('adds image file sizes beyond the excerpt to the UTF-8 body size', async () => {
++		const noteId = 'note-stats';
++		const updatedTime = 3457;
++		const first = '0123456789abcdef0123456789abcdef';
++		const second = 'fedcba9876543210fedcba9876543210';
++		const missing = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
++		const attachment = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
++		const bodyFull = `${'x'.repeat(9000)}\n![a](:/${first})\n<img src=":/${second}">\n![again](:/${first})\n[pdf](:/${attachment})\n![missing](:/${missing})`;
++		mockNoteListPreview.mockResolvedValue({
++			body_excerpt: 'x'.repeat(40),
++			body_full: bodyFull,
++			body_bytes: 9200,
++			extracted_resource_ids: `${first},${second},${missing},${attachment}`,
++		});
++		mockResourceLoad.mockResolvedValue(null);
++		mockResourcePreviewSizesByIds.mockResolvedValue([
++			{ id: first, size: 100, file_extension: 'jpg', mime: 'image/jpeg' },
++			{ id: second, size: 300, file_extension: 'webp', mime: 'image/webp' },
++			{ id: missing, size: 500, file_extension: 'png', mime: 'image/png' },
++		]);
++		mockFsStat.mockImplementation(async (path: string) => {
++			if (path.includes(first)) return { size: 150, isDirectory: () => false };
++			if (path.includes(second)) return { size: 0, isDirectory: () => false };
++			return null;
++		});
++
++		const onChange = jest.fn();
++		const unsubscribe = subscribeNoteListPreviewUpdates(noteId, updatedTime, onChange);
++		const result = await loadNoteListPreview(noteId, updatedTime);
++		expect(mockResourcePreviewSizesByIds).toHaveBeenCalledWith([first, second, missing]);
++		expect(result.stats).toEqual({ imageCount: 3, bodyBytes: 9200, imageBytes: 150 + 0 + 500, totalBytes: 9200 + 650 });
++		unsubscribe();
++	});
++
++	it('caches stats with the preview, keyed by the note update time', async () => {
++		const noteId = 'note-stats-cache';
++		const resourceId = '11111111111111111111111111111111';
++		mockNoteListPreview.mockResolvedValue({
++			body_excerpt: `![image](:/${resourceId})`,
++			body_full: `![image](:/${resourceId})`,
++			body_bytes: 2048,
++			extracted_resource_ids: resourceId,
++		});
++		mockResourceLoad.mockResolvedValue({ id: resourceId, mime: 'image/webp', size: 4096, updated_time: 1, encryption_blob_encrypted: 0 });
++		mockResourceLocalState.mockResolvedValue({ fetch_status: 2 });
++		mockResourcePreviewSizesByIds.mockResolvedValue([{ id: resourceId, size: 4096, file_extension: 'webp', mime: 'image/webp' }]);
++		mockFsStat.mockResolvedValue({ size: 4096, isDirectory: () => false });
++
++		const first = await loadNoteListPreview(noteId, 100);
++		const cached = await loadNoteListPreview(noteId, 100);
++		expect(first.stats).toEqual({ imageCount: 1, bodyBytes: 2048, imageBytes: 4096, totalBytes: 6144 });
++		expect(cached).toBe(first);
++		expect(mockNoteListPreview).toHaveBeenCalledTimes(1);
++		expect(mockResourcePreviewSizesByIds).toHaveBeenCalledTimes(1);
++
++		mockFsStat.mockResolvedValue({ size: 1024, isDirectory: () => false });
++		const refreshed = await loadNoteListPreview(noteId, 101);
++		expect(refreshed.stats.imageBytes).toBe(1024);
++		expect(mockNoteListPreview).toHaveBeenCalledTimes(2);
++	});
+ });
+--- a/packages/app-mobile/components/NoteItem.tsx
++++ b/packages/app-mobile/components/NoteItem.tsx
+@@ -1,8 +1,9 @@
+ import * as React from 'react';
+ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+ import { connect } from 'react-redux';
+-import { Text, StyleSheet, TextStyle, View, ViewStyle, AccessibilityInfo, Image } from 'react-native';
++import { Text, StyleSheet, TextStyle, View, ViewStyle, AccessibilityInfo, Image, LayoutChangeEvent } from 'react-native';
+ import Checkbox from './Checkbox';
++import Icon from './Icon';
+ import Note from '@joplin/lib/models/Note';
+ import time from '@joplin/lib/time';
+ import { themeStyle } from './global-style';
+@@ -16,7 +17,7 @@
+ import isNoteLockEnabled from '@joplin/lib/services/noteLock/isNoteLockEnabled';
+ import NoteLockNote from '@joplin/lib/services/noteLock/NoteLockNote';
+ import NoteLockSession from '@joplin/lib/services/noteLock/NoteLockSession';
+-import { loadNoteListPreview, NoteListPreview, subscribeNoteListPreviewUpdates } from './NoteListPreview';
++import { EMPTY_NOTE_LIST_STATS, formatNoteSize, loadNoteListPreview, NoteListPreview, subscribeNoteListPreviewUpdates } from './NoteListPreview';
+ import { NOTE_CARD_HEIGHT, NOTE_DATE_HEIGHT, NOTE_DATE_MARGIN_TOP, NOTE_EXCERPT_HEIGHT, NOTE_EXCERPT_LINE_HEIGHT, NOTE_EXCERPT_MARGIN_TOP, NOTE_THUMBNAIL_SIZE } from './NoteListLayout';
+ 
+ interface Props {
+@@ -30,7 +31,7 @@
+ }
+ 
+ const useNoteListPreview = (noteId: string, updatedTime: number) => {
+-	const [preview, setPreview] = useState<NoteListPreview>({ excerpt: '', thumbnailUri: null, thumbnailPending: false });
++	const [preview, setPreview] = useState<NoteListPreview>({ excerpt: '', thumbnailUri: null, thumbnailPending: false, stats: EMPTY_NOTE_LIST_STATS });
+ 	const [refreshToken, setRefreshToken] = useState(0);
+ 
+ 	useEffect(() => {
+@@ -140,13 +141,12 @@
+ 				height: NOTE_EXCERPT_HEIGHT,
+ 			},
+ 			datePill: {
+-				alignSelf: 'flex-start',
+-				marginTop: NOTE_DATE_MARGIN_TOP,
+ 				height: NOTE_DATE_HEIGHT,
+ 				justifyContent: 'center',
+ 				borderRadius: 5,
+ 				paddingHorizontal: 6,
+ 				backgroundColor: theme.backgroundColor4Dimmed,
++				flexShrink: 0,
+ 			},
+ 			datePillSelected: {
+ 				backgroundColor: theme.backgroundColor2,
+@@ -156,6 +156,46 @@
+ 				fontSize: 10.5,
+ 				fontWeight: '500',
+ 				lineHeight: 14,
++			},
++			bottomRow: {
++				flexDirection: 'row',
++				alignItems: 'center',
++				marginTop: NOTE_DATE_MARGIN_TOP,
++				height: NOTE_DATE_HEIGHT,
++				minWidth: 0,
++			},
++			noteMeta: {
++				flexDirection: 'row',
++				alignItems: 'center',
++				marginLeft: 'auto',
++				paddingLeft: 4,
++				flexShrink: 1,
++				minWidth: 0,
++			},
++			noteMetaItem: {
++				flexDirection: 'row',
++				alignItems: 'center',
++				flexShrink: 0,
++			},
++			noteMetaItemSpacing: {
++				marginLeft: 6,
++			},
++			noteMetaIcon: {
++				fontSize: 11,
++				color: theme.colorFaded,
++				marginRight: 2,
++			},
++			noteMetaIconSelected: {
++				color: theme.urlColor,
++			},
++			noteMetaText: {
++				color: theme.colorFaded,
++				fontSize: 10.5,
++				fontWeight: '500',
++				lineHeight: 14,
++			},
++			noteMetaTextSelected: {
++				color: theme.urlColor,
+ 			},
+ 			thumbnail: {
+ 				width: NOTE_THUMBNAIL_SIZE,
+@@ -178,6 +218,10 @@
+ const NoteItemComponent: React.FC<Props> = memo(props => {
+ 	const styles = useStyles(props.themeId);
+ 	const suppressPressUntilRef = useRef(0);
++	const [bottomRowWidth, setBottomRowWidth] = useState(0);
++	const onBottomRowLayout = useCallback((event: LayoutChangeEvent) => {
++		setBottomRowWidth(Math.round(event.nativeEvent.layout.width));
++	}, []);
+ 
+ 	const todoCheckbox_change = useCallback(async (checked: boolean) => {
+ 		if (!props.note) return;
+@@ -276,6 +320,13 @@
+ 	];
+ 
+ 	const dateString = updatedTime ? time.formatMsToLocal(updatedTime, 'YYYY.MM.DD HH:mm') : '';
++	const stats = preview.stats || EMPTY_NOTE_LIST_STATS;
++	const hasImages = stats.imageCount > 0;
++	const metaMode = bottomRowWidth > 195 ? 'full' : bottomRowWidth > 150 ? (hasImages ? 'images' : 'size') : 'none';
++	const showImageMeta = hasImages && (metaMode === 'full' || metaMode === 'images');
++	const showSizeMeta = metaMode === 'full' || metaMode === 'size';
++	const metaTextStyle = [styles.noteMetaText, isSelected ? styles.noteMetaTextSelected : null];
++	const metaIconStyle = [styles.noteMetaIcon, isSelected ? styles.noteMetaIconSelected : null];
+ 
+ 	return (
+ 		<View style={cardStyles}>
+@@ -291,7 +342,19 @@
+ 					<View style={styles.textColumn}>
+ 						<Text style={listItemTextStyle} numberOfLines={1}>{displayedNoteTitle}</Text>
+ 						<Text style={styles.excerptText} numberOfLines={3}>{preview.excerpt || ' '}</Text>
+-						{dateString ? <View style={[styles.datePill, isSelected ? styles.datePillSelected : null]}><Text style={styles.dateText}>{dateString}</Text></View> : null}
++						<View style={styles.bottomRow} onLayout={onBottomRowLayout}>
++							{dateString ? <View style={[styles.datePill, isSelected ? styles.datePillSelected : null]}><Text style={styles.dateText}>{dateString}</Text></View> : null}
++							{showImageMeta || showSizeMeta ? <View style={styles.noteMeta}>
++								{showImageMeta ? <View style={styles.noteMetaItem}>
++									<Icon name='ionicon image-outline' style={metaIconStyle} accessibilityLabel={null}/>
++									<Text style={metaTextStyle} numberOfLines={1}>{_('%d images', stats.imageCount)}</Text>
++								</View> : null}
++								{showSizeMeta ? <View style={[styles.noteMetaItem, showImageMeta ? styles.noteMetaItemSpacing : null]}>
++									<Icon name='ionicon save-outline' style={metaIconStyle} accessibilityLabel={null}/>
++									<Text style={metaTextStyle} numberOfLines={1}>{formatNoteSize(stats.totalBytes)}</Text>
++								</View> : null}
++							</View> : null}
++						</View>
+ 					</View>
+ 					{preview.thumbnailUri ? <Image style={styles.thumbnail} source={{ uri: preview.thumbnailUri }} resizeMode="cover" resizeMethod="resize" fadeDuration={0} /> : preview.thumbnailPending ? <View style={styles.thumbnailPlaceholder}/> : null}
+ 				</View>
