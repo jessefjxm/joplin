@@ -98,7 +98,7 @@ def main():
             th.thumbnail((THUMB, THUMB), Image.Resampling.LANCZOS)
             save_jpeg(th, os.path.join(OUT, 'thumbs', rid + '.jpg'), 72)
             face_im = make_face(im, bbox, FACE)
-            save_jpeg(face_im, os.path.join(OUT, 'faces', rid + '.jpg'), 82)
+            save_jpeg(face_im, os.path.join(OUT, 'faces', letter + '_' + rid + '.jpg'), 82)
             if not covers_done:
                 save_jpeg(make_face(im, bbox, COVER, 0.35), os.path.join(OUT, 'covers', letter + '.jpg'), 85)
                 covers_done = True
@@ -114,7 +114,7 @@ def main():
                 'imgW': w, 'imgH': h,
                 'face': {'x': round(x1 / w * 100, 2), 'y': round(y1 / h * 100, 2),
                          'w': round((x2 - x1) / w * 100, 2), 'h': round((y2 - y1) / h * 100, 2)},
-                'thumb': 'thumbs/' + rid + '.jpg', 'crop': 'faces/' + rid + '.jpg',
+                'thumb': 'thumbs/' + rid + '.jpg', 'crop': 'faces/' + letter + '_' + rid + '.jpg',
             })
         people.append({
             'id': letter, 'name': '人物 ' + letter, 'pending': True, 'description': '',
