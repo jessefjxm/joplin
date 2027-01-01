@@ -6,7 +6,7 @@
 - 大小：186,831,111 字节
 - SHA-256：`B487E177DB3BB60A10F14776EC9B133EE735AFA10A3008D825CCDA033B0AA66C`
 - 中文模拟器 `emulator-5554`（Android 14，`zh-CN`）：2027-01-01 19:00:37 通过 `work/android-install-locked.ps1` 同签名覆盖安装，`lastUpdateTime=2027-01-01 19:00:37`；启动正常、同步目标为空（测试 profile），无 FATAL/RN 错误。
-- 实体手机 HUAWEI HBN-AL00：本次会话未连接（`adb devices` 只有模拟器），**尚未安装到真机**。
+- 实体手机 HUAWEI HBN-AL00（序列号 `2NP0224613024021`，Android 12，`zh-Hans-CN`）：用户确认模拟器测试通过后，**2027-01-01 20:05:46 已通过 `work/android-install-locked.ps1 -AllowPhysical` 同签名覆盖安装成功**。安装前为 v42（`lastUpdateTime=2026-12-31 20:16:37`）；安装后 `lastUpdateTime=2027-01-01 20:05:46`，`firstInstallTime` 仍为 `2026-12-22 23:15:54`（未卸载/未清数据）。`pm path` 取到的 `base.apk` 经设备端 `sha256sum` 为 `b487e177db3bb60a10f14776ec9b133ee735afa10a3008d825ccda033b0aa66c`，与本版 APK 一致。启动后进程存活（pid 14429），`ReactNativeJS: Application is ready`，等待约 20 秒无 `AndroidRuntime:E`/`ReactNativeJS:E`；未在真机插入测试图以免污染正式笔记与同步，证据见 `work/android-webp-compress-v43/evidence/phone-v43-install.txt`。
 
 ## 为什么要改
 
@@ -63,7 +63,7 @@ v43 把这个转换提前到安卓端**插图时**：图片在选择器/相机 `
 
 - 构建：`powershell -File modern-card-ui-android-2026-12-23-v43/build-apk.ps1`（默认以 v42 APK 为基座、注入 `work/android-webp-compress-v43/build-native/dexout/classes.dex` 为新 `classes5.dex` 与新 JS bundle；自动取 Android 锁；签名 keystore 与 v42 相同）。`tools/patch-apk.py` 同时替换 `assets/index.android.bundle` 与 `classes5.dex`。
 - 本次模拟器安装：`pwsh work/android-install-locked.ps1 -Serial emulator-5554 -Apk ...v43\joplin-3.7.15-softcard-v43.apk`（中文检查通过）。
-- 真机安装（用户确认后）：`pwsh work/android-install-locked.ps1 -Serial <HBN-AL00 序列号> -Apk ...v43...apk -AllowPhysical`；同签名覆盖、不卸载、不清数据。本会话未连接真机，未执行。
+- 真机安装记录：`pwsh work/android-install-locked.ps1 -Serial 2NP0224613024021 -Apk ...v43\joplin-3.7.15-softcard-v43.apk -AllowPhysical` → Success（2027-01-01 20:05:46）；同签名覆盖、不卸载、不清数据。以后再有新版仍须沿用同一命令和 `-AllowPhysical`，并先完成模拟器验证。
 - 源码回滚：`work/android-webp-compress-v43/backup/` 保存 `Note.tsx.before`、`Note.js.before`、`MediaStoreModule.java.before`；恢复后重新 tsc/构建。新增的 `compressResourceToWebp.*`、`ImageCompressor.java` 可直接不再引用。
 - APK 回滚：同签名覆盖安装 `modern-card-ui-android-2026-12-23-v42/joplin-3.7.15-softcard-v42.apk`（SHA-256 `22028A1D…`）。回滚后手机插图恢复为原样上传，PC watcher 仍会事后压缩。
 - 升级/重建注意：v42 及更早的 `build-apk.ps1` 只换 JS bundle、会把原生模块退回旧版；v43 起必须保留本版 `build-apk.ps1` 的 DEX 注入（`work/android-mediastore-native/README.md` 的 v40 说明仍是 v40–v42 的旧流程）。
