@@ -8,7 +8,7 @@
 - 点击侧栏某个人物 → 用全宽「人物」页覆盖 **笔记列表 + 编辑器** 区域（`left=249, top=38, 1671×1002`，Shadow DOM，覆盖而非修改笔记）。默认「照片墙」；顶部可切「时间线」；「返回笔记」、Esc、或点击左侧任意笔记本/标签关闭页面，原笔记列表/编辑器即时恢复。
 - 页面不含人物列表（列表只在最左侧边栏）；照片墙带人脸框/「第 N 张」、悬停日记摘录、灯箱（大图+框+日记上下文+我的描述+上一张/下一张+打开原日记）；时间线按年分组、目标脸裁图可切原图+框。
 - 姓名/描述可在人物页顶部编辑，保存到 `plugin-data/local.joplin.people/people.json`。改名 best-effort 同步试点人物笔记标题。
-- 旧的 v1.0 中间停靠面板已从 `ui.layout` 移除；隐藏的 plugin webview 只用于运行 `panel.js`（注入侧栏 + Shadow DOM 人物页）。
+- 旧的 v1.0 中间停靠面板已隐藏（`ui.layout` 中 `plugin-view-local.joplin.people-people` 是 Joplin 自动保留的隐藏占位：`visible:false, width:250`，不占中间列）；隐藏的 plugin webview 只用于运行 `panel.js`（注入侧栏 + Shadow DOM 人物页）。
 
 ## 文件
 
@@ -30,7 +30,7 @@
 - 切时间线 → 50 行（2018 年 31 / 2017 年 19）；切回/切人物正常；点击行 → 灯箱（A 第 20 张《2018.1.14 周日 尼亚加拉瀑布游》）。
 - 描述输入 → `people.json` 保存，清空后为空串。
 - 返回笔记 / 点击笔记本标题关闭页面：`pageHost.style.display=none`，侧栏分组仍在；`togglePeoplePanel` 命令通过 `postMessage` 开关人物页。
-- 正常重启（无 9223）：日志 `Starting plugin: local.joplin.people` / `Finished running onStart handler`；`ui.layout` 无 people 面板节点；`listening: 41184`。
+- 正常重启（无 9223）：日志 `Starting plugin: local.joplin.people` / `Finished running onStart handler`；`ui.layout` 中 people 节点为 `visible:false` 隐藏占位；`listening: 41184`。
 
 ## 已知限制
 

@@ -14,23 +14,23 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.1.0**
 
 ## 存储
 
-- 原照片仍然是 Joplin 资源，只引用；**没有新增/复制 Joplin 图片资源**（仍 37,146 个资源，只含试点 8 张人脸拼图）。
+- 原照片仍然是 Joplin 资源，只引用；**没有新增/复制 Joplin 图片资源**（插件自身不新增/复制 Joplin 资源；全库资源数随同步变动，2027-01-01 晚检查为 37,168）。
 - 插件本地数据目录 `D:\Program\Joplin\JoplinProfile\plugin-data\local.joplin.people\`：
   - `people.json`（姓名、描述、统计、85 条照片条目、bbox 百分比、日记 ID、摘录）
   - `covers/` 8 张头像（160px）
   - `thumbs/` 71 张照片墙缩略图（最长边 420px；85 条按资源去重，合影可属于多个人物）
   - `faces/` 85 张目标脸裁图（112px；按「人物字母_资源ID」命名，同一合影不同人物各有自己的裁图，时间线“只看目标脸”用）
   - 全部约 1.92 MB；不进 Joplin 资源库、不随同步上传。
-- v1.1.0 仍保留隐藏的 plugin panel webview，仅用于运行 `panel.js`（注入侧栏人物分组 + 渲染 Shadow DOM 人物页）；`ui.layout` 里不再有 people 面板节点。
+- v1.1.0 仍保留隐藏的 plugin panel webview，仅用于运行 `panel.js`（注入侧栏人物分组 + 渲染 Shadow DOM 人物页）；Joplin 重启后仍会在 `ui.layout` 里自动保留一个 `plugin-view-local.joplin.people-people` 的**隐藏占位节点**（visible:false, width:250）；它不显示、不占中间列。
 
-## 安装状态（正式 profile，2027-01-01 20:  更新为 1.1.0）
+## 安装状态（正式 profile，2027-01-01 晚更新为 1.1.0）
 
 - `JoplinProfile\plugins\local.joplin.people.jpl`（40,960 B，1.1.0）
 - `JoplinProfile\plugin-data\local.joplin.people\`（people.json + 165 个文件，约 1.92 MB）
 - DB `settings.plugins.states` 含 `local.joplin.people: {enabled:true,deleted:false,hasBeenUpdated:false}`
-- `settings.json` 的 `ui.layout` 无 `plugin-view-local.joplin.people-*` 节点（旧的中间面板已从布局移除）
+- `settings.json` 的 `ui.layout` 中 `plugin-view-local.joplin.people-people` 是 Joplin 自动重建的隐藏占位：`visible:false, width:250`（不显示、不占中间列；v1.0 的可见 680px 中间面板已移除）
 - 备份：`backup-before-people-plugin-20270101.sqlite`、`settings-before-people-plugin-20270101.json`
-- 安装/重装脚本：`work/people-plugin/install_people_plugin.py`（退出 Joplin 后运行；备份 DB/settings、复制 jpl、复制 data、启用插件、移除旧布局节点）
+- 安装/重装脚本：`work/people-plugin/install_people_plugin.py`（退出 Joplin 后运行；备份 DB/settings、复制 jpl、复制 data、启用插件、确保旧中间面板不可见；Joplin 重启后可能自动重建 `visible:false` 的隐藏占位节点）
 - 数据生成：`work/people-plugin/build_data.py`（从 `work/face-pilot/out/` 的 clusters/montage_notes/pilot_created 生成）
 
 ## 构建
