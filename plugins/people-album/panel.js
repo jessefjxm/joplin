@@ -36,12 +36,28 @@
 		names: {},
 		pending: {},
 		descs: {},
+		folders: Array.isArray(DATA.folders) ? DATA.folders.map(f => ({ ...f })) : [],
+		tags: Array.isArray(DATA.tags) ? DATA.tags : [],
+		tagsExpanded: false,
+		hiddenExpanded: false,
+		menuFor: null,
+		folderMenuFor: null,
+		confirmFolderDelete: null,
+		input: null,             // { kind: 'addFolder'|'renameFolder', assignTo?, folderId?, value, error }
+		collapsedFolders: {},
 	};
-	PEOPLE.forEach(p => { state.names[p.id] = p.name || ('人物 ' + p.id); state.pending[p.id] = !!p.pending; state.descs[p.id] = p.description || ''; });
+	PEOPLE.forEach(p => {
+		p.folder = p.folder || ''; p.hidden = !!p.hidden;
+		state.names[p.id] = p.name || ('人物 ' + p.id); state.pending[p.id] = !!p.pending; state.descs[p.id] = p.description || '';
+	});
 	try {
 		const saved = localStorage.getItem('joplinPeopleSelected');
 		if (saved && byId[saved]) state.sel = saved;
 		state.sidebarCollapsed = localStorage.getItem('joplinPeopleSidebarCollapsed') === '1';
+		state.tagsExpanded = localStorage.getItem('joplinPeopleTagsExpanded') === '1';
+		state.hiddenExpanded = localStorage.getItem('joplinPeopleHiddenExpanded') === '1';
+		const cf = JSON.parse(localStorage.getItem('joplinPeopleCollapsedFolders') || '{}');
+		if (cf && typeof cf === 'object') state.collapsedFolders = cf;
 	} catch (e) {}
 
 	const PAGE_EXTRA = `
@@ -58,23 +74,86 @@
 .pp-head .pp-back { margin-left: 2px; }
 `;
 
+	const ICON_TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.3"/></svg>';
+	const ICON_PEOPLE = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.1 3.6-7 8-7s8 2.9 8 7z"/></svg>';
+	const ICON_FOLDER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+
 	const SIDEBAR_CSS = `
 :host { all: initial; display: block; width: 100%; font-family: Roboto, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
-.jps { display: block; width: 100%; padding-bottom: 4px; }
-.jps-header { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px 0 12px; color: #8a95a6; font-size: 13px; cursor: pointer; user-select: none; box-sizing: border-box; }
-.jps-header:hover { color: #5b6678; }
-.jps-ic { width: 16px; text-align: center; font-size: 13px; }
+.jps { display: block; width: 100%; box-sizing: border-box; padding: 2px 0 4px; max-height: 72vh; overflow-y: auto; background: var(--mc-surface-muted, #f3f6fb); border-top: 1px solid color-mix(in srgb, var(--mc-border, #dfe5ef) 72%, transparent); box-shadow: 0 -8px 16px -14px rgba(15,23,42,.28); }
+.jps *, .jps *::before, .jps *::after { box-sizing: border-box; }
+.jps-header { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; margin: 1px 0; padding: 0 10px 0 12px; border: none; background: transparent; color: var(--mc-text-subtle, #667085); font: 13px Roboto, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; text-align: left; cursor: pointer; user-select: none; border-radius: var(--mc-radius-sm, 8px); outline: none; }
+.jps-header:hover { background: var(--mc-surface-hover, #eef2f8); color: var(--mc-text, #344054); }
+.jps-header:focus, .jps-header:focus-visible { background: var(--mc-accent-soft, #e8f0ff); outline: 2px solid var(--mc-accent, #2563eb); outline-offset: -2px; border-radius: var(--mc-radius-sm, 8px); color: var(--mc-text, #1c2430); }
+.jps-header.active { background: var(--mc-accent-soft, #e8f0ff); outline: 2px solid var(--mc-accent, #2563eb); outline-offset: -2px; border-radius: var(--mc-radius-sm, 8px); color: var(--mc-accent-strong, #1849a9); }
+.jps-headrow { display: flex; align-items: center; gap: 1px; padding-right: 8px; }
+.jps-headrow .jps-header { flex: 1 1 auto; width: auto; }
+.jps-ic { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: 0 0 16px; color: currentColor; }
+.jps-ic svg { width: 16px; height: 16px; display: block; }
 .jps-title { flex: 1 1 auto; }
-.jps-count { font-size: 10px; opacity: .7; margin-right: 4px; }
-.jps-chev { font-size: 10px; opacity: .8; }
-.jps-list { display: flex; flex-direction: column; gap: 1px; padding: 1px 8px 4px 14px; }
-.jps-row { display: flex; align-items: center; gap: 7px; padding: 3px 6px; border-radius: 7px; cursor: pointer; color: #344054; user-select: none; }
-.jps-row:hover { background: #f2f5fa; }
-.jps-row.active { background: #e8f0ff; color: #1849a9; }
+.jps-count { font-size: 10px; opacity: .7; margin-right: 2px; }
+.jps-chev { font-size: 10px; opacity: .8; width: 10px; text-align: center; }
+.jps-add { flex: 0 0 24px; width: 24px; height: 24px; border: none; background: transparent; color: var(--mc-text-subtle, #8a95a6); border-radius: 6px; font-size: 17px; line-height: 1; cursor: pointer; padding: 0; }
+.jps-add:hover { background: var(--mc-surface-hover, #e8edf5); color: var(--mc-text, #344054); }
+.jps-add:focus, .jps-add:focus-visible { outline: 2px solid var(--mc-accent, #2563eb); outline-offset: -2px; }
+.jps-list { display: flex; flex-direction: column; gap: 1px; padding: 1px 7px 4px 11px; }
+.jps-row-wrap { position: relative; }
+.jps-row { display: flex; align-items: center; gap: 7px; padding: 3px 3px 3px 7px; border-radius: var(--mc-radius-sm, 7px); cursor: pointer; color: var(--mc-text, #344054); user-select: none; outline: none; }
+.jps-row:hover { background: var(--mc-surface-hover, #eef2f8); }
+.jps-row:focus, .jps-row:focus-visible { background: var(--mc-accent-soft, #e8f0ff); outline: 2px solid var(--mc-accent, #2563eb); outline-offset: -2px; border-radius: var(--mc-radius-sm, 7px); }
+.jps-row.active { background: var(--mc-accent-soft, #e8f0ff); color: var(--mc-accent-strong, #1849a9); }
+.jps-row.active .jps-name { font-weight: 600; }
 .jps-row img { width: 24px; height: 24px; border-radius: 7px; object-fit: cover; flex: 0 0 24px; background: #e5e7eb; }
 .jps-name { font-size: 12.5px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jps-name small { font-size: 9.5px; color: #b45309; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 999px; padding: 0 4px; margin-left: 3px; }
-.jps-num { font-size: 10.5px; color: #98a2b3; }
+.jps-name small { font-size: 9.5px; color: #b45309; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 999px; padding: 0 4px; margin-left: 3px; font-weight: 400; }
+.jps-num { font-size: 10.5px; color: var(--mc-text-subtle, #98a2b3); flex: 0 0 auto; }
+.jps-more { flex: 0 0 20px; width: 20px; height: 20px; padding: 0; border: none; background: transparent; color: #98a2b3; border-radius: 5px; font-size: 14px; line-height: 1; cursor: pointer; opacity: .55; }
+.jps-row:hover .jps-more, .jps-more:focus, .jps-more.on { opacity: 1; }
+.jps-more:hover { background: #e5eaf2; color: #475467; }
+.jps-more:focus, .jps-more:focus-visible { outline: 2px solid var(--mc-accent, #2563eb); outline-offset: 0; }
+.jps-menu { display: flex; flex-direction: column; gap: 2px; margin: 2px 3px 5px 10px; padding: 6px; background: #fff; border: 1px solid var(--mc-border, #e3e7ee); border-radius: 8px; box-shadow: 0 4px 14px rgba(15,23,42,.08); }
+.jps-menu-label { font-size: 10.5px; color: #667085; padding: 0 2px 1px; }
+.jps-menu-opts { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 2px; }
+.jps-opt { border: 1px solid #e3e7ee; background: #f8fafc; border-radius: 999px; padding: 2px 8px; font-size: 11px; color: #475467; cursor: pointer; }
+.jps-opt.on { background: #e8f0ff; border-color: #bfd4ff; color: #1d4ed8; font-weight: 600; }
+.jps-opt:focus, .jps-opt:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+.jps-menu-action { border: none; background: transparent; text-align: left; padding: 4px 5px; border-radius: 5px; font-size: 11.5px; color: #344054; cursor: pointer; }
+.jps-menu-action:hover { background: #f2f5fa; }
+.jps-menu-action.danger { color: #b42318; }
+.jps-menu-action.muted { color: #667085; }
+.jps-menu-action:focus, .jps-menu-action:focus-visible { outline: 2px solid #2563eb; outline-offset: -1px; }
+.jps-folder { margin: 1px 0 2px; }
+.jps-folder-head { display: flex; align-items: center; gap: 1px; padding: 0 8px 0 10px; }
+.jps-folder-toggle { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 4px; border: none; background: transparent; color: var(--mc-text, #475467); font-size: 12px; text-align: left; border-radius: 6px; cursor: pointer; outline: none; }
+.jps-folder-toggle:hover { background: var(--mc-surface-hover, #eef2f8); }
+.jps-folder-toggle:focus, .jps-folder-toggle:focus-visible { outline: 2px solid var(--mc-accent, #2563eb); outline-offset: -2px; }
+.jps-folder-toggle svg { width: 14px; height: 14px; flex: 0 0 14px; opacity: .8; }
+.jps-chev2 { width: 9px; font-size: 9px; opacity: .7; flex: 0 0 9px; }
+.jps-folder-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jps-folder .jps-list { padding: 0 7px 3px 25px; }
+.jps-empty-folder { font-size: 11px; color: #98a2b3; padding: 3px 6px 5px; }
+.jps-inputbox { margin: 3px 8px 6px; padding: 6px; background: #fff; border: 1px solid var(--mc-border, #e3e7ee); border-radius: 8px; display: flex; flex-direction: column; gap: 4px; }
+.jps-input { width: 100%; border: 1px solid #d0d5dd; border-radius: 6px; padding: 4px 6px; font-size: 12px; outline: none; color: #1c2430; background: #fff; }
+.jps-input:focus { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,.12); }
+.jps-input-actions { display: flex; gap: 4px; justify-content: flex-end; }
+.jps-mini { border: 1px solid #e3e7ee; background: #fff; border-radius: 6px; padding: 2px 8px; font-size: 11px; color: #344054; cursor: pointer; }
+.jps-mini.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.jps-error { font-size: 10.5px; color: #b42318; }
+.jps-tag-row { display: flex; align-items: center; gap: 6px; width: 100%; border: none; background: transparent; text-align: left; padding: 4px 8px; border-radius: 6px; font-size: 12px; color: var(--mc-text, #475467); cursor: pointer; outline: none; }
+.jps-tag-row:hover { background: var(--mc-surface-hover, #eef2f8); }
+.jps-tag-row:focus, .jps-tag-row:focus-visible { outline: 2px solid var(--mc-accent, #2563eb); outline-offset: -2px; background: var(--mc-accent-soft, #e8f0ff); }
+.jps-tag-row svg { width: 13px; height: 13px; flex: 0 0 13px; opacity: .7; }
+.jps-tag-row span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jps-hidden { margin-top: 3px; border-top: 1px dashed color-mix(in srgb, var(--mc-border, #dfe5ee) 80%, transparent); padding-top: 2px; }
+.jps-hidden-toggle { display: flex; align-items: center; gap: 5px; width: 100%; height: 26px; border: none; background: transparent; color: var(--mc-text-subtle, #667085); font-size: 11.5px; text-align: left; padding: 0 12px 0 14px; border-radius: 6px; cursor: pointer; outline: none; }
+.jps-hidden-toggle:hover { background: var(--mc-surface-hover, #eef2f8); }
+.jps-hidden-toggle:focus, .jps-hidden-toggle:focus-visible { outline: 2px solid var(--mc-accent, #2563eb); outline-offset: -2px; }
+.jps-hidden-toggle .jps-num { margin-left: auto; }
+.jps-hidden-row { cursor: default; opacity: .85; }
+.jps-hidden-row:hover { background: transparent; }
+.jps-restore { flex: 0 0 auto; border: 1px solid #bfd4ff; background: #f4f8ff; color: #1d4ed8; border-radius: 999px; padding: 1px 7px; font-size: 10.5px; cursor: pointer; }
+.jps-restore:hover { background: #e8f0ff; }
+.jps-restore:focus, .jps-restore:focus-visible { outline: 2px solid var(--mc-accent, #2563eb); outline-offset: 1px; }
 `;
 
 	let pageHost = null, pageRoot = null, pageApp = null;
@@ -147,6 +226,10 @@
 		if (pid && byId[pid]) {
 			state.sel = pid; state.year = 'all'; state.modalKey = null;
 			try { localStorage.setItem('joplinPeopleSelected', state.sel); } catch (e) {}
+		}
+		if (!byId[state.sel] || byId[state.sel].hidden) {
+			const first = PEOPLE.find(p => !p.hidden);
+			if (first) state.sel = first.id;
 		}
 		ensurePageHost();
 		state.pageOpen = true;
@@ -247,47 +330,236 @@
 			+ '<div class="pp-toast" id="ppToast"></div>';
 	}
 
-	// ---------- far-left sidebar: 人物 section ----------
+	// ---------- far-left sidebar: pinned 「标签」「人物」 footer ----------
+	function persistCollapsedFolders() {
+		try { localStorage.setItem('joplinPeopleCollapsedFolders', JSON.stringify(state.collapsedFolders)); } catch (e) {}
+	}
 	function ensureSidebar() {
 		if (!hostDoc.body) return;
-		const wrapper = hostDoc.querySelector('.sidebar-list-items-wrapper') || hostDoc.querySelector('.folder-and-tag-list .item-list.items');
-		if (!wrapper) return;
-		if (sidebarHost && sidebarHost.isConnected && sidebarHost.parentElement === wrapper) return;
+		const folder = hostDoc.querySelector('.folder-and-tag-list');
+		if (!folder) return;
+		// Make the sidebar a two-row layout: notebook/tag tree scrolls in the upper row,
+		// while our pinned 标签 + 人物 footer is always the last row at the bottom.
+		if (!hostDoc.getElementById('joplin-people-sidebar-layout')) {
+			const layoutStyle = hostDoc.createElement('style');
+			layoutStyle.id = 'joplin-people-sidebar-layout';
+			layoutStyle.textContent = '.folder-and-tag-list{display:flex !important;flex-direction:column !important;min-height:0 !important;overflow:hidden !important;}'
+				+ '.folder-and-tag-list > .item-list.items{position:static !important;flex:1 1 0 !important;min-height:0 !important;height:auto !important;width:100% !important;}'
+				+ '#joplin-people-sidebar-host{flex:0 0 auto !important;}';
+			(hostDoc.head || hostDoc.documentElement).appendChild(layoutStyle);
+		}
+		if (sidebarHost && sidebarHost.isConnected && sidebarHost.parentElement === folder) return;
+		if (sidebarHost && sidebarHost.parentNode) sidebarHost.parentNode.removeChild(sidebarHost);
 		sidebarHost = hostDoc.createElement('div');
 		sidebarHost.id = 'joplin-people-sidebar-host';
-		sidebarHost.style.cssText = 'display:block;width:100%';
-		wrapper.appendChild(sidebarHost);
+		sidebarHost.style.cssText = 'display:block;width:100%;flex:0 0 auto;';
+		folder.appendChild(sidebarHost);
 		sidebarRoot = sidebarHost.attachShadow({ mode: 'open' });
 		sidebarHost.addEventListener('click', onSidebarClick);
+		// Listen inside the shadow root: events retarget to the host on the outside, which
+		// would hide ev.target (needed to read the folder input / row keyboard events).
+		sidebarRoot.addEventListener('input', onSidebarInput);
+		sidebarRoot.addEventListener('keydown', onSidebarKeyDown);
 		renderSidebar();
 	}
+
+	function folderById(fid) { return state.folders.find(f => f.id === fid) || null; }
+
+	function personRowHTML(p) {
+		const name = state.names[p.id] || p.name;
+		const pending = state.pending[p.id] ? '<small>待命名</small>' : '';
+		const active = state.pageOpen && p.id === state.sel;
+		let html = '<div class="jps-row-wrap"><div class="jps-row ' + (active ? 'active' : '') + '" data-sidebar-person="' + p.id + '" role="treeitem" tabindex="0" title="' + esc(name) + ' 的照片">'
+			+ '<img src="' + p.cover + '" alt="">'
+			+ '<span class="jps-name">' + esc(name) + pending + '</span>'
+			+ '<span class="jps-num">' + p.count + '</span>'
+			+ '<button type="button" class="jps-more ' + (state.menuFor === p.id ? 'on' : '') + '" data-person-menu="' + p.id + '" title="移动到文件夹 / 屏蔽" aria-label="管理 ' + esc(name) + '">⋯</button>'
+			+ '</div>';
+		if (state.menuFor === p.id) {
+			const fid = p.folder || '';
+			const opts = [{ id: '', name: '未分组' }].concat(state.folders.map(f => ({ id: f.id, name: f.name })));
+			html += '<div class="jps-menu"><div class="jps-menu-label">移到文件夹</div><div class="jps-menu-opts">'
+				+ opts.map(o => '<button type="button" class="jps-opt ' + (fid === o.id ? 'on' : '') + '" data-assign="' + p.id + '" data-folder="' + esc(o.id) + '">' + esc(o.name) + '</button>').join('')
+				+ '</div><button type="button" class="jps-menu-action" data-new-folder-for="' + p.id + '">＋ 新建文件夹并移入…</button>'
+				+ '<button type="button" class="jps-menu-action danger" data-hide-person="' + p.id + '">屏蔽此人（收进“已屏蔽”）</button>'
+				+ '<button type="button" class="jps-menu-action muted" data-menu-close>取消</button></div>';
+		}
+		return html + '</div>';
+	}
+
+	function folderGroupHTML(fid, title, members, isReal) {
+		const key = fid || '__unfiled';
+		const collapsed = !!state.collapsedFolders[key];
+		const menuOpen = isReal && state.folderMenuFor === fid;
+		let html = '<div class="jps-folder"><div class="jps-folder-head">'
+			+ '<button type="button" class="jps-folder-toggle" data-folder-toggle="' + esc(key) + '" aria-expanded="' + (!collapsed) + '"><span class="jps-chev2">' + (collapsed ? '▸' : '▾') + '</span>' + ICON_FOLDER + '<span class="jps-folder-name">' + esc(title) + '</span><span class="jps-num">' + members.length + '</span></button>'
+			+ (isReal ? '<button type="button" class="jps-more ' + (menuOpen ? 'on' : '') + '" data-folder-menu="' + fid + '" title="重命名 / 删除文件夹" aria-label="管理文件夹 ' + esc(title) + '">⋯</button>' : '')
+			+ '</div>';
+		if (menuOpen) {
+			html += '<div class="jps-menu">'
+				+ '<button type="button" class="jps-menu-action" data-rename-folder="' + fid + '">重命名文件夹…</button>'
+				+ '<button type="button" class="jps-menu-action danger" data-delete-folder="' + fid + '">' + (state.confirmFolderDelete === fid ? '确认删除？人物会回到未分组' : '删除文件夹（人物回到未分组）') + '</button>'
+				+ '<button type="button" class="jps-menu-action muted" data-folder-menu-close>取消</button></div>';
+		}
+		if (!collapsed) {
+			html += '<div class="jps-list">' + (members.length ? members.map(personRowHTML).join('') : '<div class="jps-empty-folder">空文件夹 · 点人物行的 ⋯ 可移进来</div>') + '</div>';
+		}
+		return html + '</div>';
+	}
+
+	function hiddenPeopleHTML() {
+		const hid = PEOPLE.filter(p => p.hidden);
+		if (!hid.length) return '';
+		let html = '<div class="jps-hidden"><button type="button" class="jps-hidden-toggle" data-hidden-toggle aria-expanded="' + state.hiddenExpanded + '"><span class="jps-chev2">' + (state.hiddenExpanded ? '▾' : '▸') + '</span><span>已屏蔽</span><span class="jps-num">' + hid.length + '</span></button>';
+		if (state.hiddenExpanded) {
+			html += '<div class="jps-list">' + hid.map(p => '<div class="jps-row jps-hidden-row"><img src="' + p.cover + '" alt=""><span class="jps-name">' + esc(state.names[p.id]) + '</span><button type="button" class="jps-restore" data-restore-person="' + p.id + '">恢复</button></div>').join('') + '</div>';
+		}
+		return html + '</div>';
+	}
+
+	function peopleTreeHTML() {
+		const vis = PEOPLE.filter(p => !p.hidden);
+		let html = '';
+		if (!state.folders.length) {
+			html += '<div class="jps-list">' + vis.map(personRowHTML).join('') + '</div>';
+		} else {
+			for (const f of state.folders) {
+				const members = vis.filter(p => (p.folder || '') === f.id);
+				html += folderGroupHTML(f.id, f.name, members, true);
+			}
+			const unfiled = vis.filter(p => !p.folder || !state.folders.some(f => f.id === p.folder));
+			if (unfiled.length) html += folderGroupHTML('', '未分组', unfiled, false);
+		}
+		html += hiddenPeopleHTML();
+		return html;
+	}
+
+	function folderInputHTML() {
+		if (!state.input) return '';
+		const isAdd = state.input.kind === 'addFolder';
+		return '<div class="jps-inputbox"><input class="jps-input" data-folder-input maxlength="30" placeholder="' + (isAdd ? '文件夹名称（如：同学）' : '新文件夹名称') + '" value="' + esc(state.input.value || '') + '">'
+			+ '<div class="jps-input-actions"><button type="button" class="jps-mini" data-input-cancel>取消</button><button type="button" class="jps-mini primary" data-input-ok>' + (isAdd ? '创建' : '保存') + '</button></div>'
+			+ (state.input.error ? '<div class="jps-error">' + esc(state.input.error) + '</div>' : '') + '</div>';
+	}
+
 	function renderSidebar() {
 		if (!sidebarRoot) return;
-		const rows = state.sidebarCollapsed ? '' : ('<div class="jps-list" role="group">' + PEOPLE.map(p => {
-			const name = state.names[p.id] || p.name;
-			const pending = state.pending[p.id] ? '<small>待命名</small>' : '';
-			return '<div class="jps-row ' + (state.pageOpen && p.id === state.sel ? 'active' : '') + '" data-sidebar-person="' + p.id + '" role="treeitem" title="' + esc(name) + ' 的照片">'
-				+ '<img src="' + p.cover + '" alt="">'
-				+ '<span class="jps-name">' + esc(name) + pending + '</span>'
-				+ '<span class="jps-num">' + p.count + '</span></div>';
-		}).join('') + '</div>');
-		sidebarRoot.innerHTML = '<style>' + SIDEBAR_CSS + '</style>'
-			+ '<div class="jps"><div class="jps-header" data-sidebar-toggle role="treeitem" aria-expanded="' + (!state.sidebarCollapsed) + '"><span class="jps-ic">👤</span><span class="jps-title">人物</span><span class="jps-count">' + PEOPLE.length + '</span><span class="jps-chev">' + (state.sidebarCollapsed ? '▸' : '▾') + '</span></div>'
-			+ rows + '</div>';
+		const visCount = PEOPLE.filter(p => !p.hidden).length;
+		const anyActive = state.pageOpen && byId[state.sel] && !byId[state.sel].hidden;
+		let html = '<style>' + SIDEBAR_CSS + '</style><div class="jps">';
+		// 标签：与人物一起固定在侧栏底部
+		html += '<section class="jps-sec jps-sec-tags"><button type="button" class="jps-header" data-sidebar-toggle="tags" aria-expanded="' + state.tagsExpanded + '"><span class="jps-ic">' + ICON_TAG + '</span><span class="jps-title">标签</span><span class="jps-count">' + state.tags.length + '</span><span class="jps-chev">' + (state.tagsExpanded ? '▾' : '▸') + '</span></button>';
+		if (state.tagsExpanded) {
+			html += '<div class="jps-list jps-tag-list">' + (state.tags.length ? state.tags.map(t => '<button type="button" class="jps-tag-row" data-tag-id="' + esc(t.id) + '" title="查看标签：' + esc(t.title) + '">' + ICON_TAG + '<span>' + esc(t.title) + '</span></button>').join('') : '<div class="jps-empty-folder">暂无标签</div>') + '</div>';
+		}
+		html += '</section>';
+		// 人物：分组文件夹 + 屏蔽管理
+		html += '<section class="jps-sec jps-sec-people"><div class="jps-headrow"><button type="button" class="jps-header ' + (anyActive ? 'active' : '') + '" data-sidebar-toggle="people" aria-expanded="' + (!state.sidebarCollapsed) + '"><span class="jps-ic">' + ICON_PEOPLE + '</span><span class="jps-title">人物</span><span class="jps-count">' + visCount + '</span><span class="jps-chev">' + (state.sidebarCollapsed ? '▸' : '▾') + '</span></button><button type="button" class="jps-add" data-sidebar-action="newFolder" title="新建文件夹" aria-label="新建人物文件夹">＋</button></div>';
+		if (!state.sidebarCollapsed) {
+			html += folderInputHTML() + peopleTreeHTML();
+		}
+		html += '</section></div>';
+		sidebarRoot.innerHTML = html;
+		if (state.input) {
+			const inp = sidebarRoot.querySelector('[data-folder-input]');
+			if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
+		}
 	}
+
+	function assignPerson(pid, fid) {
+		const p = byId[pid]; if (!p) return;
+		const prev = p.folder || '';
+		p.folder = fid || '';
+		state.menuFor = null; state.confirmFolderDelete = null;
+		renderSidebar();
+		post({ type: 'savePerson', id: pid, folder: p.folder }).then(res => {
+			if (!res || !res.ok) { p.folder = prev; renderSidebar(); }
+		}).catch(() => { p.folder = prev; renderSidebar(); });
+	}
+	function setPersonHidden(pid, hidden) {
+		const p = byId[pid]; if (!p) return;
+		p.hidden = !!hidden;
+		state.menuFor = null; state.confirmFolderDelete = null;
+		if (hidden && state.pageOpen && state.sel === pid) closePage(); else renderSidebar();
+		post({ type: 'savePerson', id: pid, hidden: !!hidden }).then(res => {
+			if (!res || !res.ok) { p.hidden = !hidden; renderSidebar(); }
+		}).catch(() => { p.hidden = !hidden; renderSidebar(); });
+	}
+	function submitFolderInput() {
+		if (!state.input) return;
+		const mode = state.input;
+		const name = String(mode.value || '').trim();
+		if (!name) { mode.error = '请输入文件夹名称'; renderSidebar(); return; }
+		mode.error = '';
+		const payload = mode.kind === 'addFolder' ? { type: 'addFolder', name, assignTo: mode.assignTo || undefined } : { type: 'renameFolder', id: mode.folderId, name };
+		post(payload).then(res => {
+			if (!res || !res.ok) { if (state.input === mode) { mode.error = (res && res.error) || '保存失败'; renderSidebar(); } return; }
+			if (mode.kind === 'addFolder') {
+				if (!state.folders.some(f => f.id === res.folder.id)) state.folders.push(res.folder);
+				state.collapsedFolders[res.folder.id] = false;
+				if (res.person) { const p = byId[res.person.id]; if (p) p.folder = res.person.folder; }
+			} else {
+				const f = folderById(mode.folderId); if (f) f.name = res.folder.name;
+			}
+			if (state.input === mode) state.input = null;
+			renderSidebar();
+		}).catch(() => { if (state.input === mode) { mode.error = '保存失败'; renderSidebar(); } });
+	}
+	function deleteFolder(fid) {
+		if (state.confirmFolderDelete !== fid) { state.confirmFolderDelete = fid; renderSidebar(); return; }
+		state.confirmFolderDelete = null; state.folderMenuFor = null;
+		post({ type: 'deleteFolder', id: fid }).then(res => {
+			if (!res || !res.ok) return;
+			state.folders = state.folders.filter(f => f.id !== fid);
+			for (const p of PEOPLE) { if (p.folder === fid) p.folder = ''; }
+			delete state.collapsedFolders[fid];
+			if (state.input && state.input.folderId === fid) state.input = null;
+			renderSidebar();
+		});
+	}
+
 	function onSidebarClick(ev) {
 		const path = ev.composedPath ? ev.composedPath() : [];
 		let t = null;
-		for (const el of path) { if (el && el.dataset && (el.dataset.sidebarPerson !== undefined || el.dataset.sidebarToggle !== undefined)) { t = el; break; } }
+		const dataKeys = ['sidebarPerson', 'sidebarToggle', 'sidebarAction', 'personMenu', 'menuClose', 'folderMenu', 'folderMenuClose', 'newFolderFor', 'assign', 'hidePerson', 'restorePerson', 'renameFolder', 'deleteFolder', 'inputOk', 'inputCancel', 'folderToggle', 'hiddenToggle', 'tagId'];
+		for (const el of path) {
+			if (el && el.dataset && dataKeys.some(k => el.dataset[k] !== undefined)) { t = el; break; }
+		}
 		if (!t) return;
-		if (t.dataset.sidebarToggle !== undefined) {
-			state.sidebarCollapsed = !state.sidebarCollapsed;
-			try { localStorage.setItem('joplinPeopleSidebarCollapsed', state.sidebarCollapsed ? '1' : '0'); } catch (e) {}
-			renderSidebar();
+		const d = t.dataset;
+		if (d.personMenu !== undefined) { state.menuFor = state.menuFor === d.personMenu ? null : d.personMenu; state.folderMenuFor = null; state.input = null; state.confirmFolderDelete = null; renderSidebar(); return; }
+		if (d.folderMenu !== undefined) { state.folderMenuFor = state.folderMenuFor === d.folderMenu ? null : d.folderMenu; state.menuFor = null; state.input = null; state.confirmFolderDelete = null; renderSidebar(); return; }
+		if (d.menuClose !== undefined || d.folderMenuClose !== undefined) { state.menuFor = null; state.folderMenuFor = null; state.confirmFolderDelete = null; renderSidebar(); return; }
+		if (d.newFolderFor !== undefined) { state.menuFor = null; state.folderMenuFor = null; state.input = { kind: 'addFolder', assignTo: d.newFolderFor, value: '', error: '' }; renderSidebar(); return; }
+		if (d.assign !== undefined) { assignPerson(d.assign, d.folder || ''); return; }
+		if (d.hidePerson !== undefined) { setPersonHidden(d.hidePerson, true); return; }
+		if (d.restorePerson !== undefined) { setPersonHidden(d.restorePerson, false); return; }
+		if (d.renameFolder !== undefined) { const f = folderById(d.renameFolder); state.folderMenuFor = null; state.confirmFolderDelete = null; state.input = { kind: 'renameFolder', folderId: d.renameFolder, value: f ? f.name : '', error: '' }; renderSidebar(); return; }
+		if (d.deleteFolder !== undefined) { deleteFolder(d.deleteFolder); return; }
+		if (d.inputOk !== undefined) { submitFolderInput(); return; }
+		if (d.inputCancel !== undefined) { state.input = null; renderSidebar(); return; }
+		if (d.sidebarAction === 'newFolder') { state.menuFor = null; state.folderMenuFor = null; state.confirmFolderDelete = null; state.sidebarCollapsed = false; state.input = { kind: 'addFolder', assignTo: null, value: '', error: '' }; renderSidebar(); return; }
+		if (d.sidebarToggle === 'tags') { state.tagsExpanded = !state.tagsExpanded; try { localStorage.setItem('joplinPeopleTagsExpanded', state.tagsExpanded ? '1' : '0'); } catch (e) {} renderSidebar(); return; }
+		if (d.sidebarToggle === 'people') { state.sidebarCollapsed = !state.sidebarCollapsed; try { localStorage.setItem('joplinPeopleSidebarCollapsed', state.sidebarCollapsed ? '1' : '0'); } catch (e) {} state.input = null; state.menuFor = null; state.folderMenuFor = null; renderSidebar(); return; }
+		if (d.folderToggle !== undefined) { state.collapsedFolders[d.folderToggle] = !state.collapsedFolders[d.folderToggle]; persistCollapsedFolders(); renderSidebar(); return; }
+		if (d.hiddenToggle !== undefined) { state.hiddenExpanded = !state.hiddenExpanded; try { localStorage.setItem('joplinPeopleHiddenExpanded', state.hiddenExpanded ? '1' : '0'); } catch (e) {} renderSidebar(); return; }
+		if (d.tagId !== undefined) { post({ type: 'openTag', tagId: d.tagId }); closePage(); return; }
+		if (d.sidebarPerson !== undefined) { state.menuFor = null; openPage(d.sidebarPerson); return; }
+	}
+
+	function onSidebarInput(ev) {
+		if (!state.input) return;
+		const inp = ev.target && ev.target.closest ? ev.target.closest('[data-folder-input]') : null;
+		if (inp) { state.input.value = inp.value; state.input.error = ''; }
+	}
+	function onSidebarKeyDown(ev) {
+		if (ev.target && ev.target.matches && ev.target.matches('[data-folder-input]')) {
+			if (ev.key === 'Enter') { ev.preventDefault(); submitFolderInput(); }
+			else if (ev.key === 'Escape') { ev.preventDefault(); state.input = null; renderSidebar(); }
 			return;
 		}
-		const pid = t.dataset.sidebarPerson;
-		if (pid) openPage(pid);
+		const row = ev.target && ev.target.closest ? ev.target.closest('[data-sidebar-person]') : null;
+		if (row && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openPage(row.dataset.sidebarPerson); }
 	}
 
 	// ---------- events (page) ----------

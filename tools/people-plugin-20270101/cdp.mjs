@@ -14,6 +14,12 @@ if (action === 'eval') {
   const r = await send('Runtime.evaluate', { expression: arg, returnByValue: true, awaitPromise: true });
   if (r.exceptionDetails) { console.error('EXCEPTION', JSON.stringify(r.exceptionDetails).slice(0, 800)); process.exitCode = 1; }
   else { const v = r.result.value; console.log(typeof v === 'string' ? v : JSON.stringify(v, null, 1)); }
+} else if (action === 'click') {
+  const [x, y] = arg.split(',').map(Number);
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+  console.log('clicked', x, y);
 } else if (action === 'shot') {
   const r = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
   fs.writeFileSync(arg, Buffer.from(r.data, 'base64'));

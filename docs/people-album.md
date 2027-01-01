@@ -1,62 +1,63 @@
 # 人物相册插件（local.joplin.people）
 
-Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.1.0**（2027-01-01）。v1.1.0 修正入口：不再占用中间独立面板，改为**最左侧边栏的「人物」条目 + 全宽人物页**。
+Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.2.0**（2027-01-01 晚）。
+v1.1.0：入口改到最左侧边栏；v1.2.0：**「标签」「人物」固定在侧栏底部 + 焦点样式统一 + 人物文件夹分类 + 屏蔽/恢复人物**。
 
-## 入口与交互（v1.1.0）
+## 入口与交互（v1.2.0）
 
-- **最左侧边栏**（`rli-sideBar` 的 `sidebar-list-items-wrapper` 内、笔记本/标签下面）注入「👤 人物」可折叠分组：8 个人物（A–H）的头像、姓名、待命名标记、照片数（如 `人物 A 待命名 50`）。展开状态与选中人物用 localStorage 记住。
-- **点击某个人物** → 在**笔记列表 + 编辑器**所在的主区域打开全宽「人物」页（页面覆盖层从侧栏右边开始，顶栏不遮；笔记列表/编辑器暂时被覆盖，原笔记不动）。点「返回笔记」、按 Esc、或点击左侧任意笔记本/标签即可关闭页面回到原笔记。
-- 页面顶部：`照片墙 | 时间线` 分段按钮 + 「返回笔记」。**默认每次加载/重启都是照片墙（B）**；在同一会话内切到时间线（A）后关闭再打开会记住（直到 Joplin 重启）。
-- **照片墙（默认）**：宽屏瀑布流（约 6 列）；每张照片在目标脸上画红框、标「第 N 张」；悬停显示日记标题+摘录；点击打开灯箱（大图+人脸框+日记标题/日期/摘录+我的描述+上一张/下一张+打开原日记）。
-- **时间线**：按年份分组；每行「目标脸裁图（可切 原图+框）+ 第 N 张 + 日记标题 + 日记摘录」；点击同样打开灯箱。
-- **人物档案**：姓名可直接改（失焦保存；不再显示“待命名”，并 best-effort 同步试点人物笔记标题）；「我对 TA 的描述」自动保存（550ms 防抖）到插件数据 `people.json`，每个角色只存一份；年份筛选（全部/2017/2018）。
-- **命令/菜单/工具栏**：`togglePeoplePanel` 命令（标签「人物相册」）在「工具」菜单和 `noteToolbar` 工具栏按钮；执行时通过 `postMessage` 让面板脚本开关人物页。
+- **固定在左侧栏底部的两个分组**：「标签」和「人物」始终显示在侧栏底部（`folder-and-tag-list` 改为纵向 flex：上方 `.item-list.items` 是可滚动的笔记本树，底部是我们注入的 `#joplin-people-sidebar-host`）。笔记本展开再多/滚到任何位置都不用收起，就能直接点「标签」或「人物」。
+- **样式与原生统一**：自定义「标签」「人物」标题使用与原侧栏相同的主题变量（`--mc-accent` / `--mc-accent-soft` / `--mc-radius-sm` / `--mc-surface-muted` / `--mc-border` / `--mc-text*`）；hover 有浅底，**键盘/鼠标聚焦时**为 `outline: 2px solid var(--mc-accent); outline-offset:-2px; background: var(--mc-accent-soft); border-radius: var(--mc-radius-sm)`；打开人物页时「人物」标题同时保持 `active` 高亮。人物行、文件夹行、标签行、按钮均支持键盘 focus 样式。
+- **标签**（固定分组）：标题显示标签总数（9）；点击展开后列出当前全部标签（由 Joplin Data API 读取，含 `人物/待命名A–H` 等），点任一标签执行 `openTag` 打开该标签并关闭人物页。默认折叠。
+- **人物**（固定分组）：标题显示可见人数（不含被屏蔽）；右侧 `＋` 新建文件夹；可折叠整个分组。默认展开。人物页打开时该标题有蓝色 focus/active 外框。
+- **人物文件夹**：
+  - 点「＋」输入名称创建空文件夹（trim、≤30 字、同名拒绝，有内联错误提示）。
+  - 每个人物行右侧 `⋯` → 菜单含「移到文件夹」（未分组 / 各文件夹胶囊）、「＋ 新建文件夹并移入…」、「屏蔽此人（收进“已屏蔽”）」。
+  - 存在文件夹时人物按「文件夹分组（可折叠、显示人数）→ 未分组」排列；空文件夹显示提示「点人物行的 ⋯ 可移进来」。
+  - 文件夹标题右侧 `⋯` → 重命名 / 删除（删除需二次点击确认；删除后成员回到未分组，不删人物、不删原图）。文件夹顺序按创建顺序。
+  - 文件夹折叠状态、标签/人物分组折叠状态、已屏蔽展开状态存 localStorage；文件夹/成员关系存 `people.json`。
+- **屏蔽 / 恢复人物**：`⋯` → 「屏蔽此人」将该人物从普通列表和人物页选择中隐藏（`hidden:true`），收进列表底部「已屏蔽 N」折叠组；若正在看该人物页会先关闭页面回到笔记。展开「已屏蔽」点「恢复」即可还原（`hidden:false`）。当前「人物」计数只算可见人物；「已屏蔽」是折叠收纳的隐藏列表，可随时恢复，人员数据/原图不动。
+- **点击人物** → 仍在**笔记列表 + 编辑器**所在主区域打开全宽人物页（Shadow DOM 覆盖层，`left=249, top=38, 1671×1002`；笔记本/标签保持可见）。`照片墙 | 时间线` 按钮、「返回笔记」、Esc 或点击任意笔记本/标签关闭并恢复笔记界面。
+- 人物页功能同前：默认照片墙（每次 Joplin 重启回到照片墙），悬停看日记摘录，点击灯箱（大图+人脸框+日记上下文+我的描述+上一张/下一张+打开原日记）；时间线按年分组、目标脸裁图/原图+框切换；年份筛选；姓名/描述自动保存（改名 best-effort 同步试点人物笔记标题）；只引用原资源。
+- 命令 `togglePeoplePanel`（标签「人物相册」；「工具」菜单 + `noteToolbar` 工具栏按钮）通过 `postMessage` 开关人物页。
 
-## 存储
+## 存储与数据
 
-- 原照片仍然是 Joplin 资源，只引用；**没有新增/复制 Joplin 图片资源**（插件自身不新增/复制 Joplin 资源；全库资源数随同步变动，2027-01-01 晚检查为 37,168）。
+- 原照片仍引用 Joplin 资源，**插件不新增/复制 Joplin 资源**（资源总数随同步变动，插件无新增）。
 - 插件本地数据目录 `D:\Program\Joplin\JoplinProfile\plugin-data\local.joplin.people\`：
-  - `people.json`（姓名、描述、统计、85 条照片条目、bbox 百分比、日记 ID、摘录）
-  - `covers/` 8 张头像（160px）
-  - `thumbs/` 71 张照片墙缩略图（最长边 420px；85 条按资源去重，合影可属于多个人物）
-  - `faces/` 85 张目标脸裁图（112px；按「人物字母_资源ID」命名，同一合影不同人物各有自己的裁图，时间线“只看目标脸”用）
-  - 全部约 1.92 MB；不进 Joplin 资源库、不随同步上传。
-- v1.1.0 仍保留隐藏的 plugin panel webview，仅用于运行 `panel.js`（注入侧栏人物分组 + 渲染 Shadow DOM 人物页）；Joplin 重启后仍会在 `ui.layout` 里自动保留一个 `plugin-view-local.joplin.people-people` 的**隐藏占位节点**（visible:false, width:250）；它不显示、不占中间列。
+  - `people.json`：`version`、`folders: [{id,name,createdAt}]`、`people`（含 `folder`, `hidden`, `name`, `description`, `pending`…）、85 条 `entries`（bbox%、日记 ID、摘录）。
+  - `covers/` 8 头像（160px）；`thumbs/` 71 张照片墙缩略图（420px，按资源去重）；`faces/` 85 张目标脸裁图（112px，按「人物字母_资源ID」命名，合影不同人物各有裁图）。全部约 1.92 MB。
+- 重装/更新时 `work/people-plugin/install_people_plugin.py` 会从 `work/people-plugin/data` 复制（当前干净基线：`folders: []`、所有人物 `folder:'' hidden:false`、name 人物 A–H、描述空）。`build_data.py` 已生成 v2 字段（`folders`, `folder`, `hidden`）。
+- 旧 v1.0 中间停靠面板已从可见布局消失；Joplin 重启后 `ui.layout` 仍自动保留 `plugin-view-local.joplin.people-people` 隐藏占位（`visible:false, width:250`），不占中间列。
 
-## 安装状态（正式 profile，2027-01-01 晚更新为 1.1.0）
+## 安装状态（正式 profile，2027-01-01 晚，v1.2.0）
 
-- `JoplinProfile\plugins\local.joplin.people.jpl`（40,960 B，1.1.0）
-- `JoplinProfile\plugin-data\local.joplin.people\`（people.json + 165 个文件，约 1.92 MB）
-- DB `settings.plugins.states` 含 `local.joplin.people: {enabled:true,deleted:false,hasBeenUpdated:false}`
-- `settings.json` 的 `ui.layout` 中 `plugin-view-local.joplin.people-people` 是 Joplin 自动重建的隐藏占位：`visible:false, width:250`（不显示、不占中间列；v1.0 的可见 680px 中间面板已移除）
-- 备份：`backup-before-people-plugin-20270101.sqlite`、`settings-before-people-plugin-20270101.json`
-- 安装/重装脚本：`work/people-plugin/install_people_plugin.py`（退出 Joplin 后运行；备份 DB/settings、复制 jpl、复制 data、启用插件、确保旧中间面板不可见；Joplin 重启后可能自动重建 `visible:false` 的隐藏占位节点）
-- 数据生成：`work/people-plugin/build_data.py`（从 `work/face-pilot/out/` 的 clusters/montage_notes/pilot_created 生成）
+- `JoplinProfile\plugins\local.joplin.people.jpl`（71,680 B）
+- `JoplinProfile\plugin-data\local.joplin.people\`（people.json + 165 文件，约 1.92 MB）
+- `plugins.states` 含 `local.joplin.people` enabled；`ui.layout` 中 people 节点 `visible:false`。
+- 回滚备份：`backup-before-people-plugin-20270101.sqlite`、`settings-before-people-plugin-20270101.json`
+- 源码 `joplin-plugins/people-album/`，数据/安装脚本 `work/people-plugin/`。
 
 ## 构建
 
 ```powershell
 cd D:\工作综合区\joplin-migration\joplin-plugins\people-album
-python build.py    # -> local.joplin.people-1.1.0.jpl
+python build.py    # -> local.joplin.people-1.2.0.jpl
 ```
 
-修改插件后需重启 Joplin；若缓存没更新，停 Joplin 删除 `JoplinProfile\cache\local.joplin.people\` 再启动。
+改后需重启 Joplin；缓存没更新时停 Joplin 删除 `JoplinProfile\cache\local.joplin.people\` 再启动。若面板启动瞬间被基础 webview 的重载覆盖，`index.js` 在 0.9s / 2.5s / 6s 后重放 `setHtml/addScript`（`panel.js` 有 `__joplinPeopleLoaded` 防重复，重放安全）。隐藏面板约在启动几秒后完成注入。
 
-## 验证（2027-01-01，正式 profile，Joplin 3.7.27）
+## 验证（2027-01-01 晚，正式 profile，Joplin 3.7.27；临时 CDP 9223，验证后退出并正常重启，无 9223）
 
-用临时 CDP 调试实例（9223，验证后退出并正常重启，9223 不再监听）：
-- 侧栏注入：`.folder-and-tag-list .sidebar-list-items-wrapper` 末尾出现 `#joplin-people-sidebar-host`（Shadow DOM，8 行头像/姓名/待命名/计数：A 50、B 8、C 7、D 5、E 4、F 4、G 4、H 3）。
-- 点击侧栏「人物 A」→ `#joplin-people-page-host` 显示在 `left=249, top=38, 1671×1002`（正好覆盖笔记列表+编辑器，侧栏保留），默认「照片墙」50 张卡片、8 人列表不在页面内（列表只在最左侧栏）。
-- 切「时间线」→ 50 行（2018 年 31 / 2017 年 19，后面截图用人物 A）；切「原图 + 框」/「只看目标脸」正常；点行 → 灯箱《2018.1.14 周日 尼亚加拉瀑布游》第 20 张、人脸框、摘录、描述正常。
-- 修改人物 A 描述 → `plugin-data/local.joplin.people/people.json` 保存成功；清空后回到空串。
-- 「打开原日记」调用 `openNote` 正常（旧版面板时实测切到 2017.1.17 日记后恢复 2027.01.01 笔记）。
-- 「返回笔记」/点击左侧「笔记本」标题 → 页面 `display:none`，笔记列表/编辑器恢复，侧栏「人物」分组仍在；`togglePeoplePanel` 命令可隐藏/显示页面。
-- 截图：`work/people-plugin/joplin-people-wall.png`（默认照片墙，人物 A，全宽页 + 左侧人物列表）、`joplin-people-timeline.png`（时间线）、`joplin-people-modal.png`（灯箱）。
+- 底部固定：窗口最大化 1920×1040 时，`folder-and-tag-list` 高 901，`item-list.items` 578，`#joplin-people-sidebar-host`（标签 9 + 人物 8）位于 `y=616..939`，底边与 folder 底边对齐；**笔记本展开**（树高 3393、scrollHeight>clientHeight，内部滚动）与**笔记本收起**两种状态下 footer 的底边都是 939 / 100% 可见；滚动树时 footer 不动。空树时也在底部（不是紧随标题）。
+- 焦点样式：`h.focus()` 后 computed `outline: rgb(29,122,252) solid 2px; outline-offset:-2px; background: rgb(234,242,255)`（与主题 accent 一致）；人物页打开时人物标题 `active` 同样高亮；无焦点时恢复透明无框。
+- 标签：点固定「标签」→ 展开 9 个标签（人脸识别试点、人物/待命名A–H）；点击「人脸识别试点」→ Joplin 打开该标签（列表显示其笔记）并关闭人物页；随后 `openNote` 恢复原笔记 `2027.01.01 周五 新年来喽！`。
+- 文件夹：UI 创建「亲戚」→ B 行的 `⋯` 选择「亲戚」→ 出现文件夹组（亲戚 1 / 未分组 6）；C 行「新建文件夹并移入」创建「同学」成功；文件夹重命名为「家人」成功；删除（二次确认）后成员全部回未分组；最终 clean：`folders:[]`、所有 `folder:''`。
+- 屏蔽：D 行「屏蔽此人」→ 可见行 A,B,C,E,F,G,H（7），出现「已屏蔽 1」；恢复 D 后 8 人、hidden 全部 false、`people.json` 校验通过。
+- 人物页：点 A → 显示 50 张照片卡片、人物页 header active 蓝框；返回笔记后正常；全宽页、时间线 50 行、灯箱等沿用 v1.1 验证（截图保留）。
+- 截图：`work/people-plugin/joplin-people-pinned.png`（笔记本展开 + 底部固定 + 人物 focus 高亮）、`joplin-people-pinned-collapsed.png`（收起时也底部）、`joplin-people-folders.png`（文件夹 + 已屏蔽）、`joplin-people-wall.png`、`joplin-people-timeline.png`、`joplin-people-modal.png`、`v12-tags.png`（标签展开）。
 
 ## 限制 / 后续
 
-- 当前只覆盖试点：2017–2018 日记、前 8 个人脸簇（A–H；C/D/G 为游戏/动漫角色簇），85 条。
-- 姓名/描述保存在插件数据；改名 best-effort 改试点人物笔记标题，不改标签名/其他笔记。
-- 数据更新（扩年份/重聚类）后需重建 `plugin-data` 并重启；无在线刷新按钮。
-- 只桌面端；人物页是 Shadow DOM 覆盖层（DOM 注入，非官方 panel API 的固定面板）；Joplin 大版本升级后需复测选择器（`.rli-sideBar` / `.sidebar-list-items-wrapper`）与 `webviewApi` 消息。
-- 回滚：停 Joplin，删 `plugins\local.joplin.people.jpl`、`plugin-data\local.joplin.people\`、`cache\local.joplin.people\`，恢复 DB/settings 备份，重启。
+- 只覆盖试点 2017–2018 前 8 簇（A–H，85 条；C/D/G 游戏/动漫角色）。
+- 侧栏/页面由 `panel.js` DOM 注入（隐藏 webview），依赖 `.folder-and-tag-list` / `.item-list.items` / `.rli-sideBar` 选择器与 `webviewApi`；Joplin 大版本升级需复测。原生「标签」树节点仍在虚拟化列表中（滚动到底部可见）；固定底部的是插件提供的标签列表（当前 9 个，启动时从 Data API 读取快照；新建标签后需重启插件/Joplin 刷新）。
+- 扩年份/重聚类需重建 data 并重启；无在线刷新。数据文件夹/屏蔽状态保存在 plugin-data，不随 Joplin 同步；原图/笔记不改。

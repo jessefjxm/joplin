@@ -149,10 +149,22 @@ function dataUrl(relPath) {
 function buildPayload(raw) {
 	const payload = {
 		generatedAt: raw.generatedAt || '',
+		folders: Array.isArray(raw.folders) ? raw.folders : [],
 		people: (raw.people || []).map(p => ({ ...p, cover: dataUrl(p.cover) })),
 		entries: (raw.entries || []).map(e => ({ ...e, thumb: dataUrl(e.thumb), crop: dataUrl(e.crop) })),
 	};
 	return payload;
+}
+
+async function fetchTags() {
+	try {
+		const res = await joplin.data.get(['tags'], { fields: ['id', 'title'], limit: 100 });
+		const items = Array.isArray(res) ? res : ((res && res.items) || []);
+		return items.filter(t => t && t.id && t.title).map(t => ({ id: t.id, title: t.title }));
+	} catch (e) {
+		console.warn('[people] fetchTags failed:', e);
+		return [];
+	}
 }
 
 function buildHtml(payload) {
@@ -176,7 +188,12 @@ async function refreshPanel() {
 		return;
 	}
 	const payload = buildPayload(raw);
+	payload.tags = await fetchTags();
 	await joplin.views.panels.setHtml(panel, buildHtml(payload));
+}
+
+function writeRaw(raw) {
+	fs.writeFileSync(pathMod.join(dataDir, 'people.json'), JSON.stringify(raw, null, 1), 'utf8');
 }
 
 async function savePerson(message) {
@@ -185,25 +202,93 @@ async function savePerson(message) {
 		if (!raw) return { ok: false, error: 'no data' };
 		const p = (raw.people || []).find(x => x.id === message.id);
 		if (!p) return { ok: false, error: 'person not found' };
+		let nameChanged = false;
 		if (typeof message.name === 'string') {
 			const name = message.name.trim().slice(0, 60);
-			if (name) {
+			if (name && name !== p.name) {
 				p.name = name;
+				nameChanged = true;
 				if (message.name.trim() !== ('人物 ' + p.id)) p.pending = false;
 			}
 		}
 		if (typeof message.description === 'string') p.description = message.description.slice(0, 4000);
+		if (typeof message.hidden === 'boolean') p.hidden = !!message.hidden;
+		if (typeof message.folder === 'string') {
+			const folders = Array.isArray(raw.folders) ? raw.folders : [];
+			p.folder = message.folder && folders.some(f => f.id === message.folder) ? message.folder : '';
+		}
 		p.updatedAt = new Date().toISOString();
-		fs.writeFileSync(pathMod.join(dataDir, 'people.json'), JSON.stringify(raw, null, 1), 'utf8');
+		writeRaw(raw);
 		// Keep the pilot's person index note title in sync with the plugin name (best effort).
-		if (p.pilotNoteId && p.name && !p.pending) {
+		if (nameChanged && p.pilotNoteId && p.name && !p.pending) {
 			try {
 				await joplin.data.put(['notes', p.pilotNoteId], { title: p.name });
 			} catch (e) { console.warn('[people] title sync failed:', e); }
 		}
-		return { ok: true, person: { id: p.id, name: p.name, pending: p.pending, description: p.description } };
+		return { ok: true, person: { id: p.id, name: p.name, pending: p.pending, description: p.description, folder: p.folder || '', hidden: !!p.hidden } };
 	} catch (e) {
 		console.warn('[people] savePerson failed:', e);
+		return { ok: false, error: String(e) };
+	}
+}
+
+async function addFolder(message) {
+	try {
+		const raw = readData();
+		if (!raw) return { ok: false, error: 'no data' };
+		const name = String(message.name || '').trim().slice(0, 30);
+		if (!name) return { ok: false, error: '请输入文件夹名称' };
+		const folders = Array.isArray(raw.folders) ? raw.folders : [];
+		if (folders.some(f => String(f.name).toLowerCase() === name.toLowerCase())) return { ok: false, error: '已有同名文件夹' };
+		const folder = { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, createdAt: new Date().toISOString() };
+		folders.push(folder);
+		raw.folders = folders;
+		let person = null;
+		if (message.assignTo) {
+			person = (raw.people || []).find(x => x.id === message.assignTo) || null;
+			if (person) { person.folder = folder.id; person.updatedAt = new Date().toISOString(); }
+		}
+		writeRaw(raw);
+		return { ok: true, folder, person: person ? { id: person.id, folder: person.folder } : null };
+	} catch (e) {
+		console.warn('[people] addFolder failed:', e);
+		return { ok: false, error: String(e) };
+	}
+}
+
+async function renameFolder(message) {
+	try {
+		const raw = readData();
+		if (!raw) return { ok: false, error: 'no data' };
+		const folders = Array.isArray(raw.folders) ? raw.folders : [];
+		const folder = folders.find(f => f.id === message.id);
+		if (!folder) return { ok: false, error: '文件夹不存在' };
+		const name = String(message.name || '').trim().slice(0, 30);
+		if (!name) return { ok: false, error: '请输入文件夹名称' };
+		if (folders.some(f => f.id !== folder.id && String(f.name).toLowerCase() === name.toLowerCase())) return { ok: false, error: '已有同名文件夹' };
+		folder.name = name;
+		writeRaw(raw);
+		return { ok: true, folder };
+	} catch (e) {
+		console.warn('[people] renameFolder failed:', e);
+		return { ok: false, error: String(e) };
+	}
+}
+
+async function deleteFolder(message) {
+	try {
+		const raw = readData();
+		if (!raw) return { ok: false, error: 'no data' };
+		const folders = Array.isArray(raw.folders) ? raw.folders : [];
+		if (!folders.some(f => f.id === message.id)) return { ok: false, error: '文件夹不存在' };
+		raw.folders = folders.filter(f => f.id !== message.id);
+		for (const p of (raw.people || [])) {
+			if (p.folder === message.id) { p.folder = ''; p.updatedAt = new Date().toISOString(); }
+		}
+		writeRaw(raw);
+		return { ok: true };
+	} catch (e) {
+		console.warn('[people] deleteFolder failed:', e);
 		return { ok: false, error: String(e) };
 	}
 }
@@ -223,6 +308,18 @@ joplin.plugins.register({
 			await joplin.views.panels.onMessage(panel, async message => {
 				if (!message || typeof message !== 'object') return null;
 				if (message.type === 'savePerson') return await savePerson(message);
+				if (message.type === 'addFolder') return await addFolder(message);
+				if (message.type === 'renameFolder') return await renameFolder(message);
+				if (message.type === 'deleteFolder') return await deleteFolder(message);
+				if (message.type === 'openTag' && message.tagId) {
+					try {
+						await joplin.commands.execute('openTag', message.tagId);
+						return { ok: true };
+					} catch (e) {
+						console.warn('[people] openTag failed:', e);
+						return { ok: false, error: String(e) };
+					}
+				}
 				if (message.type === 'openNote' && message.noteId) {
 					try {
 						await joplin.commands.execute('openNote', message.noteId);
@@ -241,6 +338,17 @@ joplin.plugins.register({
 			// far-left sidebar and renders the people page as a Shadow-DOM overlay.
 			await joplin.views.panels.show(panel, false);
 			panelVisible = false;
+			// The hidden panel's document can still be loading its base UserWebviewIndex.html
+			// when setHtml runs during startup. Re-apply once shortly after so a startup race
+			// never leaves the sidebar injection blank. panel.js has its own loaded guard.
+			for (const delay of [900, 2500, 6000]) {
+				setTimeout(async () => {
+					try {
+						await refreshPanel();
+						await joplin.views.panels.addScript(panel, './panel.js');
+					} catch (e) { console.warn('[people] delayed panel re-apply failed:', e); }
+				}, delay);
+			}
 		} catch (e) {
 			console.warn('[people] panel init failed:', e);
 		}

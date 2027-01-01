@@ -118,13 +118,14 @@ def main():
             })
         people.append({
             'id': letter, 'name': '人物 ' + letter, 'pending': True, 'description': '',
+            'folder': '', 'hidden': False,
             'count': info['photos'], 'diaryCount': len({it['note_id'] for it in items}),
             'years': years, 'cover': 'covers/' + letter + '.jpg',
             'pilotNoteId': note_by_cluster.get(cidx),
         })
         print(letter, len(items), 'entries', 'cover', covers_done, flush=True)
     con.close()
-    data = {'version': 1, 'generatedAt': '2027-01-01', 'people': people, 'entries': entries}
+    data = {'version': 2, 'generatedAt': '2027-01-01', 'folders': [], 'people': people, 'entries': entries}
     json.dump(data, open(os.path.join(OUT, 'people.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('people', len(people), 'entries', len(entries))
     # sizes
