@@ -1,11 +1,12 @@
 # 人物相册插件（local.joplin.people）
 
-Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.5.0**（2027-01-01 晚）。
+Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.6.0**（2027-01-01 晚）。
 - v1.1.0：入口改到最左侧边栏（全宽人物页）。
 - v1.2.0：「标签」「人物」固定侧栏底部；焦点样式统一；人物文件夹分类；屏蔽/恢复人物。
 - v1.3.0：删重复原生标签、原生笔记本头改样式（但标题随树滚动，底部空白/频闪，已废弃）。
 - **v1.4.0：固定「笔记本」标题栏在顶部 + 把两个按钮放进标题栏；用稳定的隐藏行/重叠布局修复底部大空白和频闪。**
 - **v1.5.0：清理人脸试点笔记本/标签；人物可「关联合并」（同照片去重）；⋯ 子菜单改为悬浮弹层不再挤压列表；点人物页头像可从 TA 的照片里换头像。**
+- **v1.6.0：时间线按日记日期真实排序（正序 ↑ / 逆序 ↓ 可切）；「只看目标脸 / 原图 + 框」改成显式双态分段按钮（非 checkbox 样式）；图片改为按需加载以支持更多日记/人物；扩展扫脸脚本已准备并部分扫描（2027-01-01 23:52 用户暂停）。**
 
 ## 入口与交互（v1.5.0）
 
@@ -29,6 +30,14 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.5.0**
 - **payload 精简**：不再为每条 entry 附带 file-path 字段（头像用 coverEntry index）；本地缩略图缓存现为 thumbs 300px q70、faces 96px q80、covers 128px q82，HTML 从约 3.0MB 降到约 1.76MB，低于 Joplin `setHtml` 约 3,000,000 字符的隐性上限，保证头像/描述变长后也不容易顶到上限；`build_data.py` 常量同步（THUMB=300/FACE=96/COVER=128）。
 - **调试提示**：Joplin 面板是隐藏 webview；其基础脚本用 `requestAnimationFrame` 发 ready 消息。若 Joplin 窗口被完全遮挡/隐藏（`document.visibilityState === 'hidden'`，例如全屏游戏蓋住），rAF 不执行、setHtml 已调用但面板脚本不会加载（`useHtmlLoader: isReady false`）；把 Joplin 窗口切到前台后约 0.5s 自动加载。不是插件死循环。本次最终正常模式仍无 9223。
 
+## v1.6.0 增量（2027-01-01 晚）
+
+- **时间线修复**：`entryTimestamp(e)` 把日记标题日期 `YYYY.M.D` 解析为 UTC 毫秒（后续新条目另有 `timestamp` 字段）；`timelineEntries()` 按时间戳排序（同时间按 index），`timelineHTML()` 的年份分组按 `state.tlAsc` 正/逆序。工具栏新增「时间」分段按钮 `正序 ↑` / `逆序 ↓`（`state.tlAsc`，默认逆序＝新→旧）；实测 A：逆序 2018.12.21 → … → 2017.1.13，正序 2017.1.13 → … → 2018.12.21，年份 2017/2018 也随之换序。
+- **显示模式按钮**：去掉原来的单按钮 chip（像 checkbox 的开关）；时间线工具栏改为「显示」双态 segmented control：`只看目标脸` / `原图 + 框`（`data-tl-mode="crop|photo"`，aria-pressed），当前模式用蓝色实底；`state.tlPhoto` 由它设置。实测 photo 模式 50 个 `.pp-photo`、0 个 `.pp-crop`，crop 模式相反。
+- **按需加载图片（为扩展扫脸准备）**：初始 `setHtml` 不再内嵌所有 base64 图片——`buildPayload` 只传 people/entries 元数据（`cover`/`thumb`/`crop` 是相对路径）；`panel.js` 用 `imgTag(path)` + `data-asset` 渲染，`hydrateAssets(root)` 批量 `postMessage({type:'getImages',paths})` 到主进程 `getImages()`，主进程读 `plugin-data` 的 JPEG 转 data URL 返回，面板 `assetCache` 缓存并回填三个 shadow root。HTML 从 ~1.76MB 降到 ~50KB（81 条时），头像/封面/墙/时间线/灯箱/头像选择器/合并弹层弹窗均适用；实测侧栏 3 个头像与 A 墙 51 张、时间线 50 张全部加载（0 占位）。
+- 兼容：`setAvatarFromEntry` 现在写 `p.cover = e.crop`（路径），主进程 `coverEntry` 校验不变；`mergePerson` 去重按 `resId` 逻辑不变；新增 cover 文件可支持 `covers/[A-Z]+.jpg`（AA 等新 ID）。
+- 扩展扫脸（暂停中）：`work/face-expand/face_scan_ext.py` 已扫描到 **8400/15655**（faces 3001，状态 `out/scan_state.json`，可断点续跑）；`integrate.py` 已在 scratch 副本验证但**尚未应用到正式数据**（正式仍 7 人 / 81 entries；用户 C hidden / F 自定义头像保留）。恢复步骤见 `work/face-expand/README.md`。
+
 ## 存储
 
 - 原照片仍引用 Joplin 资源，插件不新增/复制 Joplin 图片资源。
@@ -36,9 +45,9 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.5.0**
 - 当前数据（2027-01-01 22:40）：7 人（A,B,C,D,E,F,H）、81 条 entries；用户已有「亲戚」文件夹（A/E/F）、B/D/H 已屏蔽、多人已命名/写描述；G 已并入 C（C 7 张/7 篇日记）。合并前备份在 `work/people-plugin/backups/people-before-v1.5-20270101.json` 及 plugin-data 的 `people.json.bak-merge-*.json`。
 - v1.0 可见中间面板已隐藏：`ui.layout` 中 `plugin-view-local.joplin.people-people` 为 `visible:false,width:250` 自动占位。
 
-## 安装状态（正式 profile，2027-01-01 晚，v1.5.0）
+## 安装状态（正式 profile，2027-01-01 晚，v1.6.0）
 
-- `JoplinProfile\plugins\local.joplin.people.jpl`（92,160 B，1.5.0）
+- `JoplinProfile\plugins\local.joplin.people.jpl`（v1.6.0）
 - 全局设置 `tagHeaderIsExpanded=false`（v1.4.0 通过原生 tag header 回调写入，防止隐藏标签仍占 9 行）
 - `plugins.states` enabled；`ui.layout` 的 people 面板隐藏占位。
 - 回滚备份：`backup-before-people-plugin-20270101.sqlite`、`settings-before-people-plugin-20270101.json`
@@ -48,7 +57,7 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.5.0**
 
 ```powershell
 cd D:\工作综合区\joplin-migration\joplin-plugins\people-album
-python build.py    # -> local.joplin.people-1.5.0.jpl
+python build.py    # -> local.joplin.people-1.6.0.jpl
 ```
 
 改后重启 Joplin；若缓存没更新，停 Joplin 删 `JoplinProfile\cache\local.joplin.people\` 再启动。

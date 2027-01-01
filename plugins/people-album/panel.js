@@ -30,6 +30,7 @@
 		view: 'wall',          // B Picasa wall = default
 		year: 'all',
 		tlPhoto: false,
+		tlAsc: false,          // timeline: false = 逆序（新→旧，默认）, true = 正序（旧→新）
 		modalKey: null,
 		pageOpen: false,
 		sidebarCollapsed: false,
@@ -91,6 +92,11 @@
 .pp-avatar-choice:focus, .pp-avatar-choice:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
 .pp-avatar-choice img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 7px; background: #111; }
 .pp-avatar-choice span { white-space: nowrap; font-size: 10.5px; }
+.pp-tool-sep { display: inline-block; width: 1px; height: 18px; background: #e3e7ee; margin: 0 3px; flex: 0 0 auto; }
+.pp-tool-label { font-size: 11.5px; color: #667085; margin: 0 1px 0 3px; flex: 0 0 auto; }
+.pp-tool-seg { flex: 0 0 auto; }
+.pp-tool-seg button { cursor: pointer; padding: 4px 9px; font-size: 12px; }
+.pp-tool-seg button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: -2px; }
 `;
 
 	const ICON_TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.3"/></svg>';
@@ -219,17 +225,66 @@
 		} catch (e) {}
 		return Promise.resolve(null);
 	}
+	// Image assets are paths in DATA; the actual JPEG bytes are fetched lazily from the
+	// plugin main process (postMessage getImages) and cached client-side. This keeps the
+	// initial setHtml small enough when the dataset grows to more diaries/people.
+	const ASSET_PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+	const assetCache = new Map();
+	const assetInflight = new Map();
+	function imgTag(path, cls, alt, extra) {
+		return '<img ' + (cls ? 'class="' + cls + '" ' : '') + 'data-asset="' + esc(path) + '" src="' + ASSET_PLACEHOLDER + '" alt="' + esc(alt || '') + '"' + (extra ? ' ' + extra : '') + '>';
+	}
+	function applyAssetCache() {
+		for (const r of [pageRoot, sidebarRoot, menuRoot]) {
+			if (!r) continue;
+			for (const el of r.querySelectorAll('img[data-asset]')) {
+				const src = assetCache.get(el.dataset.asset);
+				if (src && el.getAttribute('src') !== src) el.src = src;
+			}
+		}
+	}
+	async function hydrateAssets(root) {
+		if (!root) return;
+		const imgs = Array.from(root.querySelectorAll('img[data-asset]'));
+		for (const el of imgs) { const s = assetCache.get(el.dataset.asset); if (s) el.src = s; }
+		const missing = Array.from(new Set(imgs.map(el => el.dataset.asset).filter(p => p && !assetCache.has(p) && !assetInflight.has(p))));
+		for (let i = 0; i < missing.length; i += 32) {
+			const batch = missing.slice(i, i + 32);
+			const pending = post({ type: 'getImages', paths: batch }).then(res => {
+				const map = (res && res.images) || {};
+				for (const p of batch) assetCache.set(p, map[p] || ASSET_PLACEHOLDER);
+			}).catch(() => { for (const p of batch) assetCache.set(p, ASSET_PLACEHOLDER); });
+			for (const p of batch) assetInflight.set(p, pending);
+			await pending;
+		}
+		applyAssetCache();
+	}
 	function entryKey(e) { return e.person + ':' + e.index; }
 	function entryByKey(key) { return ENTRIES.find(e => entryKey(e) === key); }
 	function entriesFor(person, year) {
 		return ENTRIES.filter(e => e.person === person && (year === 'all' || e.year === year))
 			.slice().sort((a, b) => (b.year.localeCompare(a.year)) || (a.index - b.index));
 	}
+	function entryTimestamp(e) {
+		if (typeof e.timestamp === 'number' && isFinite(e.timestamp)) return e.timestamp;
+		const m = /^(\d{4})\.(\d{1,2})\.(\d{1,2})/.exec(String(e.date || ''));
+		if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+		const y = Number(e.year);
+		return isFinite(y) ? Date.UTC(y, 0, 1) : 0;
+	}
+	function timelineEntries(person, year) {
+		const asc = !!state.tlAsc;
+		return ENTRIES.filter(e => e.person === person && (year === 'all' || e.year === year))
+			.slice().sort((a, b) => {
+				const dt = entryTimestamp(a) - entryTimestamp(b) || (a.index - b.index);
+				return asc ? dt : -dt;
+			});
+	}
 	function yearsFor(person) {
 		return Array.from(new Set(ENTRIES.filter(e => e.person === person).map(e => String(e.year)))).sort();
 	}
 	function photoHTML(e) {
-		return '<div class="pp-photo"><img src="' + e.thumb + '" alt=""><div class="pp-face-box" style="left:' + e.face.x + '%;top:' + e.face.y + '%;width:' + e.face.w + '%;height:' + e.face.h + '%"></div><span class="pp-idx">第 ' + e.index + ' 张</span></div>';
+		return '<div class="pp-photo">' + imgTag(e.thumb) + '<div class="pp-face-box" style="left:' + e.face.x + '%;top:' + e.face.y + '%;width:' + e.face.w + '%;height:' + e.face.h + '%"></div><span class="pp-idx">第 ' + e.index + ' 张</span></div>';
 	}
 	function showToast(msg) {
 		const t = pageApp && pageApp.querySelector('#ppToast');
@@ -300,7 +355,7 @@
 		const totalShown = entriesFor(p.id, 'all').length;
 		return '<div class="pp-person-head">'
 			+ '<button type="button" class="pp-avatar-btn" data-avatar-picker="' + p.id + '" title="更换头像：从 TA 的照片里选一张脸" aria-label="更换 ' + esc(state.names[p.id]) + ' 的头像">'
-			+ '<img class="pp-avatar" src="' + p.cover + '" alt=""><span class="pp-avatar-edit">✎</span></button>'
+			+ imgTag(p.cover, 'pp-avatar') + '<span class="pp-avatar-edit">✎</span></button>'
 			+ '<div class="pp-info"><div class="pp-name-row">'
 			+ '<input class="pp-name-input" data-name="' + p.id + '" value="' + esc(state.names[p.id]) + '" placeholder="给 ' + esc(p.name) + '起个名字" title="直接改名">'
 			+ (state.pending[p.id] ? '<span class="pp-badge-pending">待命名</span>' : '')
@@ -315,9 +370,16 @@
 		let html = '<div class="pp-toolbar"><button class="pp-chip ' + (state.year === 'all' ? 'on' : '') + '" data-year="all">全部</button>';
 		years.forEach(y => { html += '<button class="pp-chip ' + (state.year === y ? 'on' : '') + '" data-year="' + y + '">' + y + '</button>'; });
 		if (state.view === 'timeline') {
-			html += '<button class="pp-chip ' + (state.tlPhoto ? 'on' : '') + '" data-tl-toggle title="切换：只看目标脸 / 原图+框">' + (state.tlPhoto ? '原图 + 框' : '只看目标脸') + '</button>';
+			html += '<span class="pp-tool-sep"></span><span class="pp-tool-label">时间</span>'
+				+ '<div class="pp-seg pp-tool-seg" role="group" aria-label="时间线排序">'
+				+ '<button type="button" class="' + (state.tlAsc ? 'on' : '') + '" data-tl-order="asc" aria-pressed="' + state.tlAsc + '" title="按日记日期从早到晚">正序 ↑</button>'
+				+ '<button type="button" class="' + (!state.tlAsc ? 'on' : '') + '" data-tl-order="desc" aria-pressed="' + (!state.tlAsc) + '" title="按日记日期从新到旧">逆序 ↓</button></div>'
+				+ '<span class="pp-tool-label">显示</span>'
+				+ '<div class="pp-seg pp-tool-seg" role="group" aria-label="时间线显示方式">'
+				+ '<button type="button" class="' + (!state.tlPhoto ? 'on' : '') + '" data-tl-mode="crop" aria-pressed="' + (!state.tlPhoto) + '" title="只显示裁出的目标脸">只看目标脸</button>'
+				+ '<button type="button" class="' + (state.tlPhoto ? 'on' : '') + '" data-tl-mode="photo" aria-pressed="' + state.tlPhoto + '" title="显示整张原图并框出目标脸">原图 + 框</button></div>';
 		}
-		html += '<span class="pp-hint">' + (state.view === 'wall' ? '悬停看日记摘录 · 点击放大' : '点一行放大看原图') + '</span></div>';
+		html += '<span class="pp-hint">' + (state.view === 'wall' ? '悬停看日记摘录 · 点击放大' : '按日记日期排序 · 点一行放大看原图') + '</span></div>';
 		return html;
 	}
 	function wallHTML(p) {
@@ -330,16 +392,16 @@
 		).join('') + '</div>';
 	}
 	function timelineHTML(p) {
-		const list = entriesFor(p.id, state.year);
+		const list = timelineEntries(p.id, state.year);
 		if (!list.length) return '<div class="pp-empty">这一年没有照片</div>';
 		const groups = {};
 		list.forEach(e => { (groups[e.year] = groups[e.year] || []).push(e); });
 		let html = '';
-		Object.keys(groups).sort((a, b) => b.localeCompare(a)).forEach(y => {
+		Object.keys(groups).sort((a, b) => state.tlAsc ? a.localeCompare(b) : b.localeCompare(a)).forEach(y => {
 			html += '<div class="pp-year">' + y + ' 年 <span>' + groups[y].length + ' 张</span></div>';
 			groups[y].forEach(e => {
 				html += '<div class="pp-tl" data-entry="' + entryKey(e) + '">'
-					+ '<div class="pp-tl-thumb">' + (state.tlPhoto ? photoHTML(e) : '<img class="pp-crop" src="' + e.crop + '" alt="">') + '</div>'
+					+ '<div class="pp-tl-thumb">' + (state.tlPhoto ? photoHTML(e) : imgTag(e.crop, 'pp-crop')) + '</div>'
 					+ '<div class="pp-tl-main"><div class="pp-tl-top"><span class="pp-idx2">第 ' + e.index + ' 张</span><span>' + esc(e.date) + '</span></div>'
 					+ '<div class="pp-tl-title">' + esc(e.noteTitle) + '</div>'
 					+ '<p class="pp-excerpt">' + esc(e.excerpt) + '</p>'
@@ -358,7 +420,7 @@
 		const prev = list[(idx - 1 + list.length) % list.length];
 		const next = list[(idx + 1) % list.length];
 		return '<div class="pp-modal" data-modal-backdrop><div class="pp-modal-card">'
-			+ '<div class="pp-modal-img-wrap"><div class="pp-modal-photo"><img src="' + e.thumb + '" alt=""><div class="pp-face-box" style="left:' + e.face.x + '%;top:' + e.face.y + '%;width:' + e.face.w + '%;height:' + e.face.h + '%"></div></div></div>'
+			+ '<div class="pp-modal-img-wrap"><div class="pp-modal-photo">' + imgTag(e.thumb) + '<div class="pp-face-box" style="left:' + e.face.x + '%;top:' + e.face.y + '%;width:' + e.face.w + '%;height:' + e.face.h + '%"></div></div></div>'
 			+ '<div class="pp-modal-bar"><button data-nav="' + entryKey(prev) + '">← 上一张</button><span>' + (idx + 1) + ' / ' + list.length + '</span><button data-nav="' + entryKey(next) + '">下一张 →</button></div>'
 			+ '<div class="pp-modal-info"><button class="pp-modal-close" data-close title="关闭">✕</button>'
 			+ '<div class="pp-modal-meta">人物 ' + esc(state.names[p.id]) + ' · 第 ' + e.index + ' 张</div>'
@@ -376,7 +438,7 @@
 		const current = p.cover || '';
 		return '<div class="pp-modal pp-avatar-modal" data-avatar-backdrop><div class="pp-avatar-card">'
 			+ '<div class="pp-avatar-head"><b>更换 ' + esc(state.names[p.id]) + ' 的头像</b><span>从 TA 的照片里点选一张脸</span><button class="pp-modal-close" data-close-avatar title="关闭">✕</button></div>'
-			+ '<div class="pp-avatar-grid">' + list.map(e => '<button type="button" class="pp-avatar-choice ' + (current === e.crop ? 'on' : '') + '" data-set-avatar="' + entryKey(e) + '" title="第 ' + e.index + ' 张 · ' + esc(e.date) + '"><img src="' + e.crop + '" alt=""><span>第 ' + e.index + ' 张</span></button>').join('') + '</div>'
+			+ '<div class="pp-avatar-grid">' + list.map(e => '<button type="button" class="pp-avatar-choice ' + (current === e.crop ? 'on' : '') + '" data-set-avatar="' + entryKey(e) + '" title="第 ' + e.index + ' 张 · ' + esc(e.date) + '">' + imgTag(e.crop) + '<span>第 ' + e.index + ' 张</span></button>').join('') + '</div>'
 			+ '</div></div>';
 	}
 	function render() {
@@ -391,6 +453,7 @@
 			+ modalHTML()
 			+ avatarPickerHTML()
 			+ '<div class="pp-toast" id="ppToast"></div>';
+		hydrateAssets(pageRoot);
 	}
 
 	// ---------- far-left sidebar: pinned 「标签」「人物」 footer ----------
@@ -539,7 +602,7 @@
 		const pending = state.pending[p.id] ? '<small>待命名</small>' : '';
 		const active = state.pageOpen && p.id === state.sel;
 		return '<div class="jps-row-wrap"><div class="jps-row ' + (active ? 'active' : '') + '" data-sidebar-person="' + p.id + '" role="treeitem" tabindex="0" title="' + esc(name) + ' 的照片">'
-			+ '<img src="' + p.cover + '" alt="">'
+			+ imgTag(p.cover)
 			+ '<span class="jps-name">' + esc(name) + pending + '</span>'
 			+ '<span class="jps-num">' + p.count + '</span>'
 			+ '<button type="button" class="jps-more" data-person-menu="' + p.id + '" title="移动到文件夹 / 关联 / 屏蔽" aria-label="管理 ' + esc(name) + '">⋯</button>'
@@ -564,7 +627,7 @@
 		if (!hid.length) return '';
 		let html = '<div class="jps-hidden"><button type="button" class="jps-hidden-toggle" data-hidden-toggle aria-expanded="' + state.hiddenExpanded + '"><span class="jps-chev2">' + (state.hiddenExpanded ? '▾' : '▸') + '</span><span>已屏蔽</span><span class="jps-num">' + hid.length + '</span></button>';
 		if (state.hiddenExpanded) {
-			html += '<div class="jps-list">' + hid.map(p => '<div class="jps-row jps-hidden-row"><img src="' + p.cover + '" alt=""><span class="jps-name">' + esc(state.names[p.id]) + '</span><button type="button" class="jps-restore" data-restore-person="' + p.id + '">恢复</button></div>').join('') + '</div>';
+			html += '<div class="jps-list">' + hid.map(p => '<div class="jps-row jps-hidden-row">' + imgTag(p.cover) + '<span class="jps-name">' + esc(state.names[p.id]) + '</span><button type="button" class="jps-restore" data-restore-person="' + p.id + '">恢复</button></div>').join('') + '</div>';
 		}
 		return html + '</div>';
 	}
@@ -613,6 +676,7 @@
 		}
 		html += '</section></div>';
 		sidebarRoot.innerHTML = html;
+		hydrateAssets(sidebarRoot);
 		if (state.input) {
 			const inp = sidebarRoot.querySelector('[data-folder-input]');
 			if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
@@ -745,7 +809,7 @@
 			const others = PEOPLE.filter(x => x.id !== src.id);
 			inner = '<div class="jpm-title">把“' + esc(state.names[src.id]) + '”关联为同一人</div>'
 				+ '<div class="jpm-sub">选择要合并到的另一个人物：照片合并到对方，这一行移除；原数据会留一份本地备份。</div>'
-				+ '<div class="jpm-people">' + others.map(x => '<button type="button" class="jpm-person" data-merge-into="' + x.id + '"><img src="' + x.cover + '" alt=""><span class="nm">' + esc(state.names[x.id]) + '</span><span class="cn">' + x.count + ' 张</span></button>').join('') + '</div>'
+				+ '<div class="jpm-people">' + others.map(x => '<button type="button" class="jpm-person" data-merge-into="' + x.id + '">' + imgTag(x.cover) + '<span class="nm">' + esc(state.names[x.id]) + '</span><span class="cn">' + x.count + ' 张</span></button>').join('') + '</div>'
 				+ (popup.error ? '<div class="jpm-error">' + esc(popup.error) + '</div>' : '')
 				+ '<button type="button" class="jpm-action muted" data-popup-back="' + src.id + '">← 返回</button>'
 				+ '<button type="button" class="jpm-action muted" data-popup-close>取消</button>';
@@ -758,6 +822,7 @@
 		}
 		menuRoot.innerHTML = '<style>' + POPUP_CSS + '</style><div class="jpm">' + inner + '</div>';
 		menuHost.style.display = 'block';
+		hydrateAssets(menuRoot);
 		const jpm = menuRoot.querySelector('.jpm');
 		const r = jpm.getBoundingClientRect();
 		const vw = hostDoc.documentElement.clientWidth || hostWin.innerWidth;
@@ -853,7 +918,7 @@
 
 	// ---------- events (page) ----------
 	function onPageClick(ev) {
-		const t = ev.target.closest('[data-view],[data-year],[data-entry],[data-tl-toggle],[data-close],[data-nav],[data-open-note],[data-modal-backdrop],[data-close-page],[data-avatar-picker],[data-avatar-backdrop],[data-close-avatar],[data-set-avatar],[data-use-avatar]');
+		const t = ev.target.closest('[data-view],[data-year],[data-entry],[data-tl-order],[data-tl-mode],[data-close],[data-nav],[data-open-note],[data-modal-backdrop],[data-close-page],[data-avatar-picker],[data-avatar-backdrop],[data-close-avatar],[data-set-avatar],[data-use-avatar]');
 		if (!t) return;
 		if (t.hasAttribute('data-modal-backdrop') && ev.target === t) { state.modalKey = null; render(); return; }
 		if (t.hasAttribute('data-avatar-backdrop') && ev.target === t) { state.avatarPickerFor = null; render(); return; }
@@ -864,7 +929,8 @@
 		if (t.dataset.closePage !== undefined) { closePage(); return; }
 		if (t.dataset.view !== undefined) { state.view = t.dataset.view; state.modalKey = null; render(); return; }
 		if (t.dataset.year !== undefined) { state.year = t.dataset.year; state.modalKey = null; render(); return; }
-		if (t.dataset.tlToggle !== undefined) { state.tlPhoto = !state.tlPhoto; render(); return; }
+		if (t.dataset.tlOrder !== undefined) { state.tlAsc = t.dataset.tlOrder === 'asc'; state.modalKey = null; render(); return; }
+		if (t.dataset.tlMode !== undefined) { state.tlPhoto = t.dataset.tlMode === 'photo'; state.modalKey = null; render(); return; }
 		if (t.dataset.entry !== undefined) { state.modalKey = t.dataset.entry; render(); return; }
 		if (t.dataset.nav !== undefined) { state.modalKey = t.dataset.nav; render(); return; }
 		if (t.dataset.close !== undefined) { state.modalKey = null; render(); return; }

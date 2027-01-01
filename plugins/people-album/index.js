@@ -151,10 +151,22 @@ function buildPayload(raw) {
 	const payload = {
 		generatedAt: raw.generatedAt || '',
 		folders: Array.isArray(raw.folders) ? raw.folders : [],
-		people: (raw.people || []).map(p => ({ ...p, cover: dataUrl(p.cover) })),
-		entries: (raw.entries || []).map(e => ({ ...e, thumb: dataUrl(e.thumb), crop: dataUrl(e.crop) })),
+		// Only lightweight paths go into the initial HTML. Images are fetched on demand
+		// through the getImages message so the HTML stays far below Joplin's setHtml limit
+		// even as more diaries/faces are added.
+		people: (raw.people || []).map(p => ({ ...p })),
+		entries: (raw.entries || []).map(e => ({ ...e })),
 	};
 	return payload;
+}
+
+async function getImages(paths) {
+	const out = {};
+	for (const rel of (Array.isArray(paths) ? paths : []).slice(0, 80)) {
+		if (typeof rel !== 'string' || !rel || rel.includes('..') || pathMod.isAbsolute(rel)) continue;
+		try { out[rel] = dataUrl(rel); } catch (e) {}
+	}
+	return { ok: true, images: out };
 }
 
 async function fetchTags() {
@@ -228,7 +240,7 @@ async function savePerson(message) {
 		}
 		if (typeof message.cover === 'string' && message.cover) {
 			// Explicit path (used to restore a built-in cover, or by future picker variants).
-			const allowed = /^covers\/[A-Z]\.jpg$/.test(message.cover) || (raw.entries || []).some(e => e.person === p.id && e.crop === message.cover);
+			const allowed = /^covers\/[A-Z]+\.jpg$/.test(message.cover) || (raw.entries || []).some(e => e.person === p.id && e.crop === message.cover);
 			if (allowed && fs.existsSync(pathMod.join(dataDir, message.cover))) p.cover = message.cover;
 		}
 		p.updatedAt = new Date().toISOString();
@@ -370,6 +382,7 @@ joplin.plugins.register({
 			await joplin.views.panels.onMessage(panel, async message => {
 				if (!message || typeof message !== 'object') return null;
 				if (message.type === 'savePerson') return await savePerson(message);
+				if (message.type === 'getImages') return await getImages(message.paths);
 				if (message.type === 'addFolder') return await addFolder(message);
 				if (message.type === 'renameFolder') return await renameFolder(message);
 				if (message.type === 'deleteFolder') return await deleteFolder(message);

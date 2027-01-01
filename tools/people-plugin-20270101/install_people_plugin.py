@@ -5,7 +5,7 @@ import os, sys, json, shutil, sqlite3, time
 WS = r'D:\工作综合区\joplin-migration'
 PROFILE = r'D:\Program\Joplin\JoplinProfile'
 PLUG = 'local.joplin.people'
-SRC_PLUGIN = os.path.join(WS, 'joplin-plugins', 'people-album', 'local.joplin.people-1.5.0.jpl')
+SRC_PLUGIN = os.path.join(WS, 'joplin-plugins', 'people-album', 'local.joplin.people-1.6.0.jpl')
 SRC_DATA = os.path.join(WS, 'work', 'people-plugin', 'data')
 DB = os.path.join(PROFILE, 'database.sqlite')
 SETTINGS = os.path.join(PROFILE, 'settings.json')

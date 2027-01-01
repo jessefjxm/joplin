@@ -1,9 +1,18 @@
 # 人物相册插件（local.joplin.people）安装/数据工作目录
 
-当前 **v1.5.0**（2027-01-01 晚）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
+当前 **v1.6.0**（2027-01-01 晚）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
 
 
 
+
+
+## v1.6.0 增量（2027-01-01 晚）
+
+- 用户要求：时间线按真实时间戳排序并支持正序/逆序；「只看目标脸」不是 checkbox，要换模式样式；推广到更多日记继续扫脸。
+- 数据快照：用户已在使用 v1.5（22:49 改过：C 游戏角色 hidden=True；F 黄秀丽 cover 改为 `faces/F_09eb6dfde4f649fd9ba9464955f66d05.jpg`；B/D/H hidden，A/E/F 在亲戚，人物数 3 可见/4 已屏蔽）。这些都在扩展流程中保留。
+- 时间线：state.tlAsc=false 默认逆序；entryTimestamp 从 `date` 解析 UTC；timelineEntries sort(timestamp,index)；年份组随 tlAsc。工具栏：`时间 [正序 ↑][逆序 ↓]`、`显示 [只看目标脸][原图 + 框]` 均为 segmented；实测 A 50 条：逆序 2018.12.21→2017.1.13，正序反向；photo 模式 50 个 .pp-photo/0 crops，crop 模式 50 crops。
+- 懒加载：index.buildPayload 只传路径元数据；getImages 消息返回 dataUrl；panel imgTag/data-asset + hydrateAssets + assetCache + inflight；测 HTML len 50,480（原 1.76MB）、侧栏 3 封面、A 墙 51、时间线 50 全部 data:image/jpeg 无占位。`jpl` v1.6.0 102,400 B (before final rebuild); screenshots `v16-timeline.png`, `v16-timeline-asc-photo.png`, `v16-timeline-lazy.png`（可用后两张替换）。
+- 扫脸扩展：`work/face-expand/face_scan_ext.py` 扫描 2017-2018 以外 25 个年份 15,655 个唯一资源（pilot 1,486 跳过），输出 faces_ext_*；JianxiaAI python 3.13 + insightface 0.7.3 源（从回收站复制回 work/face-pilot/libs/insightface-0.7.3）+ buffalo_sc models（从回收站复制）；root 必须传 work/face-pilot（其下 models/buffalo_sc），不是 models 目录否则会尝试下载。CPU 0.1-0.6s/图；CUDA provider 因缺 cublasLt64_12.dll 自动回退 CPU。扫描 2026→2000 年倒序，断点 `out/scan_state.json` 每 200 张。**2027-01-01 23:52 用户要求暂停：已扫到 8400/15655（faces=3001），扫描任务已停；正式 people.json 未应用扩展，仍是 7 人/81 entries；integrate.py 只在 scratch 副本验证。恢复命令/算法见 `work/face-expand/README.md`。**
 
 ## v1.5.0 增量（2027-01-01 晚）
 
