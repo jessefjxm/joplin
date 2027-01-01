@@ -15,7 +15,7 @@
 - 插件：folder-children **1.6.0**（子文件夹卡片注入笔记列表 + 搜索框文件夹匹配）、open-containing-folder 1.0.0、document-colors、image-date-footer **1.4.0**（图片日期/来源脚注条，标题无日期时用 JPEG EXIF 或截图文件夹 dHash 匹配；资源/文件最早时间始终显示，与文件名/EXIF 不一致时双日期以“类型 时间戳”成对、按时间排序；中文类型/来源名使用微软雅黑；删除图片自动清理空脚注；图片前换行输入的文字保持独立段落）、Note list Preview 固定 134px 高度 + 缩略图缓存/生成后刷新；Freehand Drawing 插件汉化与退出确认框紧凑化、Journal 2.7.0 汉化版
 - 富文本：编辑器末尾图片/空段落光标 v9（末尾哨兵只认空块，非空哨兵块后自动补新空行）、空列表项保留、清单复制/粘贴修复、表格 resize 跳变修复、图片批量插入空行、笔记内 `↑`/`↓` 跳转、搜索索引定时自愈、`.crypted` 缓存定时清理、创建副本后自动打开、创建无图副本、顶栏布局预留、图片右键旋转 90° / 笔记区右键菜单图标（`image-rotate-menu`）、复制图片到系统剪贴板（`copy-image-clipboard`：WebP 右键复制回退转换 + Ctrl+C/Cut 写 `image/png`，内部粘贴仍复用原资源）、富文本保存保留行内 span 样式（`preserve-inline-styles`：修复迁移笔记保存时 `font-weight`/`font-family` 等样式丢失）、笔记内图片查看器（`image-viewer`：双击当前笔记图片进入全窗口查看器，←/→ 切换、Delete 移除当前图片，支持 TinyMCE 与 CodeMirror 6 Markdown 编辑器/查看器）
 - 标题栏菜单为自定义 HTML 菜单：菜单悬停即时切换，子菜单/勾选项/快捷键显示保留
-- Android Soft Card：实体手机当前 **v43**（`android-v43/`；插图即转 WebP q85、上传前压缩）；最新候选 **v45**（`android-v45/`；图片一键旋转 90°、阅读模式图片日期脚注、搜索匹配笔记本，并在 v44 卡片元数据之上构建；2027-01-01 中文模拟器实测通过，实体手机待用户确认后安装）。v44 为历史候选（`android-v44/`，卡片右下角图片张数 + 总占用）。历史 v2–v4 仍在 `android-v2/`–`android-v4/`，v5–v45 中间版本与 APK 只在本地工作区保留
+- Android Soft Card：实体手机当前 **v45**（`android-v45/`；图片一键旋转 90°、阅读模式图片日期脚注、搜索匹配笔记本，并在 v44 卡片元数据之上构建；2027-01-01 中文模拟器验证通过，2027-01-01 22:52:08 已同签名覆盖安装到 HUAWEI HBN-AL00，设备端 base.apk SHA-256 `7a5a33fb…f6b29105` 与本地一致、首轮同步完成）。v44（`android-v44/`，卡片右下角图片张数 + 总占用）与 v43（`android-v43/`，插图即转 WebP q85）为历史版本。历史 v2–v4 仍在 `android-v2/`–`android-v4/`，v5–v45 中间版本与 APK 只在本地工作区保留
 
 ## 目录
 
@@ -56,7 +56,7 @@
 - `android-v2/`～`android-v4/`：历史 Android Soft Card 源码补丁与构建说明
 - `android-v43/`：Android Soft Card v43 说明、插图即转 WebP q85 原生源码/JS、构建脚本与真机安装记录（当前手机版本；v42 归档在 `android-v42/`）
 - `android-v44/`：Android Soft Card v44 说明、卡片元数据源码 diff、构建脚本与中文模拟器验证记录（历史候选，已被 v45 取代）；PC→Android 可合入项盘点见 `docs/android-pc-merge-audit-20270101.md`
-- `android-v45/`：Android Soft Card v45 说明、图片旋转/日期脚注/搜索匹配笔记本源码 diff、构建脚本、新原生 `ImageRotator`/`MediaStoreModule` 源码与中文模拟器验证记录（最新候选，实体手机待确认安装）
+- `android-v45/`：Android Soft Card v45 说明、图片旋转/日期脚注/搜索匹配笔记本源码 diff、构建脚本、新原生 `ImageRotator`/`MediaStoreModule` 源码与中文模拟器/真机安装验证记录（当前手机版本）
 - `pc-to-phone-2026-12-22/`：PC profile 转手机可导入档案、adb 直写工具和限制说明
 
 ## 应用 app.asar 补丁

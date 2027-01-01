@@ -5,7 +5,8 @@
 - APK：`joplin-3.7.15-softcard-v45.apk`
 - 大小：186,884,359 字节
 - SHA-256：`7A5A33FB960EA0F8343D83573196EAF38C6695C09122C4BF87D94E39F6B29105`
-- 状态：**中文模拟器 `emulator-5554` 已验证；实体手机尚未安装**（当前手机仍为 v43；v45 含 v43→v44→v45 全部改动，待用户确认后用 `work/android-install-locked.ps1 -AllowPhysical` 同签名覆盖一次）。
+- 状态：**中文模拟器 `emulator-5554` 已验证；实体手机 2027-01-01 22:52:08 已同签名覆盖安装（当前手机版本，原 v43）**。用户确认后通过 `work/android-install-locked.ps1 -Serial 2NP0224613024021 -Apk ...v45.apk -AllowPhysical` 只安装一次；含 v43→v44→v45 全部改动。
+- 真机安装核对：安装前 `lastUpdateTime=2027-01-01 20:05:46`（v43），安装后 `lastUpdateTime=2027-01-01 22:52:08`、`firstInstallTime=2026-12-22 23:15:54` 不变；`pm path` 取出的 `/data/app/.../base.apk` 设备端 SHA-256 = `7a5a33fb960ea0f8343d83573196eaf38c6695c09122c4bf87d94e39f6b29105`，与本地 APK 一致；非 debuggable（`dumpsys` 无 DEBUGGABLE 输出）。启动后 pid 2912 存活、ReactNativeJS 正常、`AndroidRuntime:E` 0 行；列表卡片仍显示 v44 的元数据（首屏 `6 张 / 3.4 MB`）；22:53:04 日志 `Sync: finished: Synchronisation finished [1798815141244]` 且 `Operations completed:` 为空、无同步错误。**未在真机旋转或改动任何正式图片**；真机上的旋转/脚注/搜索交互未逐项操作（同一 APK hash 已在中文 AVD 夹具上逐项验证），真实同步上传新 blob 未验证。证据：`work/android-v45-features-20270101/evidence/phone-v45-install.txt`、`phone-v45-package.txt`、`phone-v45-hash.txt`、`phone-v45-postlaunch.txt`、`phone-v45-sync.txt`。
 - 最终构建于中文 AVD `JoplinTest`（Android 14，`zh-CN`）2027-01-01 22:03:57 通过 `work/android-install-locked.ps1` 覆盖安装：`lastUpdateTime=2027-01-01 22:03:57`，`firstInstallTime=2026-12-24 09:47:34` 未变；设备端 `base.apk` SHA-256 与本地 APK 一致（`work/android-v45-features-20270101/evidence/apk-hash.txt`）。
 
 ## 1. 图片一键旋转 90°（阅读模式，长按图片）
@@ -172,8 +173,8 @@
 - 截图 dHash 匹配未做；无 `EXIF`/无标题日期的资源走资源/文件时间兜底。
 - 旋转会重新编码（JPEG/WebP 每次有损；PNG 无损但文件大小可能变化），EXIF 不保留；APNG/动画 WebP 被拒绝（不丢动画）；所有引用同一资源的笔记会一起变；无撤销。
 - 旋转/脚注只在模拟器的 10 篇测试笔记（9 旧 + 1 新）和 20 个资源（16 旧 + 4 新）上验证；实体手机 11,991 篇/35,841 资源的性能、真实同步上传/E2EE 没有验证。真实同步前建议用户在真机上先对一张小图测试并检查 PC 同步后的图片。
-- **实体手机安装仍待用户确认**。v45 包含 v43→v44→v45 全部改动，建议一次同签名覆盖安装到 v43 手机，命令：
+- **实体手机已安装（2027-01-01 22:52:08）**。v45 含 v43→v44→v45 全部改动，已一次同签名覆盖安装到原 v43 手机，命令：
   `pwsh work/android-install-locked.ps1 -Serial 2NP0224613024021 -Apk modern-card-ui-android-2026-12-23-v45\joplin-3.7.15-softcard-v45.apk -AllowPhysical`
-  安装后核对设备端 `base.apk` SHA-256 = `7A5A33FB960EA0F8343D83573196EAF38C6695C09122C4BF87D94E39F6B29105`、`lastUpdateTime` 更新、`firstInstallTime` 不变。
-- APK 回滚：同签名覆盖安装 v43（当前手机）或 v44（含卡片元数据但不含本页三功能）；三条目仍在原目录。源码回滚：`work/android-v45-features-20270101/backup/` 保存 12 个改动前源文件 + `native__MediaStoreModule.java`/`native__ImageCompressor.java`（本页新增文件删掉/不再引用即可）；恢复 `packages` 后需重新 `buildInjectedJs`、`tsc`、重编 DEX、重建 APK。
-- 清理：构建中间目录 `modern-card-ui-android-2026-12-23-v45/build/`、任务目录里的 `base-v44.apk`/`base-v43-classes.dex` 副本、native 编译的 `.class`/临时 `.tmp`、模拟器 `/sdcard` 与 `/data/local/tmp` 临时文件将在交付前送回收站/删除；保留 APK、README、diff、tools、构建脚本、logs、evidence、testdata、backup、`build-native/dexout/classes.dex`（新 DEX 是重建 v45 必需产物，需保留到后续版本吸收进 BaseApk）。
+  安装后核对设备端 `base.apk` SHA-256 = `7A5A33FB960EA0F8343D83573196EAF38C6695C09122C4BF87D94E39F6B29105`、`lastUpdateTime=2027-01-01 22:52:08`、`firstInstallTime` 不变；详见上方状态与 `evidence/phone-v45-*.txt`。本次真机安装的原因：用户确认要把 v45 装到手机；真机上只验证了安装、启动、列表显示与首轮同步，没有执行任何会改正式数据的旋转操作。
+- APK 回滚：同签名覆盖安装 v43（v45 之前手机版本，`modern-card-ui-android-2026-12-23-v43\...v43.apk`）或 v44（含卡片元数据但不含本页三功能）；两条目仍在原目录。源码回滚：`work/android-v45-features-20270101/backup/` 保存 12 个改动前源文件 + `native__MediaStoreModule.java`/`native__ImageCompressor.java`（本页新增文件删掉/不再引用即可）；恢复 `packages` 后需重新 `buildInjectedJs`、`tsc`、重编 DEX、重建 APK。
+- 清理（已执行）：构建中间目录 `modern-card-ui-android-2026-12-23-v45/build/`（430.9 MB）、任务目录里的 `base-v44.apk`（178.2 MB）/`base-v43-classes.dex` 副本、`build-native/stub-classes` 与 `module-classes` 编译中间目录、`D:\Program\Temp\v45_exif_probe.*` 探针均已送回收站（合计约 609 MB）；模拟器 `/sdcard` 与 `/data/local/tmp` 临时文件已删；AVD 已关闭、Android 锁已释放；真机安装日志中的敏感原始 logcat 未落盘，私密真机截图已送回收站。保留 APK、README、diff、tools、构建脚本、logs、evidence、testdata、backup、`build-native/dexout/classes.dex`（新 DEX 是重建 v45 必需产物，需保留到后续版本吸收进 BaseApk）。
