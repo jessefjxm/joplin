@@ -1,6 +1,14 @@
 # 人物相册插件（local.joplin.people）安装/数据工作目录
 
-当前 **v1.2.0**（2027-01-01 晚）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物。
+当前 **v1.3.0**（2027-01-01 晚）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
+
+
+## v1.3.0 增量（2027-01-01 晚）
+
+- 注入 CSS 隐藏原生标签头（`.sidebar-list-items-wrapper > .sidebar-header-container:not([data-folder-id])`）和原生标签行（`[data-tag-id]` / `[data-type="5"]` `display:none`），只保留底部固定「标签」。滚动到底部验证隐藏 10 行（1 头 + 9 标签），scrollHeight 自适应收缩。
+- 原生「笔记本」头保留 Joplin 原生折叠逻辑（点击切换 aria-expanded，真实点击验证 ▸↔▾），只改外观：高30/rounded/主题色、hover、focus/active accent 2px 外框 + accent-soft 底、icon+文字+gap 8；`::after` 根据 aria-expanded 显示 ▸/▾；`padding-right:58px` 让箭头在原生「折叠全部/新建笔记本」按钮左侧可见。
+- 实机：笔记本展开 + 标签展开时 host 仍固定 y378..939（561 高）；`scrollHeight 3663 / clientHeight 366`；折叠后箭头 ▸；原生标签隐藏。
+- 截图：`joplin-people-v13.png`（最终：顶部统一笔记本折叠头 + 无重复标签 + 底部固定标签/人物），`v13-collapsed.png`（折叠状态）。
 
 ## v1.2.0 交互
 

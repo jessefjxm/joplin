@@ -345,7 +345,17 @@
 			layoutStyle.id = 'joplin-people-sidebar-layout';
 			layoutStyle.textContent = '.folder-and-tag-list{display:flex !important;flex-direction:column !important;min-height:0 !important;overflow:hidden !important;}'
 				+ '.folder-and-tag-list > .item-list.items{position:static !important;flex:1 1 0 !important;min-height:0 !important;height:auto !important;width:100% !important;}'
-				+ '#joplin-people-sidebar-host{flex:0 0 auto !important;}';
+				+ '#joplin-people-sidebar-host{flex:0 0 auto !important;}'
+				// v1.3.0: the native 标签 section is replaced by our pinned 标签 footer.
+				+ '.sidebar-list-items-wrapper > .sidebar-header-container:not([data-folder-id]),.sidebar-list-items-wrapper [data-tag-id],.sidebar-list-items-wrapper [data-type="5"]{display:none !important;}'
+				// v1.3.0: make the native 笔记本 header look and behave like our collapsible headers.
+				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""]{display:flex !important;align-items:center !important;height:30px !important;margin:1px 4px !important;padding:0 58px 0 12px !important;color:var(--mc-text-subtle,#667085) !important;font-size:13px !important;border-radius:var(--mc-radius-sm,8px) !important;outline:none;}'
+				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""]:hover{background:var(--mc-surface-hover,#eef2f8) !important;color:var(--mc-text,#344054) !important;}'
+				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""]:focus,.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""]:focus-visible{background:var(--mc-accent-soft,#e8f0ff) !important;outline:2px solid var(--mc-accent,#2563eb) !important;outline-offset:-2px !important;color:var(--mc-text,#1c2430) !important;}'
+				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""] > div{flex:1 1 auto !important;display:flex !important;align-items:center !important;gap:8px !important;height:100% !important;min-width:0 !important;}'
+				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""] > div > span{color:inherit !important;}'
+				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""]::after{content:"▸";flex:0 0 10px;width:10px;text-align:center;font-size:10px;opacity:.8;margin-left:2px;}'
+				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""][aria-expanded="true"]::after{content:"▾";}';
 			(hostDoc.head || hostDoc.documentElement).appendChild(layoutStyle);
 		}
 		if (sidebarHost && sidebarHost.isConnected && sidebarHost.parentElement === folder) return;
