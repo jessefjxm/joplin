@@ -33,6 +33,7 @@
 		modalKey: null,
 		pageOpen: false,
 		sidebarCollapsed: false,
+		notebookCollapsed: false,
 		names: {},
 		pending: {},
 		descs: {},
@@ -54,6 +55,7 @@
 		const saved = localStorage.getItem('joplinPeopleSelected');
 		if (saved && byId[saved]) state.sel = saved;
 		state.sidebarCollapsed = localStorage.getItem('joplinPeopleSidebarCollapsed') === '1';
+		state.notebookCollapsed = localStorage.getItem('joplinPeopleNotebookCollapsed') === '1';
 		state.tagsExpanded = localStorage.getItem('joplinPeopleTagsExpanded') === '1';
 		state.hiddenExpanded = localStorage.getItem('joplinPeopleHiddenExpanded') === '1';
 		const cf = JSON.parse(localStorage.getItem('joplinPeopleCollapsedFolders') || '{}');
@@ -77,6 +79,8 @@
 	const ICON_TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.3"/></svg>';
 	const ICON_PEOPLE = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.1 3.6-7 8-7s8 2.9 8 7z"/></svg>';
 	const ICON_FOLDER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+	const ICON_NOTEBOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3H19v17H7.5A1.5 1.5 0 0 0 6 21.5z"/><path d="M6 18.5A1.5 1.5 0 0 1 7.5 17H19"/></svg>';
+	const ICON_COLLAPSEALL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8.5 11.5L12 15l3.5-3.5"/></svg>';
 
 	const SIDEBAR_CSS = `
 :host { all: initial; display: block; width: 100%; font-family: Roboto, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
@@ -158,6 +162,8 @@
 
 	let pageHost = null, pageRoot = null, pageApp = null;
 	let sidebarHost = null, sidebarRoot = null;
+	let notebookHost = null, notebookRoot = null;
+	let tagCollapseAttempted = false;
 
 	function esc(s) {
 		return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -338,39 +344,135 @@
 		if (!hostDoc.body) return;
 		const folder = hostDoc.querySelector('.folder-and-tag-list');
 		if (!folder) return;
-		// Make the sidebar a two-row layout: notebook/tag tree scrolls in the upper row,
-		// while our pinned 标签 + 人物 footer is always the last row at the bottom.
+		// v1.4.0 layout: fixed custom 笔记本 header (outside the virtualized scroller),
+		// scrollable native notebook tree, fixed 标签/人物 footer. The native notebook
+		// header and tag header remain in the tree only as invisible 30px sizing rows,
+		// overlapped by the custom header / footer so the virtualizer height stays stable
+		// (no flicker) and there is no empty band above the footer.
 		if (!hostDoc.getElementById('joplin-people-sidebar-layout')) {
 			const layoutStyle = hostDoc.createElement('style');
 			layoutStyle.id = 'joplin-people-sidebar-layout';
 			layoutStyle.textContent = '.folder-and-tag-list{display:flex !important;flex-direction:column !important;min-height:0 !important;overflow:hidden !important;}'
-				+ '.folder-and-tag-list > .item-list.items{position:static !important;flex:1 1 0 !important;min-height:0 !important;height:auto !important;width:100% !important;}'
-				+ '#joplin-people-sidebar-host{flex:0 0 auto !important;}'
-				// v1.3.0: the native 标签 section is replaced by our pinned 标签 footer.
-				+ '.sidebar-list-items-wrapper > .sidebar-header-container:not([data-folder-id]),.sidebar-list-items-wrapper [data-tag-id],.sidebar-list-items-wrapper [data-type="5"]{display:none !important;}'
-				// v1.3.0: make the native 笔记本 header look and behave like our collapsible headers.
-				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""]{display:flex !important;align-items:center !important;height:30px !important;margin:1px 4px !important;padding:0 58px 0 12px !important;color:var(--mc-text-subtle,#667085) !important;font-size:13px !important;border-radius:var(--mc-radius-sm,8px) !important;outline:none;}'
-				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""]:hover{background:var(--mc-surface-hover,#eef2f8) !important;color:var(--mc-text,#344054) !important;}'
-				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""]:focus,.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""]:focus-visible{background:var(--mc-accent-soft,#e8f0ff) !important;outline:2px solid var(--mc-accent,#2563eb) !important;outline-offset:-2px !important;color:var(--mc-text,#1c2430) !important;}'
-				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""] > div{flex:1 1 auto !important;display:flex !important;align-items:center !important;gap:8px !important;height:100% !important;min-width:0 !important;}'
-				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""] > div > span{color:inherit !important;}'
-				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""]::after{content:"▸";flex:0 0 10px;width:10px;text-align:center;font-size:10px;opacity:.8;margin-left:2px;}'
-				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""][aria-expanded="true"]::after{content:"▾";}';
+				+ '.folder-and-tag-list > #joplin-people-notebook-host{flex:0 0 auto !important;height:30px !important;width:100% !important;position:relative !important;z-index:29 !important;}'
+				+ '.folder-and-tag-list > .item-list.items{position:static !important;flex:1 1 0 !important;min-height:0 !important;height:auto !important;width:100% !important;margin-top:-30px !important;padding-top:0 !important;}'
+				+ '#joplin-people-sidebar-host{flex:0 0 auto !important;margin-top:-30px !important;position:relative !important;z-index:30 !important;}'
+				// Hide native header rows visually but keep their 30px height in the virtual list.
+				+ '.sidebar-list-items-wrapper > .sidebar-header-container[data-folder-id=""],.sidebar-list-items-wrapper > .sidebar-header-container:not([data-folder-id]),.sidebar-list-items-wrapper [data-tag-id],.sidebar-list-items-wrapper [data-type="5"]{visibility:hidden !important;pointer-events:none !important;}'
+				// Native top-right buttons are replaced by buttons inside our fixed header.
+				+ '.folder-and-tag-list .sidebar-header-button{display:none !important;}'
+				// When our 笔记本 group is collapsed, hide the whole native tree; footer stays at bottom.
+				+ '.jpc-notebooks-collapsed .folder-and-tag-list > .item-list.items{display:none !important;}'
+				+ '.jpc-notebooks-collapsed .folder-and-tag-list > #joplin-people-sidebar-host{margin-top:auto !important;}';
 			(hostDoc.head || hostDoc.documentElement).appendChild(layoutStyle);
 		}
-		if (sidebarHost && sidebarHost.isConnected && sidebarHost.parentElement === folder) return;
-		if (sidebarHost && sidebarHost.parentNode) sidebarHost.parentNode.removeChild(sidebarHost);
-		sidebarHost = hostDoc.createElement('div');
-		sidebarHost.id = 'joplin-people-sidebar-host';
-		sidebarHost.style.cssText = 'display:block;width:100%;flex:0 0 auto;';
-		folder.appendChild(sidebarHost);
-		sidebarRoot = sidebarHost.attachShadow({ mode: 'open' });
-		sidebarHost.addEventListener('click', onSidebarClick);
-		// Listen inside the shadow root: events retarget to the host on the outside, which
-		// would hide ev.target (needed to read the folder input / row keyboard events).
-		sidebarRoot.addEventListener('input', onSidebarInput);
-		sidebarRoot.addEventListener('keydown', onSidebarKeyDown);
-		renderSidebar();
+		if (!notebookHost || !notebookHost.isConnected || notebookHost.parentElement !== folder) {
+			if (notebookHost && notebookHost.parentNode) notebookHost.parentNode.removeChild(notebookHost);
+			notebookHost = hostDoc.createElement('div');
+			notebookHost.id = 'joplin-people-notebook-host';
+			notebookHost.style.cssText = 'display:block;width:100%;flex:0 0 auto;height:30px;';
+			folder.insertBefore(notebookHost, folder.firstChild);
+			notebookRoot = notebookHost.attachShadow({ mode: 'open' });
+			notebookHost.addEventListener('click', onNotebookClick);
+			renderNotebookHeader();
+		}
+		if (!sidebarHost || !sidebarHost.isConnected || sidebarHost.parentElement !== folder) {
+			if (sidebarHost && sidebarHost.parentNode) sidebarHost.parentNode.removeChild(sidebarHost);
+			sidebarHost = hostDoc.createElement('div');
+			sidebarHost.id = 'joplin-people-sidebar-host';
+			sidebarHost.style.cssText = 'display:block;width:100%;flex:0 0 auto;';
+			folder.appendChild(sidebarHost);
+			sidebarRoot = sidebarHost.attachShadow({ mode: 'open' });
+			sidebarHost.addEventListener('click', onSidebarClick);
+			// Listen inside the shadow root: events retarget to the host on the outside, which
+			// would hide ev.target (needed to read the folder input / row keyboard events).
+			sidebarRoot.addEventListener('input', onSidebarInput);
+			sidebarRoot.addEventListener('keydown', onSidebarKeyDown);
+			renderSidebar();
+		}
+		applyNotebookCollapsed();
+	}
+
+	function applyNotebookCollapsed() {
+		hostDoc.documentElement.classList.toggle('jpc-notebooks-collapsed', !!state.notebookCollapsed);
+	}
+
+	function renderNotebookHeader() {
+		if (!notebookRoot) return;
+		const NB_CSS = '\n.jpnb{display:block;width:100%;height:30px;background:var(--mc-surface-muted,#edf1f7);}'
+			+ '.jpnb .jps-headrow{padding:0 4px 0 0;gap:0;height:30px;}'
+			+ '.jpnb .jps-header{margin:0;height:30px;}'
+			+ '.jpnb .jps-add{width:26px;flex-basis:26px;height:24px;display:inline-flex;align-items:center;justify-content:center;}'
+			+ '.jpnb .jps-add svg{width:15px;height:15px;display:block;}';
+		notebookRoot.innerHTML = '<style>' + SIDEBAR_CSS + NB_CSS + '</style>'
+			+ '<div class="jpnb"><div class="jps-headrow">'
+			+ '<button type="button" class="jps-header" data-nb-toggle aria-expanded="' + (!state.notebookCollapsed) + '">'
+			+ '<span class="jps-ic">' + ICON_NOTEBOOK + '</span><span class="jps-title">笔记本</span><span class="jps-chev">' + (state.notebookCollapsed ? '▸' : '▾') + '</span></button>'
+			+ '<button type="button" class="jps-add" data-nb-all title="折叠 / 展开所有笔记本" aria-label="折叠或展开所有笔记本">' + ICON_COLLAPSEALL + '</button>'
+			+ '<button type="button" class="jps-add" data-nb-new title="新建笔记本" aria-label="新建笔记本">＋</button>'
+			+ '</div></div>';
+	}
+
+	function onNotebookClick(ev) {
+		const path = ev.composedPath ? ev.composedPath() : [];
+		let t = null;
+		for (const el of path) { if (el && el.dataset && (el.dataset.nbToggle !== undefined || el.dataset.nbAll !== undefined || el.dataset.nbNew !== undefined)) { t = el; break; } }
+		if (!t) return;
+		if (t.dataset.nbToggle !== undefined) {
+			state.notebookCollapsed = !state.notebookCollapsed;
+			try { localStorage.setItem('joplinPeopleNotebookCollapsed', state.notebookCollapsed ? '1' : '0'); } catch (e) {}
+			applyNotebookCollapsed();
+			renderNotebookHeader();
+			return;
+		}
+		if (t.dataset.nbAll !== undefined) {
+			const b = hostDoc.querySelector('.folder-and-tag-list .sidebar-header-button.-collapseall');
+			if (b) b.click();
+			return;
+		}
+		if (t.dataset.nbNew !== undefined) {
+			const b = hostDoc.querySelector('.folder-and-tag-list .sidebar-header-button.-newfolder');
+			if (b) b.click();
+			return;
+		}
+	}
+
+	// The native sidebar still wants to render its own 标签 header (default expanded,
+	// with 9 tag rows). Keep it collapsed via its own HeaderItem React callback so the
+	// hidden row costs only 30px (covered by the footer overlap) instead of 300px.
+	function candidateSidebarItems() {
+		const seeds = [hostDoc.querySelector('.folder-and-tag-list .item-list.items'), hostDoc.querySelector('.folder-and-tag-list')];
+		const lists = [];
+		for (const seed of seeds) {
+			if (!seed) continue;
+			const fk = Object.keys(seed).find(k => k.startsWith('__reactFiber'));
+			if (!fk) continue;
+			let f = seed[fk];
+			for (const root of [f, f && f.alternate]) {
+				let cur = root;
+				for (let i = 0; i < 18 && cur; i++, cur = cur.return) {
+					const p = cur.memoizedProps;
+					if (p && typeof p === 'object' && Array.isArray(p.items) && typeof p.itemRenderer === 'function') { lists.push(p.items); break; }
+				}
+			}
+		}
+		return lists;
+	}
+	function ensureNativeTagsCollapsed() {
+		if (tagCollapseAttempted) return;
+		const lists = candidateSidebarItems();
+		if (!lists.length) return;
+		for (const items of lists) {
+			if (items.some(it => it && it.kind === 'tag')) {
+				const header = items.find(it => it && it.kind === 'header' && it.id === 'tagHeader');
+				if (header && typeof header.onClick === 'function') {
+					tagCollapseAttempted = true;
+					try { header.onClick(header.id); } catch (e) {}
+				}
+				return;
+			}
+		}
+		// All candidate lists are already collapsed (or empty).
+		tagCollapseAttempted = true;
 	}
 
 	function folderById(fid) { return state.folders.find(f => f.id === fid) || null; }
@@ -676,6 +778,7 @@
 	function tick() {
 		try {
 			ensureSidebar();
+			ensureNativeTagsCollapsed();
 			if (state.pageOpen) {
 				if (!pageHost || !pageHost.isConnected) { ensurePageHost(); render(); }
 				positionPage();

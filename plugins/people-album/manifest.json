@@ -2,7 +2,7 @@
   "manifest_version": 1,
   "id": "local.joplin.people",
   "app_min_version": "3.7.0",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "name": "人物相册",
   "description": "人物插件列表 + Picasa 照片墙（默认）/ 时间线。读取本地人脸索引与缩略图缓存，原照片仍引用 Joplin 资源，不复制；可编辑人物描述并跳转原日记。",
   "author": "Local",

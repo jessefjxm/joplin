@@ -1,7 +1,18 @@
 # 人物相册插件（local.joplin.people）安装/数据工作目录
 
-当前 **v1.3.0**（2027-01-01 晚）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
+当前 **v1.4.0**（2027-01-01 晚）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
 
+
+
+## v1.4.0 增量（2027-01-01 晚，修固定标题/频闪/空白）
+
+- 自定义固定 `#joplin-people-notebook-host`（Shadow DOM，30px，`.folder-and-tag-list` 首个子项）：同款「笔记本」折叠头（图标/文字/▸▾/焦点蓝框）+ 右侧两个按钮：折叠展开全部（点隐藏原生 `-collapseall`，即 toggleAllFolders）+ 新建笔记本（点隐藏原生 `-newfolder`，打开原生对话框，已实测取消无变更）。
+- 原生笔记本头/标签头与标签行改为 `visibility:hidden` 保留行高；列表 `margin-top:-30px` 与自定义标题栏重叠隐藏原生笔记本头；底部 host `margin-top:-30px` 盖住隐藏 tag 头。不再 display:none 虚拟化行（消除频闪根因）。
+- 启动 `ensureNativeTagsCollapsed()` 经 React fiber 拿 `ItemList.items` 的 tagHeader.onClick 把全局 `tagHeaderIsExpanded` 设为 false（只在需要时调一次）；实测先设 true（DB 1、scrollHeight 3633）→ 重启 → 插件回调后 DB 0、visTags 0、scrollHeight 3394。
+- 笔记本折叠：`data-nb-toggle` 切 `jpc-notebooks-collapsed` 类 → 列表 display:none、底部 host margin-top:auto 贴底、箭头 ▸/▾、再展开恢复；不改变 Joplin 原生 folderHeaderIsExpanded。
+- 实测布局（1920）：nb y38..68 固定；滚动 1100 时 nbTop=38，底部 host top=584/bottom=907（当时 folder 869）。滚到底 scrollTop 2778, scrollHeight 3354, clientHeight 576；hostTop-8 = 回收站，无空白；12 次×250ms 采样 st2747/sh3355/ch608/wH3352 稳定不振荡。
+- 截图：`joplin-people-v14-fixed.png`（滚动中固定标题 + focus）、`joplin-people-v14-bottom.png`（滚到底紧贴底部栏）、`v14-collapsed.png`（折叠笔记本时）。
+- 注意：Joplin 同步/启动中，隐藏 panel webview 的 `__joplinPeopleLoaded` 可能 30~60 秒后才就绪（本次一次等了约 50s），不是插件崩溃；最终正常重启日志 22:10:19 / onStart 934ms，仅 41184。
 
 ## v1.3.0 增量（2027-01-01 晚）
 
