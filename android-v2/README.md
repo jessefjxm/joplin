@@ -170,7 +170,7 @@ node .yarn\releases\yarn-4.16.0.cjs workspace @joplin/app-mobile tsc
 node .yarn\releases\yarn-4.16.0.cjs eslint --quiet packages/app-mobile/components/NoteItem.tsx packages/app-mobile/components/NoteList.tsx packages/app-mobile/components/NoteListLayout.ts packages/app-mobile/components/NoteListPreview.ts packages/app-mobile/components/FolderCards.tsx packages/app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/ImportProfileButton.tsx packages/app-mobile/components/screens/ConfigScreen/NoteExportSection/utils/importProfile.ts
 
 # 在 modern-card-ui-android-2026-12-22 中
-.\build-apk.ps1 -SourceDir D:\joplin-android-build -OutputApk .\joplin-3.7.15-softcard-v2.apk
+.\build-apk.ps1 -SourceDir D:\工作综合区\joplin-migration\work\joplin-android-3.7.15 -OutputApk .\joplin-3.7.15-softcard-v2.apk
 ```
 
 首次准备依赖时给 `build-apk.ps1` 加 `-Prepare`（依赖已安装时只需要上面的 tsc + 打包）。`build-apk.ps1` 和 `tools/patch-apk.py` 已复制到本目录；`build-apk.ps1` 的签名口令仍引用本机 `work\modern-card-ui\signing\`，不随交付目录分发。

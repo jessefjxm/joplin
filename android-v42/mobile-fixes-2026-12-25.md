@@ -8,7 +8,7 @@
 4. 插入图片后有时突然卡住，可在日记里上下拖动但点按钮无反应，约一分钟后一次性弹出一堆 UI 响应（插入附件、查看图片等）。
 
 当前手机：HUAWEI HBN-AL00，Android 12，`zh-Hans-CN`，已装 v42（2026-12-25 20:20:44；base.apk SHA-256 `22028a1d…` 与交付 APK 一致）。
-工作区源树：`work/joplin-android-3.7.15`（与 `D:\joplin-android-build` 是同一个 junction）。全程持有 Android 锁（`session-e1682ef7-...`），完成后释放。
+工作区源树：`work/joplin-android-3.7.15`（构建脚本已直接使用该工作区路径；原 D 盘 Junction 已于 2027-01-01 删除）。全程持有 Android 锁（`session-e1682ef7-...`），完成后释放。
 
 ## 排查结论
 

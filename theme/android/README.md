@@ -70,10 +70,10 @@
   node .yarn\releases\yarn-4.16.0.cjs workspace @joplin/app-mobile tsc
   node .yarn\releases\yarn-4.16.0.cjs workspaces foreach --worktree --parallel --interlaced --jobs 2 run tsc
   # 3) Metro + Hermes + 替换 APK + 对齐 + 签名
-  .\build-apk.ps1 -SourceDir D:\joplin-android-build
+  .\build-apk.ps1 -SourceDir D:\工作综合区\joplin-migration\work\joplin-android-3.7.15
   ```
 
-- `build-apk.ps1 -Prepare` 可以重新执行第 1、2 步；默认只做第 3 步。当前 `D:\joplin-android-build` 是指向 `work\joplin-android-3.7.15` 的 ASCII junction。
+- `build-apk.ps1 -Prepare` 可以重新执行第 1、2 步；默认只做第 3 步。当前 `build-apk.ps1` 默认直接指向工作区源码 `D:\工作综合区\joplin-migration\work\joplin-android-3.7.15`（2027-01-01 起 D 盘根目录的 `D:\joplin-android-build` Junction 已删除）。
 - 本机 Android SDK 在 `D:\Program\Android\Sdk`（platforms/android-36、build-tools/36.0.0），JDK 17 在 `C:\Program Files\Java\jdk-17`。
 - 在干净的上游源码上应用补丁：在源码根运行 `git apply source-patch.diff`（补丁按上游 tag `v3.7.15` 生成），然后安装依赖并执行上面的构建流程。
 

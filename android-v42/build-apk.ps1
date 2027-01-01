@@ -1,5 +1,5 @@
 param(
-  [string]$SourceDir = 'D:\joplin-android-build',
+  [string]$SourceDir = 'D:\工作综合区\joplin-migration\work\joplin-android-3.7.15',
   [string]$BaseApk = 'D:\工作综合区\joplin-migration\modern-card-ui-android-2026-12-23-v41\joplin-3.7.15-softcard-v41.apk',
   [string]$Workspace = 'D:\工作综合区\joplin-migration',
   [string]$Keystore = 'D:\工作综合区\joplin-migration\work\modern-card-ui\signing\modern-card.p12',

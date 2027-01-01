@@ -95,14 +95,14 @@
 
 ## 构建记录
 
-源码树：`work/joplin-android-3.7.15/`（经 `D:\joplin-android-build` Junction 使用）。
+源码树：`work/joplin-android-3.7.15/`（`build-apk.ps1` 默认直接使用工作区路径 `D:\工作综合区\joplin-migration\work\joplin-android-3.7.15`；2027-01-01 起不再有 D 盘 Junction）。
 
 ```powershell
 # 在 work\joplin-android-3.7.15
 node .yarn\releases\yarn-4.16.0.cjs workspace @joplin/app-mobile tsc
 
 # 在 modern-card-ui-android-2026-12-22-v3
-.\build-apk.ps1 -SourceDir D:\joplin-android-build `
+.\build-apk.ps1 -SourceDir D:\工作综合区\joplin-migration\work\joplin-android-3.7.15 `
   -BaseApk D:\工作综合区\joplin-migration\modern-card-ui-android-2026-12-22\joplin-3.7.15-softcard-v2.apk `
   -OutputApk .\joplin-3.7.15-softcard-v3.apk
 ```

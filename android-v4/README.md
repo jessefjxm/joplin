@@ -51,7 +51,7 @@
 node .yarn\releases\yarn-4.16.0.cjs workspace @joplin/app-mobile tsc
 
 # 在 modern-card-ui-android-2026-12-22-v4
-.\build-apk.ps1 -SourceDir D:\joplin-android-build `
+.\build-apk.ps1 -SourceDir D:\工作综合区\joplin-migration\work\joplin-android-3.7.15 `
   -BaseApk D:\工作综合区\joplin-migration\modern-card-ui-android-2026-12-22-v3\joplin-3.7.15-softcard-v3.apk `
   -OutputApk .\joplin-3.7.15-softcard-v4.apk
 ```
