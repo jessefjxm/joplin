@@ -1,0 +1,1495 @@
+--- a/packages/app-mobile/components/NoteListPreview.ts
++++ b/packages/app-mobile/components/NoteListPreview.ts
+@@ -415,3 +415,11 @@
+ 	}
+ 	pendingCacheKeysByResource.clear();
+ };
++
++// A resource blob can change without the note's updated_time changing (for
++// example after rotating an image). Drop the cached previews so mounted cards
++// reload their excerpt thumbnail and size stats with the new resource timestamp.
++export const invalidateNoteListPreviewCache = () => {
++	previewCache.clear();
++	for (const key of Array.from(subscribers.keys())) notifyPreviewChanged(key);
++};
+--- a/packages/app-mobile/components/NoteBodyViewer/hooks/useOnResourceLongPress.ts
++++ b/packages/app-mobile/components/NoteBodyViewer/hooks/useOnResourceLongPress.ts
+@@ -8,16 +8,18 @@
+ import shareFile from '../../../utils/shareFile';
+ import Logger from '@joplin/utils/Logger';
+ import { DialogContext } from '../../DialogManager';
++import { rotateResourceImage, supportsImageRotation } from '../../../utils/image/rotateResourceImage';
+ 
+ const logger = Logger.create('useOnResourceLongPress');
+ 
+ interface Callbacks {
+ 	onJoplinLinkClick: (link: string)=> void;
+ 	onRequestEditResource: (message: string)=> void;
++	onResourceUpdated?: (resourceId: string)=> void;
+ }
+ 
+ export default function useOnResourceLongPress(callbacks: Callbacks) {
+-	const { onJoplinLinkClick, onRequestEditResource } = callbacks;
++	const { onJoplinLinkClick, onRequestEditResource, onResourceUpdated } = callbacks;
+ 
+ 	const dialogManager = useContext(DialogContext);
+ 
+@@ -41,6 +43,10 @@
+ 			if (mime && isEditableResource(mime)) {
+ 				actions.push({ text: _('Edit'), id: 'edit' });
+ 			}
++			if (mime && supportsImageRotation(mime)) {
++				actions.push({ text: _('Rotate left 90°'), id: 'rotate-left' });
++				actions.push({ text: _('Rotate right 90°'), id: 'rotate-right' });
++			}
+ 			actions.push({ text: _('Share'), id: 'share' });
+ 
+ 			const action = await dialogManager.showMenu(name, actions);
+@@ -52,10 +58,18 @@
+ 				await shareFile(fileToShare, resource.mime);
+ 			} else if (action === 'edit') {
+ 				onRequestEditResource(`edit:${resourceId}`);
++			} else if (action === 'rotate-left' || action === 'rotate-right') {
++				try {
++					await rotateResourceImage(resource, action === 'rotate-right');
++					onResourceUpdated?.(resourceId);
++				} catch (error) {
++					logger.warn(`Could not rotate image ${resourceId}: ${error?.message || error}`);
++					await shim.showErrorDialog(_('Could not rotate image: %s', error?.message || String(error)));
++				}
+ 			}
+ 		} catch (e) {
+ 			logger.error('Could not handle link long press', e);
+ 			void shim.showErrorDialog(`An error occurred, check log for details: ${e}`);
+ 		}
+-	}, [onJoplinLinkClick, onRequestEditResource, dialogManager]);
++	}, [onJoplinLinkClick, onRequestEditResource, onResourceUpdated, dialogManager]);
+ }
+--- a/packages/app-mobile/components/NoteBodyViewer/NoteBodyViewer.tsx
++++ b/packages/app-mobile/components/NoteBodyViewer/NoteBodyViewer.tsx
+@@ -39,6 +39,7 @@
+ 	noteHash: string;
+ 	onCheckboxChange?: HandleMessageCallback;
+ 	onRequestEditResource?: HandleMessageCallback;
++	onResourceUpdated?: (resourceId: string)=> void;
+ 	onMarkForDownload?: OnMarkForDownloadCallback;
+ 	onScroll: OnScrollCallback;
+ 	onLoadEnd?: ()=> void;
+@@ -83,6 +84,7 @@
+ 		{
+ 			onJoplinLinkClick,
+ 			onRequestEditResource: props.onRequestEditResource,
++			onResourceUpdated: props.onResourceUpdated,
+ 		},
+ 	);
+ 
+--- a/packages/app-mobile/components/NoteBodyViewer/hooks/useRerenderHandler.ts
++++ b/packages/app-mobile/components/NoteBodyViewer/hooks/useRerenderHandler.ts
+@@ -6,6 +6,7 @@
+ import { RendererControl, RenderOptions } from '../../../contentScripts/rendererBundle/types';
+ import Resource from '@joplin/lib/models/Resource';
+ import useAsyncEffect from '@joplin/lib/hooks/useAsyncEffect';
++import buildImageDateMeta from '../imageDateMeta';
+ 
+ 
+ export interface ResourceInfo {
+@@ -71,6 +72,16 @@
+ 
+ const useRerenderHandler = (props: Props) => {
+ 	const resourceDownloadRerenderCounter = useResourceLoadCounter(props.noteResources);
++	const [imageDateMeta, setImageDateMeta] = useState<Record<string, string>>({});
++	useEffect(() => {
++		let cancelled = false;
++		void buildImageDateMeta(props.noteResources).then(meta => {
++			if (!cancelled) setImageDateMeta(meta);
++		}).catch(() => {
++			if (!cancelled) setImageDateMeta({});
++		});
++		return () => { cancelled = true; };
++	}, [props.noteResources]);
+ 	useEffect(() => {
+ 		// Whenever a resource state changes, for example when it goes from "not downloaded" to "downloaded", the "noteResources"
+ 		// props changes, thus triggering a render. The **content** of this noteResources array however is not changed because
+@@ -101,7 +112,7 @@
+ 	const effectDependencies = [
+ 		props.noteBody, props.noteMarkupLanguage, props.renderer, props.highlightedKeywords,
+ 		props.noteHash, props.noteResources, props.themeId, props.paddingBottom, resourceDownloadRerenderCounter,
+-		props.fontSize, props.showNoteLinkIcon,
++		props.fontSize, props.showNoteLinkIcon, imageDateMeta,
+ 	];
+ 	const previousDeps = usePrevious(effectDependencies, []);
+ 	const changedDeps = effectDependencies.reduce((accum: Record<number, boolean>, dependency: unknown, index: number) => {
+@@ -131,6 +142,7 @@
+ 			},
+ 			highlightedKeywords: props.highlightedKeywords,
+ 			resources: props.noteResources,
++			imageDateMeta,
+ 			pluginAssetContainerSelector: '#joplin-container-pluginAssetsContainer',
+ 			removeUnusedPluginAssets: true,
+ 
+--- a/packages/app-mobile/components/screens/Note/Note.tsx
++++ b/packages/app-mobile/components/screens/Note/Note.tsx
+@@ -1977,6 +1977,10 @@
+ 							onCheckboxChange={this.onBodyViewerCheckboxChange}
+ 							onMarkForDownload={this.onMarkForDownload}
+ 							onRequestEditResource={this.onEditResource}
++							onResourceUpdated={(resourceId: string) => {
++								const resource = this.state.noteResources[resourceId]?.item;
++								if (resource) void this.refreshResource(resource);
++							}}
+ 							onScroll={this.onBodyViewerScroll}
+ 							initialScrollPercent={this.lastBodyScroll}
+ 						/>
+--- a/packages/app-mobile/contentScripts/rendererBundle/types.ts
++++ b/packages/app-mobile/contentScripts/rendererBundle/types.ts
+@@ -57,6 +57,9 @@
+ 	themeId: number;
+ 	highlightedKeywords: string[];
+ 	resources: ResourceInfos;
++	// Precomputed read-only image date captions (resourceId -> text), shown in
++	// the note viewer under each image. Empty/absent on non-Android platforms.
++	imageDateMeta?: Record<string, string>;
+ 	themeOverrides: Record<string, string|number>;
+ 
+ 	// If null, plugin assets will not be added to the document.
+--- a/packages/app-mobile/contentScripts/rendererBundle/useWebViewSetup.ts
++++ b/packages/app-mobile/contentScripts/rendererBundle/useWebViewSetup.ts
+@@ -19,6 +19,7 @@
+ import uuid from '@joplin/lib/uuid';
+ import AsyncActionQueue from '@joplin/lib/AsyncActionQueue';
+ import resolvePathWithinDir from '@joplin/lib/utils/resolvePathWithinDir';
++import { imageDateFooterCss } from './imageDateFooterCss';
+ 
+ const logger = Logger.create('renderer/useWebViewSetup');
+ 
+@@ -337,7 +338,7 @@
+ 		return {
+ 			api: rendererControl,
+ 			pageSetup: {
+-				css: `${css} ${editPopupCss} ${checklistTableCss}`,
++				css: `${css} ${editPopupCss} ${checklistTableCss} ${imageDateFooterCss}`,
+ 				js: injectedJs,
+ 			},
+ 			webViewEventHandlers: {
+--- a/packages/app-mobile/contentScripts/rendererBundle/contentScript/Renderer.ts
++++ b/packages/app-mobile/contentScripts/rendererBundle/contentScript/Renderer.ts
+@@ -6,6 +6,7 @@
+ import { ExtraContentScript } from '@joplin/lib/services/plugins/utils/loadContentScripts';
+ import { PluginOptions } from '@joplin/renderer/MarkupToHtml';
+ import afterFullPageRender from './utils/afterFullPageRender';
++import { applyImageDateFooters } from './utils/imageDateFooters';
+ 
+ export interface RendererSetupOptions {
+ 	settings: ForwardedJoplinSettings;
+@@ -18,6 +19,7 @@
+ 	theme: string;
+ 	highlightedKeywords: string[];
+ 	resources: ResourceInfos;
++	imageDateMeta?: Record<string, string>;
+ 	codeTheme: string;
+ 	noteHash: string;
+ 	initialScrollPercent: number;
+@@ -209,6 +211,7 @@
+ 
+ 		if (contentContainer) {
+ 			contentContainer.innerHTML = html;
++			applyImageDateFooters(contentContainer, settings.imageDateMeta);
+ 		}
+ 
+ 		afterFullPageRender(this.setupOptions_, settings);
+--- a/packages/app-mobile/components/screens/SearchScreen/index.tsx
++++ b/packages/app-mobile/components/screens/SearchScreen/index.tsx
+@@ -16,6 +16,8 @@
+ import { getTrashFolderId } from '@joplin/lib/services/trash';
+ import { FolderEntity } from '@joplin/lib/services/database/types';
+ import { getUserPreference, loadUserPreferences, setUserPreference } from '../../../utils/userPreferences';
++import MatchedFolders from './MatchedFolders';
++import { findMatchingFolders, FolderSearchMatch } from './folderSearch';
+ 
+ interface Props {
+ 	themeId: number;
+@@ -87,6 +89,7 @@
+ 	}, [props.folders, props.selectedFolderId]);
+ 
+ 	const effectiveScope = scope === 'folder' && originFolder ? 'folder' : 'global';
++	const matchingFolders = useMemo(() => findMatchingFolders(props.folders, query), [props.folders, query]);
+ 
+ 	const toggleScope = useCallback(() => {
+ 		if (!originFolder) return;
+@@ -109,6 +112,12 @@
+ 	const clearButton_press = useCallback(() => {
+ 		setQuery('');
+ 	}, []);
++
++	const openMatchedFolder = useCallback((folder: FolderSearchMatch) => {
++		setQuery('');
++		props.dispatch({ type: 'SEARCH_QUERY', query: '' });
++		props.dispatch({ type: 'NAV_GO', routeName: 'Notes', folderId: folder.id });
++	}, [props.dispatch]);
+ 
+ 	const onHighlightedWordsChange = useCallback((words: (ComplexTerm | string)[]) => {
+ 		props.dispatch({
+@@ -141,6 +150,12 @@
+ 					onClearButtonPress={clearButton_press}
+ 					placeholder={_('Search notes, notebooks...')}
+ 				/>
++				{query.trim() && matchingFolders.length ? <MatchedFolders
++					matches={matchingFolders}
++					query={query}
++					themeId={props.themeId}
++					onFolderPress={openMatchedFolder}
++				/> : null}
+ 				<SearchResults
+ 					query={query}
+ 					paused={paused}
+--- a/packages/lib/locales/zh_CN.json
++++ b/packages/lib/locales/zh_CN.json
+@@ -1432,6 +1432,42 @@
+ 	],
+ 	"%d images": [
+ 		"%d 张"
++	],
++	"Rotate left 90°": [
++		"向左旋转 90°"
++	],
++	"Rotate right 90°": [
++		"向右旋转 90°"
++	],
++	"This image type does not support rotation.": [
++		"此图片类型不支持旋转。"
++	],
++	"Could not rotate image: %s": [
++		"无法旋转图片：%s"
++	],
++	"Image is too large to rotate.": [
++		"图片太大，无法旋转。"
++	],
++	"Could not decode the image.": [
++		"无法解码图片。"
++	],
++	"Could not save the rotated image.": [
++		"无法保存旋转后的图片。"
++	],
++	"Could not rotate the image on this device.": [
++		"此设备无法旋转图片。"
++	],
++	"Image is not downloaded yet.": [
++		"图片尚未下载，无法旋转。"
++	],
++	"Could not rotate the image.": [
++		"无法旋转图片。"
++	],
++	"unknown error": [
++		"未知错误"
++	],
++	"Matching notebooks": [
++		"匹配的笔记本"
+ 	],
+ 	"Duplicate line": [
+ 		"原地复制行"
+--- a/packages/app-mobile/utils/image/rotateResourceImage.ts
++++ b/packages/app-mobile/utils/image/rotateResourceImage.ts
+@@ -0,0 +1,90 @@
++import { _ } from '@joplin/lib/locale';
++import Resource from '@joplin/lib/models/Resource';
++import { ResourceEntity } from '@joplin/lib/services/database/types';
++import shim from '@joplin/lib/shim';
++import Logger from '@joplin/utils/Logger';
++import { NativeModules, Platform } from 'react-native';
++import { invalidateNoteListPreviewCache } from '../../components/NoteListPreview';
++
++const logger = Logger.create('rotateResourceImage');
++
++const supportedMimes = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
++
++interface NativeRotationResult {
++	rotated?: boolean;
++	reason?: string;
++	width?: number;
++	height?: number;
++	outWidth?: number;
++	outHeight?: number;
++	bytes?: number;
++	format?: string;
++}
++
++export const supportsImageRotation = (mime: string) => supportedMimes.has(String(mime || '').toLowerCase());
++
++const reasonToError = (reason: string) => {
++	switch (reason) {
++	case 'format':
++	case 'animated':
++		return new Error(_('This image type does not support rotation.'));
++	case 'out-of-memory':
++		return new Error(_('Image is too large to rotate.'));
++	case 'decode-failed':
++	case 'decode-bounds':
++		return new Error(_('Could not decode the image.'));
++	case 'encode-failed':
++	case 'replace-failed':
++	case 'write-failed':
++		return new Error(_('Could not save the rotated image.'));
++	default:
++		return new Error(_('Could not rotate image: %s', reason || _('unknown error')));
++	}
++};
++
++// Rotates the resource blob in place (same id, format and extension) and updates
++// its size/updated_time/blob_updated_time through the standard resource model, so
++// the new blob is picked up by the next sync upload.
++export const rotateResourceImage = async (resource: ResourceEntity, clockwise: boolean): Promise<ResourceEntity> => {
++	if (Platform.OS !== 'android') throw new Error(_('This image type does not support rotation.'));
++	if (!resource || !supportsImageRotation(resource.mime)) {
++		throw new Error(_('This image type does not support rotation.'));
++	}
++
++	const mediaStore = NativeModules.JoplinMediaStore;
++	if (!mediaStore || typeof mediaStore.rotateImage !== 'function') {
++		throw new Error(_('Could not rotate the image on this device.'));
++	}
++
++	const localState = await Resource.localState(resource);
++	if (!localState || localState.fetch_status !== Resource.FETCH_STATUS_DONE) {
++		throw new Error(_('Image is not downloaded yet.'));
++	}
++
++	const cacheDir = `${shim.fsDriver().getCacheDirectoryPath()}/rotate-image`;
++	if (!(await shim.fsDriver().exists(cacheDir))) await shim.fsDriver().mkdir(cacheDir);
++
++	const extension = resource.file_extension || {
++		'image/png': 'png',
++		'image/jpeg': 'jpg',
++		'image/jpg': 'jpg',
++		'image/webp': 'webp',
++	}[String(resource.mime || '').toLowerCase()] || 'img';
++	const outputPath = `${cacheDir}/${resource.id}-${Date.now()}.${extension}`;
++
++	try {
++		const result: NativeRotationResult = await mediaStore.rotateImage(Resource.fullPath(resource), outputPath, !!clockwise);
++		if (!result || !result.rotated) throw reasonToError(result?.reason || '');
++
++		const updated = await Resource.updateResourceBlobContent(resource.id, outputPath);
++		invalidateNoteListPreviewCache();
++		logger.info(`Rotated resource ${resource.id} ${clockwise ? 'right' : 'left'} 90°: ${result.width}x${result.height} -> ${result.outWidth}x${result.outHeight}, ${result.bytes} bytes, format=${result.format}`);
++		return updated;
++	} finally {
++		try {
++			if (await shim.fsDriver().exists(outputPath)) await shim.fsDriver().remove(outputPath);
++		} catch (error) {
++			logger.warn('Could not remove the temporary rotated image:', error);
++		}
++	}
++};
+--- a/packages/app-mobile/components/NoteBodyViewer/imageDateMeta.ts
++++ b/packages/app-mobile/components/NoteBodyViewer/imageDateMeta.ts
+@@ -0,0 +1,279 @@
++import { ResourceEntity, ResourceLocalStateEntity } from '@joplin/lib/services/database/types';
++import Resource from '@joplin/lib/models/Resource';
++import shim from '@joplin/lib/shim';
++import Logger from '@joplin/utils/Logger';
++import { NativeModules, Platform } from 'react-native';
++
++const logger = Logger.create('imageDateMeta');
++
++export interface ImageDateResourceInfo {
++	item: ResourceEntity;
++	localState?: ResourceLocalStateEntity;
++}
++
++export interface ParsedImageMeta {
++	date: string;
++	source: string;
++	type: 'filename'|'exif'|'screenshot';
++}
++
++interface TimeMeta {
++	ms: number;
++	date: string;
++	source: string;
++	type?: 'filename'|'exif'|'screenshot';
++}
++
++interface DisplayMeta {
++	date: string;
++	source: string;
++	type?: 'filename'|'exif'|'screenshot';
++}
++
++interface StatLike {
++	birthtime?: Date;
++	mtime?: Date;
++	ctime?: Date;
++	birthtimeMs?: number;
++	mtimeMs?: number;
++	ctimeMs?: number;
++}
++
++const pad2 = (n: number) => String(n).padStart(2, '0');
++
++const isValidDate = (y: number, m: number, d: number) => {
++	if (m < 1 || m > 12 || d < 1 || d > 31) return false;
++	const dt = new Date(Date.UTC(y, m - 1, d));
++	return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
++};
++
++const FALLBACK_MIN_TIME = new Date(2000, 0, 1).getTime();
++
++export const formatLocalTimestamp = (ms: number) => {
++	const value = Number(ms);
++	if (!Number.isFinite(value)) return null;
++	const d = new Date(value);
++	if (isNaN(d.getTime())) return null;
++	return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
++};
++
++export const parseDisplayDateMs = (value: string) => {
++	const match = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(String(value || '').trim());
++	if (!match) return null;
++	const ms = new Date(
++		Number(match[1]),
++		Number(match[2]) - 1,
++		Number(match[3]),
++		Number(match[4] || 0),
++		Number(match[5] || 0),
++		Number(match[6] || 0),
++	).getTime();
++	return Number.isFinite(ms) ? ms : null;
++};
++
++export const normalizeExifDate = (value: string) => {
++	if (!value) return null;
++	const match = /^\s*(\d{4})[:\-/](\d{2})[:\-/](\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(String(value));
++	if (!match) return null;
++	const y = Number(match[1]);
++	const mo = Number(match[2]);
++	const d = Number(match[3]);
++	const hh = Number(match[4]);
++	const mm = Number(match[5]);
++	const ss = Number(match[6]);
++	if (!isValidDate(y, mo, d)) return null;
++	if (hh > 23 || mm > 59 || ss > 59) return null;
++	return `${y}-${pad2(mo)}-${pad2(d)} ${pad2(hh)}:${pad2(mm)}:${pad2(ss)}`;
++};
++
++const IMAGE_EXT_RE = /\.(?:png|jpe?g|webp|gif|bmp|jfif|svg|avif|tiff?)$/i;
++const GENERIC_SOURCE_RE = /^(?:截图|截屏|屏幕截图|Screenshot|Screen Shot|image|clipboard|untitle|untitled|localfile|stickpicture|webclipper|img|dsc|photo|pic|screenshot_?)$/i;
++
++// Port of the desktop plugin's parseImageMeta(), without regex lookbehind
++// (Hermes does not support it). The leading character is captured instead.
++export const parseImageMeta = (title: string): ParsedImageMeta | null => {
++	if (!title) return null;
++	let s = String(title).trim();
++	const extMatch = s.match(IMAGE_EXT_RE);
++	if (extMatch) s = s.slice(0, s.length - extMatch[0].length);
++	s = s.replace(/^WEBRESOURCE[0-9a-fA-F]{32}/, '').replace(/^WEBRESOURCE/i, '').trim();
++
++	const patterns: { re: RegExp; time: boolean }[] = [
++		// 2021-10-02 00-30-58 / 2021-10-02 00:30:58 / 2023-10-06 10 11 38
++		{ re: /(^|[^A-Za-z0-9])(20\d{2})[-_./](\d{1,2})[-_./](\d{1,2})[ T_]+(\d{1,2})[-_:. ](\d{2})(?:[-_:. ](\d{2}))?(?=$|[^A-Za-z0-9])/, time: true },
++		// IMG_20230407_154044 / Screenshot_20190318-124215
++		{ re: /(^|[^A-Za-z0-9])(20\d{2})(\d{2})(\d{2})[-_ ]?(\d{2})(\d{2})(\d{2})(?=$|[^A-Za-z0-9])/, time: true },
++		// 2021-10-02
++		{ re: /(^|[^A-Za-z0-9])(20\d{2})[-_./](\d{1,2})[-_./](\d{1,2})(?=$|[^A-Za-z0-9])/, time: false },
++		// 20211002
++		{ re: /(^|[^A-Za-z0-9])(20\d{2})(\d{2})(\d{2})(?=$|[^A-Za-z0-9])/, time: false },
++	];
++
++	for (const p of patterns) {
++		const m = p.re.exec(s);
++		if (!m) continue;
++		const y = Number(m[2]);
++		const mo = Number(m[3]);
++		const d = Number(m[4]);
++		if (!isValidDate(y, mo, d)) continue;
++		let date = `${y}-${pad2(mo)}-${pad2(d)}`;
++		if (p.time) {
++			const hh = Number(m[5]);
++			const mm = Number(m[6]);
++			const ss = m[7] !== undefined ? Number(m[7]) : null;
++			if (hh > 23 || mm > 59 || (ss !== null && ss > 59)) continue;
++			date += ` ${pad2(hh)}:${pad2(mm)}` + (ss !== null ? `:${pad2(ss)}` : '');
++		}
++		const dateStart = m.index + m[1].length;
++		const dateEnd = m.index + m[0].length;
++		let rest = (s.slice(0, dateStart) + ' ' + s.slice(dateEnd))
++			.replace(/[_\-./·|]+/g, ' ')
++			.replace(/\s+/g, ' ')
++			.trim();
++		if (GENERIC_SOURCE_RE.test(rest)) rest = '';
++		return { date, source: rest, type: 'filename' };
++	}
++	return null;
++};
++
++const timeTypeLabel = (meta: DisplayMeta) => {
++	if (!meta) return '时间';
++	if (meta.type === 'filename') return '文件名时间';
++	if (meta.type === 'exif') return 'EXIF时间';
++	if (meta.type === 'screenshot') return '截图时间';
++	const source = String(meta.source || '').trim();
++	if (!source) return '时间';
++	return /时间$/.test(source) ? source : `${source}时间`;
++};
++
++export const formatMetaTime = (meta: DisplayMeta) => {
++	if (!meta || !meta.date) return '';
++	let text = `${timeTypeLabel(meta)} ${meta.date}`;
++	if (meta.type === 'filename' && meta.source) text += `（${meta.source}）`;
++	return text;
++};
++
++const dateFromFileTimes = (birthtime?: Date, mtime?: Date) => {
++	const out: number[] = [];
++	if (birthtime instanceof Date) out.push(birthtime.getTime());
++	if (mtime instanceof Date) out.push(mtime.getTime());
++	return out;
++};
++
++export const getEarliestImageMeta = (item: ResourceEntity, stat: StatLike|null): TimeMeta | null => {
++	const candidates: TimeMeta[] = [];
++	const add = (value: unknown, source: string) => {
++		const ms = Number(value);
++		if (!Number.isFinite(ms) || ms < FALLBACK_MIN_TIME) return;
++		const date = formatLocalTimestamp(ms);
++		if (date) candidates.push({ ms, date, source });
++	};
++	add(item?.user_created_time, '创建时间');
++	add(item?.created_time, '创建时间');
++	add(item?.user_updated_time, '修改时间');
++	add(item?.updated_time, '修改时间');
++	if (stat) {
++		const numeric = [stat.birthtimeMs, stat.ctimeMs, stat.mtimeMs];
++		for (const value of numeric) add(value, '文件时间');
++		if (!numeric.some(value => Number.isFinite(Number(value)))) {
++			for (const value of dateFromFileTimes(stat.birthtime, stat.mtime)) add(value, '文件时间');
++		}
++	}
++	if (!candidates.length) return null;
++	candidates.sort((a, b) => a.ms - b.ms);
++	return candidates[0];
++};
++
++const readExifDate = async (filePath: string): Promise<string|null> => {
++	if (Platform.OS !== 'android') return null;
++	const mediaStore = NativeModules.JoplinMediaStore;
++	if (!mediaStore || typeof mediaStore.getImageExifDate !== 'function') return null;
++	try {
++		const raw: string|null = await mediaStore.getImageExifDate(filePath);
++		return normalizeExifDate(raw || '');
++	} catch (error) {
++		return null;
++	}
++};
++
++const isJpegResource = (item: ResourceEntity) => {
++	const mime = String(item.mime || '').toLowerCase();
++	if (mime === 'image/jpeg' || mime === 'image/jpg') return true;
++	return /\.jpe?g$/i.test(String(item.title || ''));
++};
++
++const metaCache = new Map<string, Promise<string|null>>();
++
++const buildOne = async (info: ImageDateResourceInfo): Promise<string|null> => {
++	const item = info?.item;
++	if (!item || !item.id) return null;
++	const mime = String(item.mime || '').toLowerCase();
++	if (!mime.startsWith('image/')) return null;
++
++	let filePath = '';
++	if (info.localState?.fetch_status === Resource.FETCH_STATUS_DONE) {
++		try {
++			filePath = Resource.fullPath(item);
++		} catch (error) {
++			filePath = '';
++		}
++	}
++	let stat: StatLike|null = null;
++	if (filePath) {
++		try {
++			stat = await shim.fsDriver().stat(filePath) as unknown as StatLike | null;
++		} catch (error) {
++			stat = null;
++		}
++	}
++
++	let preferred: ParsedImageMeta|null = parseImageMeta(item.title || '');
++	if (!preferred && filePath && isJpegResource(item)) {
++		const exifDate = await readExifDate(filePath);
++		if (exifDate) preferred = { date: exifDate, source: 'EXIF', type: 'exif' };
++	}
++
++	const earliest = getEarliestImageMeta(item, stat) as TimeMeta | null;
++	if (!preferred && earliest) return formatMetaTime(earliest);
++	if (preferred && !earliest) return formatMetaTime(preferred);
++	if (preferred && earliest) {
++		const preferredMs = parseDisplayDateMs(preferred.date);
++		if (preferredMs !== null && preferredMs === earliest.ms) return formatMetaTime(preferred);
++		const pairs = [
++			{ ms: earliest.ms, text: formatMetaTime(earliest) },
++			{ ms: preferredMs === null ? Number.POSITIVE_INFINITY : preferredMs, text: formatMetaTime(preferred) },
++		].sort((a, b) => a.ms - b.ms);
++		return pairs.map(pair => pair.text).join(' · ');
++	}
++	return null;
++};
++
++const getOne = (info: ImageDateResourceInfo): Promise<string|null> => {
++	const item = info?.item;
++	if (!item || !item.id) return Promise.resolve(null);
++	// File times can change independently of the resource row, so keep the cache
++	// short-lived per session and key it on the fields that affect the footer.
++	const key = `${item.id}:${item.updated_time}:${item.user_updated_time}:${item.created_time}:${item.user_created_time}:${item.title || ''}:${item.mime || ''}:${item.file_extension || ''}:${item.size || ''}`;
++	let cached = metaCache.get(key);
++	if (!cached) {
++		cached = buildOne(info).catch((error: unknown): string|null => {
++			logger.warn(`Could not compute image date meta for ${item.id}: ${(error as Error)?.message || error}`);
++			return null;
++		});
++		metaCache.set(key, cached);
++		while (metaCache.size > 1000) metaCache.delete(metaCache.keys().next().value);
++	}
++	return cached;
++};
++
++const buildImageDateMeta = async (noteResources: Record<string, ImageDateResourceInfo>): Promise<Record<string, string>> => {
++	const out: Record<string, string> = {};
++	const ids = Object.keys(noteResources || {});
++	await Promise.all(ids.map(async id => {
++		const text = await getOne(noteResources[id]);
++		if (text) out[id] = text;
++	}));
++	return out;
++};
++
++export default buildImageDateMeta;
+--- a/packages/app-mobile/components/NoteBodyViewer/imageDateMeta.test.ts
++++ b/packages/app-mobile/components/NoteBodyViewer/imageDateMeta.test.ts
+@@ -0,0 +1,112 @@
++import buildImageDateMeta, { formatMetaTime, getEarliestImageMeta, normalizeExifDate, parseDisplayDateMs, parseImageMeta } from './imageDateMeta';
++
++const mockStat = jest.fn();
++
++jest.mock('@joplin/lib/models/Resource', () => ({
++	__esModule: true,
++	default: {
++		FETCH_STATUS_DONE: 2,
++		fullPath: (resource: { id: string; file_extension?: string }) => `/resources/${resource.id}.${resource.file_extension || 'webp'}`,
++	},
++}));
++
++jest.mock('@joplin/lib/shim', () => ({
++	__esModule: true,
++	default: {
++		fsDriver: () => ({
++			stat: (...args: unknown[]) => mockStat(...args),
++		}),
++	},
++}));
++
++jest.mock('@joplin/utils/Logger', () => ({
++	__esModule: true,
++	default: {
++		create: () => ({ warn: jest.fn(), info: jest.fn() }),
++	},
++}));
++
++const resource = (overrides: Record<string, unknown> = {}) => ({
++	id: 'a'.repeat(32),
++	title: '',
++	mime: 'image/webp',
++	file_extension: 'webp',
++	created_time: 0,
++	updated_time: 0,
++	user_created_time: 0,
++	user_updated_time: 0,
++	...overrides,
++});
++
++describe('imageDateMeta', () => {
++	beforeEach(() => {
++		mockStat.mockReset();
++		mockStat.mockResolvedValue(null);
++	});
++
++	it.each([
++		['截图 2021-10-02 00-30-58.webp', '2021-10-02 00:30:58', ''],
++		['RimWorldWin64 2021-10-04 23-58-25.webp', '2021-10-04 23:58:25', 'RimWorldWin64'],
++		['IMG_20230407_154044.webp', '2023-04-07 15:40:44', ''],
++		['Screenshot_20190318-124215.webp', '2019-03-18 12:42:15', ''],
++		['2023-10-06 10 11 38.webp', '2023-10-06 10:11:38', ''],
++		['20211002.webp', '2021-10-02', ''],
++		['DSC_0001.webp', null, null],
++		['image.webp', null, null],
++	])('parses title %s', (title, date, source) => {
++		const parsed = parseImageMeta(title);
++		if (date === null) {
++			expect(parsed).toBeNull();
++		} else {
++			expect(parsed).toMatchObject({ date, source, type: 'filename' });
++		}
++	});
++
++	it('normalizes EXIF timestamps and formats typed captions', () => {
++		expect(normalizeExifDate('2021:10:02 00:30:58')).toBe('2021-10-02 00:30:58');
++		expect(normalizeExifDate('2021:13:02 00:30:58')).toBeNull();
++		expect(formatMetaTime({ date: '2021-10-02 00:30:58', source: 'EXIF', type: 'exif' })).toBe('EXIF时间 2021-10-02 00:30:58');
++		expect(formatMetaTime({ date: '2021-10-04 23:58:25', source: 'RimWorldWin64', type: 'filename' })).toBe('文件名时间 2021-10-04 23:58:25（RimWorldWin64）');
++		expect(formatMetaTime({ date: '2021-10-02 00:30:58', source: '创建时间' })).toBe('创建时间 2021-10-02 00:30:58');
++		expect(parseDisplayDateMs('2021-10-02 00:30:58')).toBe(new Date(2021, 9, 2, 0, 30, 58).getTime());
++	});
++
++	it('uses the earliest valid resource or file time as fallback', () => {
++		const created = new Date(2021, 9, 2, 8, 0, 0).getTime();
++		const updated = new Date(2022, 0, 1, 8, 0, 0).getTime();
++		const item = resource({ created_time: created, updated_time: updated, user_created_time: created, user_updated_time: updated });
++		expect(getEarliestImageMeta(item, null)).toMatchObject({ ms: created, source: '创建时间' });
++		const fileTime = new Date(2020, 5, 1, 12, 0, 0);
++		expect(getEarliestImageMeta(item, { mtime: fileTime })).toMatchObject({ ms: fileTime.getTime(), source: '文件时间' });
++		expect(getEarliestImageMeta(resource({ created_time: 1000, updated_time: 2000 }), null)).toBeNull();
++	});
++
++	it('builds one caption when title time equals the earliest time, and sorts dual dates', async () => {
++		const sameTime = new Date(2021, 9, 4, 23, 58, 25).getTime();
++		const first = resource({
++			id: 'b'.repeat(32),
++			title: 'RimWorldWin64 2021-10-04 23-58-25.webp',
++			created_time: sameTime,
++			updated_time: sameTime + 1000,
++		});
++		let meta = await buildImageDateMeta({ [first.id]: { item: first, localState: { fetch_status: 2 } } as never });
++		expect(meta[first.id]).toBe('文件名时间 2021-10-04 23:58:25（RimWorldWin64）');
++
++		const earlier = new Date(2021, 9, 1, 9, 0, 0).getTime();
++		const second = resource({
++			id: 'c'.repeat(32),
++			title: 'Camera 2021-10-05 12-00-00.webp',
++			created_time: earlier,
++			updated_time: earlier + 1000,
++		});
++		meta = await buildImageDateMeta({ [second.id]: { item: second, localState: { fetch_status: 2 } } as never });
++		expect(meta[second.id]).toBe('创建时间 2021-10-01 09:00:00 · 文件名时间 2021-10-05 12:00:00（Camera）');
++	});
++
++	it('falls back to the earliest resource time when the title has no date', async () => {
++		const created = new Date(2021, 2, 4, 5, 6, 7).getTime();
++		const item = resource({ id: 'd'.repeat(32), title: 'DSC_0001.webp', created_time: created, updated_time: created + 5000 });
++		const meta = await buildImageDateMeta({ [item.id]: { item, localState: { fetch_status: 2 } } as never });
++		expect(meta[item.id]).toBe('创建时间 2021-03-04 05:06:07');
++	});
++});
+--- a/packages/app-mobile/contentScripts/rendererBundle/imageDateFooterCss.ts
++++ b/packages/app-mobile/contentScripts/rendererBundle/imageDateFooterCss.ts
+@@ -0,0 +1,83 @@
++// Read-only image date caption for the mobile note viewer. Kept in sync with
++// the desktop image-date-footer plugin's CSS (same wrapper class and attrs).
++export const imageDateFooterCss = `
++.joplin-image-date-frame {
++	display: grid;
++	grid-template-columns: 1fr auto;
++	width: fit-content;
++	max-width: 100%;
++	margin: 0.85em 0;
++	padding: 0;
++	background: var(--joplin-background-color3, #f8fafc);
++	border: 1px solid var(--joplin-divider-color, #dde3ec);
++	border-radius: 10px;
++	overflow: hidden;
++	vertical-align: top;
++	line-height: 1.45;
++	box-shadow: none;
++}
++.joplin-image-date-frame > img {
++	display: block;
++	grid-column: 1 / -1;
++	width: auto;
++	max-width: 100%;
++	height: auto;
++	margin: 0 !important;
++	border-radius: 0 !important;
++	box-shadow: none !important;
++	background: transparent;
++}
++.joplin-image-date-frame::before,
++.joplin-image-date-frame::after {
++	display: block;
++	padding: 9px 14px;
++	border-top: 1px solid var(--joplin-divider-color, #dde3ec);
++	font-style: normal;
++	font-weight: 400;
++	white-space: nowrap;
++	line-height: 1.35;
++}
++.joplin-image-date-frame::before {
++	content: attr(data-date);
++	grid-column: 1;
++	grid-row: 2;
++	justify-self: start;
++	font-family: "Cascadia Mono", "Consolas", "SFMono-Regular", "Menlo", "Microsoft YaHei", "Microsoft YaHei UI", "PingFang SC", monospace;
++	font-size: 0.82em;
++	font-variant-numeric: tabular-nums;
++	letter-spacing: 0.01em;
++	color: var(--joplin-color-faded, #475569);
++}
++.joplin-image-date-frame::after {
++	content: attr(data-source);
++	grid-column: 2;
++	grid-row: 2;
++	justify-self: end;
++	max-width: 46vw;
++	overflow: hidden;
++	text-overflow: ellipsis;
++	font-family: "Segoe UI", "Microsoft YaHei", "Microsoft YaHei UI", "PingFang SC", sans-serif;
++	font-size: 0.78em;
++	opacity: 0.72;
++	color: var(--joplin-color-faded, #94a3b8);
++}
++.joplin-image-date-frame[data-source=""]::after {
++	display: none;
++}
++.joplin-image-date-frame[data-pending="1"] {
++	display: contents;
++}
++.joplin-image-date-frame[data-pending="1"]::before,
++.joplin-image-date-frame[data-pending="1"]::after {
++	display: none;
++}
++.joplin-image-date-frame[data-date-extra="1"]::before {
++	white-space: normal;
++}
++.joplin-image-date-frame:not(:has(> img)) {
++	display: none !important;
++}
++@media print {
++	.joplin-image-date-frame { break-inside: avoid; }
++}
++`;
+--- a/packages/app-mobile/contentScripts/rendererBundle/contentScript/utils/imageDateFooters.ts
++++ b/packages/app-mobile/contentScripts/rendererBundle/contentScript/utils/imageDateFooters.ts
+@@ -0,0 +1,34 @@
++const resourceIdFromImage = (img: HTMLImageElement) => {
++	const dataId = img.getAttribute('data-resource-id') || '';
++	if (/^[0-9a-f]{32}$/i.test(dataId)) return dataId.toLowerCase();
++	const src = img.getAttribute('src') || '';
++	const direct = /^:\/([0-9a-f]{32})/i.exec(src);
++	if (direct) return direct[1].toLowerCase();
++	const pathMatch = /(?:^|\/)([0-9a-f]{32})(?:\.[a-z0-9]+)?(?:[?#]|$)/i.exec(src);
++	return pathMatch ? pathMatch[1].toLowerCase() : '';
++};
++
++// Wraps each rendered image that has a precomputed caption in the same
++// markup/CSS shape as the desktop image-date-footer plugin. The caption is
++// display-only (data attributes + CSS pseudo-elements), so it never becomes
++// part of the note body.
++export const applyImageDateFooters = (container: HTMLElement | null, imageDateMeta: Record<string, string> | undefined | null) => {
++	if (!container || !imageDateMeta) return;
++	const images = Array.from(container.querySelectorAll('img'));
++	for (const img of images) {
++		if (img.closest('.joplin-image-date-frame')) continue;
++		const resourceId = resourceIdFromImage(img);
++		if (!resourceId) continue;
++		const text = imageDateMeta[resourceId];
++		if (!text) continue;
++		const parent = img.parentNode;
++		if (!parent) continue;
++		const frame = img.ownerDocument.createElement('span');
++		frame.className = 'joplin-image-date-frame';
++		frame.setAttribute('data-date', text);
++		frame.setAttribute('data-source', '');
++		frame.setAttribute('data-date-extra', '1');
++		parent.insertBefore(frame, img);
++		frame.appendChild(img);
++	}
++};
+--- a/packages/app-mobile/components/screens/SearchScreen/folderSearch.ts
++++ b/packages/app-mobile/components/screens/SearchScreen/folderSearch.ts
+@@ -0,0 +1,64 @@
++import { FolderEntity } from '@joplin/lib/services/database/types';
++
++export const MAX_FOLDER_SEARCH_RESULTS = 30;
++
++export interface FolderSearchMatch {
++	id: string;
++	title: string;
++	path: string;
++}
++
++export const normalizeFolderSearchText = (value: unknown) => {
++	let text = String(value || '');
++	try {
++		text = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
++	} catch (error) {
++		// Older JS engines without String.normalize simply skip accent folding.
++	}
++	return text.toLowerCase();
++};
++
++export const folderPathString = (folders: FolderEntity[], folderId: string) => {
++	const byId = new Map(folders.map(folder => [folder.id, folder]));
++	const titles: string[] = [];
++	let current = folderId ? byId.get(folderId) : null;
++	let guard = 0;
++	while (current && guard < 100) {
++		titles.unshift(current.title || '未命名文件夹');
++		current = current.parent_id ? byId.get(current.parent_id) : null;
++		guard++;
++	}
++	return titles.join(' / ');
++};
++
++// Port of the desktop folder-children 1.6.0 search-box matcher. Notebook names
++// are matched globally (independent of the note search scope) so typing a
++// notebook name always gives a way to jump to it.
++export const findMatchingFolders = (folders: FolderEntity[], rawQuery: string): FolderSearchMatch[] => {
++	const query = String(rawQuery || '').trim();
++	if (!query) return [];
++	const queryNorm = normalizeFolderSearchText(query);
++	const tokens = queryNorm.split(/\s+/).filter(Boolean);
++	if (!tokens.length) return [];
++
++	const activeFolders = folders.filter(folder => !folder.deleted_time);
++	const matched = activeFolders.filter(folder => {
++		const title = normalizeFolderSearchText(folder.title);
++		return tokens.every(token => title.includes(token));
++	});
++	const rank = (folder: FolderEntity) => {
++		const title = normalizeFolderSearchText(folder.title);
++		if (title === queryNorm) return 0;
++		if (title.startsWith(queryNorm)) return 1;
++		return 2;
++	};
++	matched.sort((a, b) => rank(a) - rank(b)
++		|| String(a.title || '').localeCompare(String(b.title || ''), 'zh-CN')
++		|| String(a.id).localeCompare(String(b.id)));
++
++	return matched.slice(0, MAX_FOLDER_SEARCH_RESULTS).map(folder => ({
++		id: folder.id,
++		title: folder.title || '未命名文件夹',
++		path: folderPathString(folders, folder.parent_id),
++	}));
++};
+--- a/packages/app-mobile/components/screens/SearchScreen/folderSearch.test.ts
++++ b/packages/app-mobile/components/screens/SearchScreen/folderSearch.test.ts
+@@ -0,0 +1,55 @@
++import { FolderEntity } from '@joplin/lib/services/database/types';
++import { findMatchingFolders, folderPathString, MAX_FOLDER_SEARCH_RESULTS } from './folderSearch';
++
++const folder = (id: string, title: string, parent_id = '', deleted_time = 0) => ({ id, title, parent_id, deleted_time } as unknown as FolderEntity);
++
++describe('folderSearch', () => {
++	it('returns nothing for an empty or whitespace-only query', () => {
++		const folders = [folder('a', '日记')];
++		expect(findMatchingFolders(folders, '')).toEqual([]);
++		expect(findMatchingFolders(folders, '   ')).toEqual([]);
++	});
++
++	it('matches case-insensitively and ignores accents, with exact then prefix ranking', () => {
++		const folders = [
++			folder('c', 'Notes on Études'),
++			folder('b', 'Études 2026'),
++			folder('a', 'Études'),
++		];
++		expect(findMatchingFolders(folders, 'etudes').map(m => m.id)).toEqual(['a', 'b', 'c']);
++		expect(findMatchingFolders(folders, 'ETUDES').map(m => m.id)).toEqual(['a', 'b', 'c']);
++	});
++
++	it('requires every whitespace-separated token to be in the title', () => {
++		const folders = [
++			folder('a', '2026年 日记'),
++			folder('b', '2026年 照片'),
++			folder('c', '2026年 日记备份'),
++		];
++		expect(findMatchingFolders(folders, '2026 日记').map(m => m.id)).toEqual(['a', 'c']);
++		expect(findMatchingFolders(folders, '不存在 日记')).toEqual([]);
++	});
++
++	it('excludes deleted folders and returns the ancestor path without the folder own title', () => {
++		const folders = [
++			folder('root', '[1]日记'),
++			folder('year', '2026年', 'root'),
++			folder('day', '2026.01.01 周四', 'year'),
++			folder('gone', '2026.01.01 旧', 'year', 123),
++		];
++		expect(findMatchingFolders(folders, '2026.01.01')).toEqual([
++			{ id: 'day', title: '2026.01.01 周四', path: '[1]日记 / 2026年' },
++		]);
++		expect(folderPathString(folders, 'root')).toBe('[1]日记');
++		expect(folderPathString(folders, 'year')).toBe('[1]日记 / 2026年');
++		expect(folderPathString(folders, '')).toBe('');
++	});
++
++	it('limits results to 30 and orders same-rank matches by title then id', () => {
++		const folders = Array.from({ length: 35 }, (_, i) => folder(`id${String(i).padStart(2, '0')}`, `计划 ${String(34 - i).padStart(2, '0')}`));
++		const matches = findMatchingFolders(folders, '计划');
++		expect(matches).toHaveLength(MAX_FOLDER_SEARCH_RESULTS);
++		expect(matches[0].title).toBe('计划 00');
++		expect(matches[29].title).toBe('计划 29');
++	});
++});
+--- a/packages/app-mobile/components/screens/SearchScreen/MatchedFolders.tsx
++++ b/packages/app-mobile/components/screens/SearchScreen/MatchedFolders.tsx
+@@ -0,0 +1,118 @@
++import * as React from 'react';
++import { useMemo } from 'react';
++import { StyleSheet, Text, TouchableOpacity, View, ScrollView } from 'react-native';
++import { _ } from '@joplin/lib/locale';
++import { themeStyle } from '../../global-style';
++import Icon from '../../Icon';
++import { FolderSearchMatch } from './folderSearch';
++
++interface Props {
++	matches: FolderSearchMatch[];
++	query: string;
++	themeId: number;
++	onFolderPress: (folder: FolderSearchMatch)=> void;
++}
++
++const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
++
++const MatchedFolders: React.FC<Props> = ({ matches, query, themeId, onFolderPress }) => {
++	const theme = themeStyle(themeId);
++	const styles = useMemo(() => StyleSheet.create({
++		container: {
++			flexGrow: 0,
++			flexShrink: 0,
++			marginHorizontal: 12,
++			marginTop: 4,
++			marginBottom: 6,
++			backgroundColor: theme.raisedBackgroundColor,
++			borderColor: theme.dividerColor,
++			borderWidth: 1,
++			borderRadius: 12,
++			overflow: 'hidden',
++			elevation: 1,
++		},
++		title: {
++			color: theme.colorFaded,
++			fontSize: 11,
++			fontWeight: '600',
++			lineHeight: 16,
++			paddingHorizontal: 14,
++			paddingTop: 6,
++			paddingBottom: 2,
++		},
++		list: {
++			maxHeight: 190,
++		},
++		row: {
++			flexDirection: 'row',
++			alignItems: 'center',
++			paddingHorizontal: 12,
++			paddingVertical: 7,
++		},
++		folderIcon: {
++			width: 26,
++			fontSize: 21,
++			textAlign: 'center',
++			color: '#F1B541',
++		},
++		textWrap: {
++			flex: 1,
++			marginLeft: 8,
++			minWidth: 0,
++		},
++		name: {
++			color: theme.color,
++			fontSize: 14,
++			fontWeight: '600',
++			lineHeight: 19,
++		},
++		path: {
++			color: theme.colorFaded,
++			fontSize: 11,
++			lineHeight: 15,
++			marginTop: 1,
++		},
++		highlight: {
++			backgroundColor: theme.searchMarkerBackgroundColor,
++			color: theme.searchMarkerColor,
++		},
++	}), [theme]);
++
++	const highlightedTitles = useMemo(() => {
++		const tokens = String(query || '').trim().split(/\s+/).map(token => token.trim()).filter(Boolean)
++			.map(escapeRegExp).sort((a, b) => b.length - a.length);
++		const regex = tokens.length ? new RegExp(`(${tokens.join('|')})`, 'gi') : null;
++		const exactRegex = tokens.length ? new RegExp(`^(?:${tokens.join('|')})$`, 'i') : null;
++		return matches.map(match => {
++			if (!regex || !exactRegex) return match.title;
++			const parts = match.title.split(regex);
++			return parts.map((part, index) => exactRegex.test(part) ? <Text key={index} style={styles.highlight}>{part}</Text> : part);
++		});
++	}, [matches, query, styles]);
++
++	return (
++		<View style={styles.container}>
++			<Text style={styles.title}>{_('Matching notebooks')}</Text>
++			<ScrollView style={styles.list} nestedScrollEnabled={true} keyboardShouldPersistTaps="handled">
++				{matches.map((folder, index) => (
++					<TouchableOpacity
++						key={folder.id}
++						style={styles.row}
++						activeOpacity={0.72}
++						onPress={() => onFolderPress(folder)}
++						accessibilityRole="button"
++						accessibilityLabel={folder.path ? `${folder.title} — ${folder.path}` : folder.title}
++					>
++						<Icon name="ionicon folder-outline" style={styles.folderIcon} accessibilityLabel={null}/>
++						<View style={styles.textWrap}>
++							<Text style={styles.name} numberOfLines={1}>{highlightedTitles[index]}</Text>
++							{folder.path ? <Text style={styles.path} numberOfLines={1}>{folder.path}</Text> : null}
++						</View>
++					</TouchableOpacity>
++				))}
++			</ScrollView>
++		</View>
++	);
++};
++
++export default MatchedFolders;
+--- a/work/android-mediastore-native/java/src/net/cozic/joplin/mediastore/MediaStoreModule.java
++++ b/work/android-mediastore-native/java/src/net/cozic/joplin/mediastore/MediaStoreModule.java
+@@ -3,6 +3,7 @@
+ import android.content.ContentResolver;
+ import android.content.ContentUris;
+ import android.database.Cursor;
++import android.media.ExifInterface;
+ import android.net.Uri;
+ import android.provider.MediaStore;
+ import android.util.Log;
+@@ -129,6 +130,57 @@
+     }
+   }
+ 
++  // Rotates a JPEG/PNG/WebP resource by 90 degrees clockwise (or counter-clockwise)
++  // and writes the result to outputPath. The original file is not touched here;
++  // JS calls Resource.updateResourceBlobContent() only after this succeeds.
++  // Returns {rotated, reason, path, width, height, outWidth, outHeight, bytes, format}.
++  @ReactMethod
++  public void rotateImage(String inputPath, String outputPath, boolean clockwise, Promise promise) {
++    try {
++      ImageRotator.Result result = ImageRotator.rotate(toFile(inputPath), toFile(outputPath), clockwise);
++      WritableMap map = Arguments.createMap();
++      map.putBoolean("rotated", result.rotated);
++      map.putString("reason", result.reason);
++      map.putString("path", outputPath);
++      map.putDouble("width", result.width);
++      map.putDouble("height", result.height);
++      map.putDouble("outWidth", result.outWidth);
++      map.putDouble("outHeight", result.outHeight);
++      map.putDouble("bytes", result.bytes);
++      map.putString("format", result.format);
++      Log.i("JoplinMediaStore", "rotateImage " + (clockwise ? "right" : "left") + " " + result.reason
++          + " orig=" + result.width + "x" + result.height + " out=" + result.outWidth + "x" + result.outHeight
++          + " bytes=" + result.bytes + " format=" + result.format);
++      promise.resolve(map);
++    } catch (Exception error) {
++      promise.reject("IMAGE_ROTATE_FAILED", error.getMessage(), error);
++    }
++  }
++
++  // Returns the EXIF capture time (DateTimeOriginal, then DateTimeDigitized, then
++  // DateTime) as the raw "yyyy:MM:dd HH:mm:ss" string, or null when unavailable.
++  @ReactMethod
++  public void getImageExifDate(String path, Promise promise) {
++    try {
++      ExifInterface exif = new ExifInterface(toFile(path).getAbsolutePath());
++      String[] tags = new String[] {
++        ExifInterface.TAG_DATETIME_ORIGINAL,
++        ExifInterface.TAG_DATETIME_DIGITIZED,
++        ExifInterface.TAG_DATETIME,
++      };
++      for (String tag : tags) {
++        String value = exif.getAttribute(tag);
++        if (value != null && value.trim().length() > 0) {
++          promise.resolve(value.trim());
++          return;
++        }
++      }
++      promise.resolve(null);
++    } catch (Throwable error) {
++      promise.resolve(null);
++    }
++  }
++
+   private static File toFile(String path) {
+     if (path != null && path.startsWith("file://")) {
+       return new File(Uri.parse(path).getPath());
+--- a/work/android-mediastore-native/java/src/net/cozic/joplin/mediastore/ImageRotator.java
++++ b/work/android-mediastore-native/java/src/net/cozic/joplin/mediastore/ImageRotator.java
+@@ -0,0 +1,276 @@
++package net.cozic.joplin.mediastore;
++
++import android.graphics.Bitmap;
++import android.graphics.BitmapFactory;
++import android.graphics.Matrix;
++import android.media.ExifInterface;
++import android.os.Build;
++
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.io.IOException;
++import java.io.InputStream;
++
++/**
++ * Android equivalent of the PC "Rotate left/right 90°" image menu action.
++ * Rotates the decoded pixels, bakes in the JPEG EXIF orientation first, and
++ * writes a new file in the original format (PNG lossless, JPEG/WebP quality
++ * 92, matching the desktop patch). Animated WebP is rejected.
++ */
++final class ImageRotator {
++  static final class Result {
++    boolean rotated = false;
++    String reason = "";
++    int width = 0;
++    int height = 0;
++    int outWidth = 0;
++    int outHeight = 0;
++    long bytes = 0;
++    String format = "";
++  }
++
++  private ImageRotator() {}
++
++  private static void readFully(InputStream in, byte[] buffer) throws IOException {
++    int offset = 0;
++    while (offset < buffer.length) {
++      int read = in.read(buffer, offset, buffer.length - offset);
++      if (read < 0) throw new IOException("Unexpected end of file");
++      offset += read;
++    }
++  }
++
++  private static String formatFromMagic(File file) throws IOException {
++    byte[] head = new byte[16];
++    int n;
++    try (InputStream in = new FileInputStream(file)) {
++      n = in.read(head);
++    }
++    if (n >= 3 && (head[0] & 0xFF) == 0xFF && (head[1] & 0xFF) == 0xD8 && (head[2] & 0xFF) == 0xFF) {
++      return "JPEG";
++    }
++    if (n >= 8 && (head[0] & 0xFF) == 0x89 && head[1] == 0x50 && head[2] == 0x4E && head[3] == 0x47
++        && head[4] == 0x0D && head[5] == 0x0A && head[6] == 0x1A && head[7] == 0x0A) {
++      return "PNG";
++    }
++    if (n >= 12 && head[0] == 'R' && head[1] == 'I' && head[2] == 'F' && head[3] == 'F'
++        && head[8] == 'W' && head[9] == 'E' && head[10] == 'B' && head[11] == 'P') {
++      return "WEBP";
++    }
++    return "";
++  }
++
++  private static void skipFully(InputStream in, long count) throws IOException {
++    long remaining = count;
++    while (remaining > 0) {
++      long skipped = in.skip(remaining);
++      if (skipped <= 0) {
++        if (in.read() < 0) return;
++        skipped = 1;
++      }
++      remaining -= skipped;
++    }
++  }
++
++  private static boolean isAnimatedWebp(File file) throws IOException {
++    try (InputStream in = new FileInputStream(file)) {
++      byte[] header = new byte[12];
++      readFully(in, header);
++      while (true) {
++        byte[] chunk = new byte[8];
++        int offset = 0;
++        while (offset < 8) {
++          int read = in.read(chunk, offset, 8 - offset);
++          if (read < 0) return false;
++          offset += read;
++        }
++        String type = new String(chunk, 0, 4, "US-ASCII");
++        if ("ANIM".equals(type) || "ANMF".equals(type)) return true;
++        if ("VP8X".equals(type)) {
++          byte[] flags = new byte[1];
++          int read = in.read(flags);
++          if (read == 1) {
++            // VP8X flag bit 1 (0x02) marks an animated WebP.
++            if ((flags[0] & 0x02) != 0) return true;
++          }
++          // Re-skip the flags byte plus the remaining payload of the chunk.
++          long size = (chunk[4] & 0xFFL) | ((chunk[5] & 0xFFL) << 8)
++              | ((chunk[6] & 0xFFL) << 16) | ((chunk[7] & 0xFFL) << 24);
++          skipFully(in, Math.max(0, size - 1) + (size & 1));
++          continue;
++        }
++        long size = (chunk[4] & 0xFFL) | ((chunk[5] & 0xFFL) << 8)
++            | ((chunk[6] & 0xFFL) << 16) | ((chunk[7] & 0xFFL) << 24);
++        skipFully(in, size + (size & 1));
++      }
++    }
++  }
++
++  private static int readInt(InputStream in) throws IOException {
++    int b0 = in.read();
++    int b1 = in.read();
++    int b2 = in.read();
++    int b3 = in.read();
++    if ((b0 | b1 | b2 | b3) < 0) return -1;
++    return (b0 << 24) | (b1 << 16) | (b2 << 8) | b3;
++  }
++
++  private static boolean isAnimatedPng(File file) throws IOException {
++    // APNG keeps an acTL chunk before the first IDAT.
++    try (InputStream in = new FileInputStream(file)) {
++      byte[] signature = new byte[8];
++      readFully(in, signature);
++      while (true) {
++        int length = readInt(in);
++        if (length < 0) return false;
++        byte[] typeBytes = new byte[4];
++        readFully(in, typeBytes);
++        String type = new String(typeBytes, "US-ASCII");
++        if ("acTL".equals(type)) return true;
++        if ("IDAT".equals(type) || "IEND".equals(type)) return false;
++        skipFully(in, (long) length + 4L);
++      }
++    }
++  }
++
++  private static int readExifOrientation(File file) {
++    try {
++      ExifInterface exif = new ExifInterface(file.getAbsolutePath());
++      return exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
++    } catch (Throwable ignored) {
++      return ExifInterface.ORIENTATION_NORMAL;
++    }
++  }
++
++  private static Matrix orientationMatrix(int orientation) {
++    Matrix matrix = new Matrix();
++    switch (orientation) {
++      case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
++        matrix.setScale(-1, 1);
++        break;
++      case ExifInterface.ORIENTATION_ROTATE_180:
++        matrix.setRotate(180);
++        break;
++      case ExifInterface.ORIENTATION_FLIP_VERTICAL:
++        matrix.setScale(1, -1);
++        break;
++      case ExifInterface.ORIENTATION_TRANSPOSE:
++        matrix.setRotate(90);
++        matrix.postScale(-1, 1);
++        break;
++      case ExifInterface.ORIENTATION_ROTATE_90:
++        matrix.setRotate(90);
++        break;
++      case ExifInterface.ORIENTATION_TRANSVERSE:
++        matrix.setRotate(270);
++        matrix.postScale(-1, 1);
++        break;
++      case ExifInterface.ORIENTATION_ROTATE_270:
++        matrix.setRotate(270);
++        break;
++      default:
++        return null;
++    }
++    return matrix;
++  }
++
++  static Result rotate(File src, File dst, boolean clockwise) {
++    Result result = new Result();
++    Bitmap decoded = null;
++    Bitmap oriented = null;
++    Bitmap rotated = null;
++    try {
++      String format = formatFromMagic(src);
++      result.format = format;
++      if (!"JPEG".equals(format) && !"PNG".equals(format) && !"WEBP".equals(format)) {
++        result.reason = "format";
++        return result;
++      }
++      if ("WEBP".equals(format) && isAnimatedWebp(src)) {
++        result.reason = "animated";
++        return result;
++      }
++      if ("PNG".equals(format) && isAnimatedPng(src)) {
++        result.reason = "animated";
++        return result;
++      }
++
++      BitmapFactory.Options options = new BitmapFactory.Options();
++      options.inPreferredConfig = Bitmap.Config.ARGB_8888;
++      decoded = BitmapFactory.decodeFile(src.getAbsolutePath(), options);
++      if (decoded == null) {
++        result.reason = "decode-failed";
++        return result;
++      }
++      result.width = decoded.getWidth();
++      result.height = decoded.getHeight();
++
++      oriented = decoded;
++      if ("JPEG".equals(format)) {
++        Matrix orientation = orientationMatrix(readExifOrientation(src));
++        if (orientation != null) {
++          oriented = Bitmap.createBitmap(decoded, 0, 0, decoded.getWidth(), decoded.getHeight(), orientation, true);
++        }
++      }
++
++      Matrix rotation = new Matrix();
++      rotation.setRotate(clockwise ? 90 : 270);
++      rotated = Bitmap.createBitmap(oriented, 0, 0, oriented.getWidth(), oriented.getHeight(), rotation, true);
++      result.outWidth = rotated.getWidth();
++      result.outHeight = rotated.getHeight();
++
++      Bitmap.CompressFormat compressFormat;
++      int quality;
++      if ("PNG".equals(format)) {
++        compressFormat = Bitmap.CompressFormat.PNG;
++        quality = 100;
++      } else if ("JPEG".equals(format)) {
++        compressFormat = Bitmap.CompressFormat.JPEG;
++        quality = 92;
++      } else {
++        compressFormat = Build.VERSION.SDK_INT >= 30
++            ? Bitmap.CompressFormat.WEBP_LOSSY
++            : Bitmap.CompressFormat.WEBP;
++        quality = 92;
++      }
++
++      File parent = dst.getParentFile();
++      if (parent != null && !parent.exists()) parent.mkdirs();
++      File tmp = new File(dst.getAbsolutePath() + ".tmp");
++      boolean encoded;
++      try (FileOutputStream fos = new FileOutputStream(tmp)) {
++        encoded = rotated.compress(compressFormat, quality, fos);
++      }
++      if (!encoded || tmp.length() == 0) {
++        tmp.delete();
++        result.reason = "encode-failed";
++        return result;
++      }
++      if (dst.exists() && !dst.delete()) {
++        tmp.delete();
++        result.reason = "replace-failed";
++        return result;
++      }
++      if (!tmp.renameTo(dst)) {
++        tmp.delete();
++        result.reason = "write-failed";
++        return result;
++      }
++      result.bytes = dst.length();
++      result.rotated = true;
++      result.reason = "ok";
++      return result;
++    } catch (OutOfMemoryError error) {
++      result.reason = "out-of-memory";
++      return result;
++    } catch (Throwable error) {
++      result.reason = "error:" + error.getClass().getSimpleName();
++      return result;
++    } finally {
++      if (rotated != null && rotated != oriented && rotated != decoded) rotated.recycle();
++      if (oriented != null && oriented != decoded) oriented.recycle();
++      if (decoded != null) decoded.recycle();
++    }
++  }
++}
