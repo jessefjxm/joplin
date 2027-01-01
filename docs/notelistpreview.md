@@ -169,7 +169,7 @@ Joplin 本体的 `main-html.bundle.js`；只改 CSS 会让高度表和实际 DOM
 
 ### 验证
 
-- 隔离实例 `work/notelist-thumb-test/profile`（357 篇日记，`--alt-instance-id notelist-thumb-test`，CDP 9337，使用 `D:\joplin-test-app-thumbfix`）：把首条可见卡片 `2026.9.14 周一 又得上班` 的 3 张图片文件与缩略图缓存移出后启动，卡片显示占位块；插件日志记录同一资源连续 4+ 次 `ENOENT`（11:33:59、11:34:02、11:34:09、11:34:21、11:34:45，旧逻辑第 3 次后就会永久放弃）；11:34:49.98 放回 3 个 `.webp` 文件，不点击/不切换，11:35:02 卡片自动变为 `img.thumbnail`（f839…jpg，约 12 秒）；随后 977…jpg 也在 11:35:05 生成。
+- 隔离实例 `work/notelist-thumb-test/profile`（357 篇日记，`--alt-instance-id notelist-thumb-test`，CDP 9337，使用 `D:\joplin-test-app-thumbfix`；该测试程序副本已于 2027-01-01 送回收站，需复测时按 `运维手册.md` 重新复制隔离程序）：把首条可见卡片 `2026.9.14 周一 又得上班` 的 3 张图片文件与缩略图缓存移出后启动，卡片显示占位块；插件日志记录同一资源连续 4+ 次 `ENOENT`（11:33:59、11:34:02、11:34:09、11:34:21、11:34:45，旧逻辑第 3 次后就会永久放弃）；11:34:49.98 放回 3 个 `.webp` 文件，不点击/不切换，11:35:02 卡片自动变为 `img.thumbnail`（f839…jpg，约 12 秒）；随后 977…jpg 也在 11:35:05 生成。
 - 正式 profile：11:40:38 日志 `Starting plugin: io.github.jackgruber.notelistpreview`、11:40:39 onStart 完成；缓存 `cache/io.github.jackgruber.notelistpreview/index.js` sha256 `d9ca3d6b…` 与补丁源一致；41184 ping 200，同步已恢复。
 - 备份：旧插件包 `work/notelist-thumb/backup/io.github.jackgruber.notelistpreview.before-syncfix-20261223.jpl`（sha256 `97ABD917…`，即 2026-12-22 thumbfix 版）；旧插件 cache `work/notelist-thumb/backup/cache-io.github.jackgruber.notelistpreview-before-syncfix-20261223/`、v1 缓存 `...-v1-20261223/`。
 - 正则校验：`work/notelist-thumb-test/check-imgs.mjs` 对测试 profile 前 400 篇笔记（实际 357 篇）扫描，`withImages=350`、`withNoteLinksOnly=7`、`falsePositive=0`。
