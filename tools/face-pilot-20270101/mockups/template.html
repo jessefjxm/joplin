@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joplin 人物照片 · 交互方案模拟</title>
+<style>
+:root{--bg:#eef1f6;--card:#fff;--ink:#1c2430;--muted:#667085;--line:#e3e7ee;--accent:#2563eb;--accent-soft:#e8efff;--green:#0f766e;--red:#e5484d;--shadow:0 8px 24px rgba(20,30,50,.06);--radius:14px}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Roboto,sans-serif;font-size:14px;line-height:1.55}
+button{font:inherit;cursor:pointer}
+img{display:block}
+h1,h2,h3{margin:0}
+.top{background:linear-gradient(180deg,#fff 0%,#fbfcff 100%);border-bottom:1px solid var(--line);padding:18px 26px 0;position:sticky;top:0;z-index:30}
+.top-in{max-width:1280px;margin:0 auto;display:flex;gap:18px;justify-content:space-between;align-items:flex-start}
+.top h1{font-size:21px;letter-spacing:.2px}
+.sub{margin:4px 0 0;color:var(--muted);font-size:12.5px}
+.top-right{display:flex;align-items:center;gap:10px;padding-top:2px}
+.chosen-pill{display:inline-block;background:#f3f4f6;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 12px;font-size:12px;white-space:nowrap}
+.chosen-pill.on{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+.modes{max-width:1280px;margin:14px auto 0;display:flex;gap:8px;flex-wrap:wrap}
+.mode-btn{border:1px solid var(--line);background:#fff;border-radius:11px 11px 0 0;padding:9px 14px;color:#475467;border-bottom:none;font-size:13px}
+.mode-btn b{font-weight:700;margin-right:4px;color:#111827}
+.mode-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.25)}
+.mode-btn.active b{color:#fff}
+.mode-btn .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#10b981;margin-left:6px;vertical-align:middle}
+.storage{max-width:1280px;margin:0 auto;background:#f5f8ff;border-top:1px solid #dbe7ff;color:#3b4a66;font-size:12.5px;padding:7px 14px;border-radius:0 0 10px 10px;margin-bottom:0}
+main{max-width:1280px;margin:16px auto 30px;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.pname{font-size:19px;font-weight:700;display:flex;align-items:center;gap:8px}
+.status{font-size:11px;font-weight:500;background:#fff7ed;color:#b45309;border:1px solid #fed7aa;border-radius:999px;padding:1px 8px}
+.avatar-lg{width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.avatar-md{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.field-label{display:block;font-size:12px;font-weight:600;color:#344054;margin:14px 0 6px}
+.field-label span{font-weight:400;color:var(--muted)}
+.desc-input{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;font-size:13px;color:var(--ink);background:#fcfcfd;resize:vertical;min-height:66px;outline:none}
+.desc-input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.08);background:#fff}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 11px;font-size:12.5px;color:#344054;white-space:nowrap}
+.btn:hover{background:#f8fafc}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#1d4ed8}
+.chosen-tag{display:inline-block;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:9px;padding:6px 10px;font-size:12px;white-space:nowrap}
+.chip{display:inline-block;background:#f2f4f7;color:#475467;border:1px solid #e4e7ec;border-radius:999px;padding:2px 9px;font-size:11.5px;margin:2px 4px 2px 0}
+.chip.ghost{background:transparent}
+.chips{margin-top:8px}
+.chipbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;color:#475467}
+.chipbtn.active{background:var(--accent-soft);border-color:#bfd4ff;color:#1d4ed8;font-weight:600}
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hint{font-size:11.5px;color:#667085;background:#f8fafc;border:1px dashed #d8dee9;border-radius:9px;padding:8px 10px;margin-top:12px;line-height:1.55}
+.hidden{display:none!important}
+
+/* face highlight */
+.ph-wrap{position:relative;overflow:hidden;border-radius:9px;background:#e5e7eb}
+.ph-wrap img{width:100%;height:auto;display:block}
+.face-box{position:absolute;border:3px solid #ff3b30;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 14px rgba(255,59,48,.7);box-sizing:border-box;pointer-events:none}
+.idx-badge{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.62);color:#fff;border-radius:6px;padding:2px 7px;font-size:11px;backdrop-filter:blur(4px)}
+
+/* A: profile + timeline */
+.layoutA{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
+.profile-card{padding:16px;position:sticky;top:158px}
+.person-head{display:flex;gap:12px;align-items:center}
+.people-switch{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.person-chip{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 8px;text-align:left;color:#344054}
+.person-chip img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.person-chip small{display:block;color:var(--muted);font-size:11px}
+.person-chip.active{border-color:#93c5fd;background:#f4f8ff;box-shadow:0 0 0 2px rgba(37,99,235,.07)}
+.stats-row{display:flex;gap:0;margin:14px 0 10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stats-row>div{flex:1;text-align:center;padding:8px 4px;background:#fcfcfd;border-right:1px solid var(--line)}
+.stats-row>div:last-child{border-right:none}
+.stats-row b{display:block;font-size:17px}
+.stats-row span{font-size:11px;color:var(--muted)}
+.timeline-pane{padding:16px 18px 20px;min-height:480px}
+.pane-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:8px}
+.pane-head h2{font-size:16px}
+.select{border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;font-size:12px;background:#fff;color:#344054}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:none;background:#fff;padding:6px 10px;font-size:12px;color:#475467}
+.seg button.on{background:var(--accent-soft);color:#1d4ed8;font-weight:600}
+.year-head{font-weight:700;font-size:13px;color:#344054;margin:16px 0 8px;display:flex;align-items:baseline;gap:8px}
+.year-head span{font-weight:400;font-size:11.5px;color:var(--muted)}
+.tl-item{display:flex;gap:13px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:9px;cursor:pointer;background:#fff;transition:border-color .12s,box-shadow .12s}
+.tl-item:hover{border-color:#bfd4ff;box-shadow:0 4px 14px rgba(37,99,235,.08)}
+.tl-thumb{width:92px;flex:0 0 92px}
+.tl-thumb img.crop-img{width:92px;height:92px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.tl-main{min-width:0;flex:1}
+.tl-top{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.idx{background:#fff1f0;color:#b42318;border-radius:6px;padding:1px 6px;font-weight:600}
+.date{font-variant-numeric:tabular-nums}
+.tag-mini{background:#f2f4f7;border-radius:6px;padding:1px 6px}
+.tl-title{font-weight:600;font-size:13.5px;margin:3px 0 2px;color:#1849a9}
+.excerpt{margin:0;color:#475467;font-size:12.5px;line-height:1.55;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.linkbtn{border:none;background:none;padding:0;color:var(--accent);font-size:12px;margin-top:4px}
+
+/* B: picasa wall */
+.layoutB{display:grid;grid-template-columns:286px 1fr;gap:16px;align-items:start}
+.people-rail{padding:16px;position:sticky;top:158px}
+.people-rail h2{font-size:15px;margin-bottom:10px}
+.rail-people{display:flex;flex-direction:column;gap:5px}
+.rail-person{display:flex;gap:10px;align-items:center;border:1px solid transparent;background:transparent;border-radius:11px;padding:7px 8px;text-align:left;color:#344054}
+.rail-person img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.rail-person small{display:block;color:var(--muted);font-size:11px}
+.rail-person:hover{background:#f8fafc}
+.rail-person.active{background:#f4f8ff;border-color:#bfd4ff}
+.divider{height:1px;background:var(--line);margin:12px 0}
+.wall-pane{min-width:0}
+.wall-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.wall-head h2{font-size:17px}
+.photo-wall{columns:220px;column-gap:12px}
+.photo-card{break-inside:avoid;margin-bottom:12px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;cursor:pointer;box-shadow:0 4px 12px rgba(20,30,50,.04)}
+.photo-card:hover{border-color:#93c5fd;box-shadow:0 8px 22px rgba(37,99,235,.12)}
+.photo-card .ph-wrap{border-radius:0}
+.ph-cap{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);padding:6px 9px}
+.ph-hover{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.78) 38%,rgba(0,0,0,.88) 100%);color:#fff;padding:38px 10px 10px;opacity:0;transition:opacity .15s;pointer-events:none}
+.photo-card:hover .ph-hover{opacity:1}
+.ph-hover b{display:block;font-size:12.5px;line-height:1.4}
+.ph-hover p{margin:4px 0 0;font-size:11.5px;line-height:1.45;opacity:.92;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.check{font-size:12px;color:#475467;display:flex;align-items:center;gap:4px}
+
+/* C: joplin window */
+.joplin-window{border:1px solid #d5dbe6;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px rgba(20,30,50,.12);background:#fff}
+.win-bar{height:38px;background:#f3f5f8;border-bottom:1px solid #dfe5ee;display:flex;align-items:center;gap:12px;padding:0 12px;color:#667085;font-size:12px}
+.win-title{font-weight:700;color:#344054}
+.win-dots{display:flex;gap:5px}.win-dots i{width:10px;height:10px;border-radius:50%;background:#d0d5dd;display:block}
+.win-tag{margin-left:auto;background:#eef4ff;color:#1d4ed8;border-radius:999px;padding:2px 9px;font-size:11px}
+.jp-body{display:grid;grid-template-columns:216px minmax(0,1fr) 292px;height:680px;background:#f7f8fb}
+.jp-side{background:#222832;color:#cbd5e1;padding:12px 10px;overflow:auto}
+.side-title{font-size:11px;letter-spacing:.4px;color:#94a3b8;margin:10px 6px 6px;text-transform:uppercase}
+.side-title.plug{color:#93c5fd;display:flex;align-items:center;gap:6px}
+.plug-badge{background:#1d4ed8;color:#fff;font-size:10px;border-radius:5px;padding:0 5px;text-transform:none;letter-spacing:0}
+.side-item{font-size:12px;padding:4px 6px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-item.sub{padding-left:16px}.side-item.sub2{padding-left:26px;color:#94a3b8}
+.side-person{display:flex;gap:8px;align-items:center;width:100%;border:none;background:transparent;color:#e2e8f0;padding:6px;border-radius:8px;text-align:left}
+.side-person img{width:32px;height:32px;border-radius:8px;object-fit:cover}
+.side-person small{display:block;color:#94a3b8;font-size:10.5px}
+.side-person:hover{background:#2c3442}
+.side-person.active{background:#2f3b50;box-shadow:inset 2px 0 0 #60a5fa}
+.side-note{font-size:11px;color:#94a3b8;margin:12px 6px;line-height:1.5}
+.jp-side .btn{background:#2c3442;border-color:#3b4555;color:#dbe4f0}
+.jp-side .chosen-tag{background:#064e3b;border-color:#047857;color:#a7f3d0}
+.jp-main{overflow:auto;padding:16px;background:#fff}
+.jp-person-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+.jp-person-info{flex:1;min-width:0}
+.jp-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0 10px;border-top:1px solid var(--line)}
+.jp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.jp-photo{border:2px solid transparent;border-radius:10px;cursor:pointer;padding:2px}
+.jp-photo.selected{border-color:var(--accent);background:#f4f8ff}
+.jp-photo .ph-wrap{border-radius:8px}
+.jp-ph{font-size:11px;color:var(--muted);padding:3px 2px 0}
+.jp-ctx{background:#fbfcfe;border-left:1px solid var(--line);padding:14px 13px;overflow:auto}
+.ctx-title{font-size:12px;font-weight:700;color:#344054;text-transform:uppercase;letter-spacing:.3px;margin-bottom:8px}
+.ctx-img .ph-wrap{border-radius:10px}
+.ctx-note{font-weight:600;color:#1849a9;font-size:13px;margin:10px 0 6px;line-height:1.45}
+.ctx-empty,.jp-ctx blockquote{color:#475467;font-size:12.5px}
+.jp-ctx blockquote{border-left:3px solid #cbd5e1;margin:10px 0;padding:2px 0 2px 9px;line-height:1.6}
+.ctx-desc{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin:10px 0}
+.ctx-desc b{font-size:11.5px;color:#344054}
+.ctx-desc p{margin:3px 0 0;font-size:12px;color:#475467;white-space:pre-wrap}
+.ctx-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* D: note page */
+.note-wrap{max-width:920px;margin:0 auto}
+.note-page{padding:24px 30px 28px}
+.note-topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:16px}
+.note-page h1{font-size:24px;letter-spacing:.2px}
+.note-meta{color:var(--muted);font-size:12px;margin-top:6px}
+.note-page h3{font-size:14px;margin:18px 0 8px;color:#344054}
+.note-montage{width:100%;max-width:100%;border:1px solid var(--line);border-radius:10px}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+.note-table,.note-page table{width:100%;border-collapse:collapse;font-size:12.5px}
+.note-page th{text-align:left;background:#f8fafc;color:#475467;font-weight:600;padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+.note-page td{padding:8px 9px;border-bottom:1px solid #eef1f5;vertical-align:top}
+.note-page tr:last-child td{border-bottom:none}
+.note-page tbody tr{cursor:pointer}
+.note-page tbody tr:hover{background:#f8fbff}
+.table-link{color:#1849a9;font-weight:600}
+.excerpt-cell{color:#475467;max-width:420px}
+.note-page .desc-input{background:#fff;border-style:dashed}
+
+/* E: diary stream */
+.stream-head{display:flex;gap:14px;align-items:flex-start;padding:16px;flex-wrap:wrap;margin-bottom:14px}
+.stream-info{flex:1;min-width:240px}
+.stream-head .controls{margin-left:auto}
+.stream-year{font-size:19px;font-weight:800;color:#344054;margin:18px 4px 10px;display:flex;align-items:center;gap:10px}
+.stream-year:after{content:"";flex:1;height:1px;background:#d9dee8}
+.diary-card{display:flex;gap:16px;padding:14px;margin-bottom:12px;align-items:flex-start}
+.diary-img{width:190px;flex:0 0 190px;cursor:pointer}
+.diary-img .ph-wrap{border-radius:10px}
+.diary-body{flex:1;min-width:0}
+.diary-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.diary-date{font-weight:700;color:#344054;font-size:12.5px}
+.diary-title{font-size:14.5px;font-weight:700;color:#1849a9;margin:4px 0 7px}
+.diary-quote{margin:0 0 8px;padding:8px 12px;border-left:3px solid #bfd4ff;background:#f7faff;border-radius:0 8px 8px 0;color:#3b4a66;font-size:13px;line-height:1.65}
+
+/* compare */
+.compare{max-width:1280px;margin:10px auto 34px;padding:0 16px}
+.compare h2{font-size:16px;margin:0 0 10px}
+.cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.cmp-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 13px}
+.cmp-card b{display:block;font-size:13px;margin-bottom:3px}
+.cmp-card p{margin:0;color:#475467;font-size:12px;line-height:1.55}
+.cmp-card .tag{display:inline-block;margin-top:6px;font-size:11px;background:#f2f4f7;border-radius:6px;padding:2px 6px;color:#475467}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(10,15,25,.62);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;backdrop-filter:blur(3px)}
+.modal-card{background:#fff;border-radius:16px;max-width:1050px;width:100%;max-height:92vh;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.modal-left{background:#0b1020;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:16px;position:relative}
+.modal-img{width:100%;display:flex;justify-content:center}
+.modal-img .ph-wrap{max-width:100%;max-height:68vh;width:auto;border-radius:8px;background:#0b1020}
+.modal-img .ph-wrap img{max-height:68vh;width:auto;max-width:100%;height:auto}
+.modal-nav{display:flex;gap:10px;align-items:center;color:#cbd5e1;font-size:12px;margin-top:12px}
+.modal-nav button{border:1px solid #334155;background:#151b2b;color:#dbe4f0;border-radius:8px;padding:5px 11px;font-size:12px}
+.modal-right{padding:20px 22px;overflow:auto;position:relative}
+.modal-close{position:absolute;top:10px;right:12px}
+.modal-close button{border:none;background:#f2f4f7;border-radius:50%;width:30px;height:30px;color:#475467;font-size:14px}
+.modal-right h3{font-size:16px;margin:4px 0 4px;color:#1849a9}
+.modal-right blockquote{border-left:3px solid #cbd5e1;margin:10px 0;padding:2px 0 2px 10px;color:#475467;font-size:13px;line-height:1.6;white-space:pre-wrap}
+.modal-desc{background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin:10px 0}
+.modal-desc b{font-size:12px}
+.modal-desc p{margin:4px 0 0;font-size:13px;color:#475467;white-space:pre-wrap}
+.modal-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#101828;color:#fff;border-radius:10px;padding:9px 15px;font-size:12.5px;opacity:0;pointer-events:none;transition:all .2s;z-index:200;max-width:80vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:1000px){
+  .layoutA,.layoutB{grid-template-columns:1fr}
+  .profile-card,.people-rail{position:static}
+  .jp-body{grid-template-columns:180px minmax(0,1fr)}
+  .jp-ctx{display:none}
+  .modal-card{grid-template-columns:1fr}
+  .diary-card{flex-direction:column}.diary-img{width:100%;flex:none}
+  .top{position:static}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div>
+      <h1>Joplin 人物照片 · 交互方案模拟</h1>
+      <p class="sub">抽样数据：人物 A（50 张 / 32 篇日记）、人物 B（8 张）、人物 F（4 张）。图片仅为模拟用缩略图，实际方案只引用原资源。</p>
+    </div>
+    <div class="top-right"><span class="chosen-pill" id="chosenPill">还没有选方案</span></div>
+  </div>
+  <nav class="modes" id="modes">
+    <button class="mode-btn" data-mode="A"><b>A</b>档案卡 + 时间线</button>
+    <button class="mode-btn" data-mode="B"><b>B</b>Picasa 照片墙</button>
+    <button class="mode-btn" data-mode="C"><b>C</b>Joplin 插件面板</button>
+    <button class="mode-btn" data-mode="D"><b>D</b>人物档案笔记</button>
+    <button class="mode-btn" data-mode="E"><b>E</b>日记卡片流</button>
+  </nav>
+  <div class="storage">共同原则：原照片只保存一份（Joplin 资源），人物页只保存「描述 + 与日记的关联」等小数据；人脸拼图/缩略图不复制原图。每个方案右上角有「选这个方案」，点完把这个字母告诉我就行。</div>
+</header>
+<main id="app"></main>
+<section class="compare">
+  <h2>五种方案的取舍（帮助你选）</h2>
+  <div class="cmp-grid">
+    <div class="cmp-card"><b>A 档案卡 + 时间线</b><p>左边固定人物档案（头像、描述、统计），右边按年份列出“脸 + 日记标题 + 摘录”。信息汇总最强，翻照片一般。</p><span class="tag">实现：独立页/插件；推荐</span></div>
+    <div class="cmp-card"><b>B Picasa 照片墙</b><p>按人物看照片墙，悬停看日记摘录，点开灯箱大图并框出目标脸。浏览体验最好，描述在左侧。</p><span class="tag">实现：插件/应用内页；交互最多</span></div>
+    <div class="cmp-card"><b>C Joplin 插件面板</b><p>像原生 Joplin：侧栏“人物”列表，中间人物相册，右侧选中照片的日记上下文。最顺手，但改造成本最高。</p><span class="tag">实现：插件 + 本地索引</span></div>
+    <div class="cmp-card"><b>D 人物档案笔记</b><p>一篇普通笔记：描述 + 一张人脸拼图 + 表格（日期/日记/摘录/第几张）。零插件、手机可用、可备份，交互最弱。</p><span class="tag">实现：只需要脚本生成/更新笔记</span></div>
+    <div class="cmp-card"><b>E 日记卡片流</b><p>按日记日期排卡片，每张卡把“日记原文摘录 + 目标脸照片 + 第几张”放在一起。看“这张图出现在什么日记”最直观。</p><span class="tag">实现：独立页；强调上下文</span></div>
+  </div>
+</section>
+<div id="modal" class="modal hidden"></div>
+<div id="toast" class="toast"></div>
+
+<script>
+const DATA = __MOCK_DATA__;
+const PEOPLE = DATA.people;
+const ENTRIES = DATA.entries;
+const byId = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const ls = {
+  get(k,d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+let descs = {};
+PEOPLE.forEach(p => { descs[p.id] = p.desc; });
+Object.assign(descs, ls.get('faceMockDescs', {}));
+let state = {
+  mode: new URLSearchParams(location.search).get('mode') || ls.get('faceMockMode','A'),
+  person: new URLSearchParams(location.search).get('person') || 'A',
+  year: 'all',
+  viewA: 'crop',
+  showBoxB: true,
+  selectedKey: null,
+  modalKey: null,
+  chosen: ls.get('faceMockChosen','')
+};
+if(!byId[state.person]) state.person = 'A';
+if(!['A','B','C','D','E'].includes(state.mode)) state.mode = 'A';
+
+function entryKey(e){ return e.person + ':' + e.index; }
+function entriesFor(person, year){
+  return ENTRIES.filter(e => e.person === person && (year === 'all' || e.year === year))
+    .sort((a,b) => (b.year.localeCompare(a.year)) || (a.index - b.index));
+}
+function yearsFor(person){
+  return Array.from(new Set(ENTRIES.filter(e => e.person === person).map(e => e.year))).sort();
+}
+function dateOf(e){ return e.noteTitle.split(' ')[0]; }
+function faceBox(e){ return `<div class="face-box" style="left:${e.face.x}%;top:${e.face.y}%;width:${e.face.w}%;height:${e.face.h}%"></div>`; }
+function thumbHTML(e, box=true){
+  return `<div class="ph-wrap"><img src="${e.thumb}" alt="照片：${esc(dateOf(e))}"><span class="idx-badge">第 ${e.index} 张</span>${box ? faceBox(e) : ''}</div>`;
+}
+function descField(){
+  return `<textarea class="desc-input" data-desc="${state.person}" rows="3" placeholder="写你对此人的描述、关系、备注……">${esc(descs[state.person] || '')}</textarea>`;
+}
+function chooseBtn(mode){
+  return state.chosen === mode
+    ? `<span class="chosen-tag">✓ 已选方案 ${mode}</span>`
+    : `<button class="btn primary" data-choose="${mode}">选这个方案</button>`;
+}
+
+/* ---------- A ---------- */
+function renderA(){
+  const p = byId[state.person];
+  const years = yearsFor(p.id);
+  const list = entriesFor(p.id, state.year);
+  const groups = {};
+  list.forEach(e => { (groups[e.year] = groups[e.year] || []).push(e); });
+  const rows = Object.keys(groups).sort((a,b) => b.localeCompare(a)).map(y => `
+    <div class="year-head">${y} 年 <span>示例 ${groups[y].length} 张</span></div>
+    ${groups[y].map(e => `
+      <article class="tl-item" data-entry="${entryKey(e)}">
+        <div class="tl-thumb">${state.viewA === 'crop' ? `<img class="crop-img" src="${e.crop}" alt="目标脸">` : thumbHTML(e, true)}</div>
+        <div class="tl-main">
+          <div class="tl-top"><span class="idx">第 ${e.index} 张</span><span class="date">${esc(dateOf(e))}</span><span class="tag-mini">${e.year}</span></div>
+          <div class="tl-title">${esc(e.noteTitle)}</div>
+          <p class="excerpt">${esc(e.excerpt)}</p>
+          <button class="linkbtn" data-entry="${entryKey(e)}">看原图 / 日记上下文 →</button>
+        </div>
+      </article>`).join('')}`).join('');
+  return `<div class="layoutA">
+    <aside class="card profile-card">
+      <div class="person-head"><img class="avatar-lg" src="${p.avatar}" alt=""><div><div class="pname">${p.name}<span class="status">待命名</span></div><div class="muted">${p.count} 张照片 · ${p.diaryCount} 篇日记</div></div></div>
+      <div class="people-switch">${PEOPLE.map(x => `<button class="person-chip ${x.id===p.id?'active':''}" data-person="${x.id}"><img src="${x.avatar}" alt=""><span>${x.name}<small>${x.count} 张 · ${x.diaryCount} 篇日记</small></span></button>`).join('')}</div>
+      <label class="field-label">我对 TA 的描述 <span>（只存一份）</span></label>
+      ${descField()}
+      <div class="stats-row"><div><b>${p.count}</b><span>照片</span></div><div><b>${p.diaryCount}</b><span>日记</span></div><div><b>${years.length}</b><span>年份</span></div></div>
+      <div class="chips"><span class="chip">人脸识别试点</span><span class="chip">人物/待命名${p.id}</span></div>
+      <div class="hint">描述是人物档案字段，不是每张照片的备注；照片本身只引用原资源。右边每条显示“第几张 + 哪篇日记 + 日记摘录”。</div>
+    </aside>
+    <section class="card timeline-pane">
+      <div class="pane-head">
+        <div><h2>人物 ${p.id} 的照片时间线</h2><div class="muted small">示例显示 ${p.shown}/${p.count} 张，按年份分组</div></div>
+        <div class="controls">
+          <select id="yearA" class="select">${['all',...years].map(y => `<option value="${y}" ${state.year===y?'selected':''}>${y==='all'?'全部年份':y+' 年'}</option>`).join('')}</select>
+          <div class="seg"><button class="${state.viewA==='crop'?'on':''}" data-viewa="crop">只看目标脸</button><button class="${state.viewA==='photo'?'on':''}" data-viewa="photo">原图 + 框</button></div>
+          ${chooseBtn('A')}
+        </div>
+      </div>
+      ${rows || '<div class="muted">没有数据</div>'}
+    </section>
+  </div>`;
+}
+
+/* ---------- B ---------- */
+function renderB(){
+  const p = byId[state.person];
+  const years = yearsFor(p.id);
+  const list = entriesFor(p.id, state.year);
+  return `<div class="layoutB">
+    <aside class="card people-rail">
+      <h2>People</h2>
+      <div class="rail-people">${PEOPLE.map(x => `<button class="rail-person ${x.id===p.id?'active':''}" data-person="${x.id}"><img src="${x.avatar}" alt=""><div><b>${x.name}</b><small>${x.count} 张 · ${x.diaryCount} 篇日记</small></div></button>`).join('')}</div>
+      <div class="divider"></div>
+      <label class="field-label">我对 TA 的描述</label>
+      ${descField()}
+      <div class="chips"><span class="chip">人脸识别试点</span><span class="chip">人物/待命名${p.id}</span></div>
+      <div class="hint">悬停照片看日记摘录；点开灯箱看大图 + 人脸框 + 日记上下文（上一个/下一个）。</div>
+      ${chooseBtn('B')}
+    </aside>
+    <section class="wall-pane">
+      <div class="wall-head">
+        <div class="person-head"><img class="avatar-md" src="${p.avatar}" alt=""><div><h2>${p.name}的照片墙</h2><div class="muted small">共 ${p.count} 张，示例 ${list.length} 张</div></div></div>
+        <div class="controls">
+          ${['all',...years].map(y => `<button class="chipbtn ${state.year===y?'active':''}" data-year="${y}">${y==='all'?'全部':y}</button>`).join('')}
+          <label class="check"><input type="checkbox" id="boxToggle" ${state.showBoxB?'checked':''}> 标记人脸框</label>
+          ${chooseBtn('B')}
+        </div>
+      </div>
+      <div class="photo-wall">${list.map(e => `<div class="photo-card" data-entry="${entryKey(e)}">${thumbHTML(e, state.showBoxB)}<div class="ph-cap"><span>${esc(dateOf(e))}</span><span>第 ${e.index} 张</span></div><div class="ph-hover"><b>${esc(e.noteTitle)}</b><p>${esc(e.excerpt)}</p></div></div>`).join('')}</div>
+    </section>
+  </div>`;
+}
+
+/* ---------- C ---------- */
+function contextHTML(e){
+  if(!e) return `<div class="ctx-title">日记上下文</div><div class="ctx-empty">选择一张照片</div>`;
+  const p = byId[e.person];
+  return `<div class="ctx-title">日记上下文</div>
+    <div class="ctx-img">${thumbHTML(e, true)}</div>
+    <div class="ctx-note">${esc(e.noteTitle)}</div>
+    <div class="chips"><span class="chip">第 ${e.index} 张</span><span class="chip">${esc(dateOf(e))}</span></div>
+    <blockquote>${esc(e.excerpt)}</blockquote>
+    <div class="ctx-desc"><b>我对 ${p.name} 的描述</b><p class="desc-shown" data-desc-show="${p.id}">${esc(descs[p.id] || '（还没写）')}</p></div>
+    <div class="ctx-actions"><button class="btn" data-open-note="${entryKey(e)}">打开原日记</button><button class="btn" data-entry="${entryKey(e)}">放大看原图</button></div>`;
+}
+function renderC(){
+  const p = byId[state.person];
+  const years = yearsFor(p.id);
+  const list = entriesFor(p.id, state.year);
+  if(!state.selectedKey || !list.some(e => entryKey(e) === state.selectedKey)) state.selectedKey = list[0] ? entryKey(list[0]) : null;
+  const sel = list.find(e => entryKey(e) === state.selectedKey) || list[0];
+  return `<div class="joplin-window">
+    <div class="win-bar"><span class="win-dots"><i></i><i></i><i></i></span><span class="win-title">Joplin 云笔记</span><span class="win-tag">模拟模式：人物插件面板</span></div>
+    <div class="jp-body">
+      <aside class="jp-side">
+        <div class="side-title">笔记本</div>
+        <div class="side-item">📒 【0】记录：时间流</div><div class="side-item sub">📁 [1]日记</div><div class="side-item sub2">📁 ${years[0] || ''}年</div><div class="side-item sub2">📁 ${years[1] || ''}年</div>
+        <div class="side-title">标签</div><div class="side-item">🏷 人脸识别试点</div><div class="side-item">🏷 人物/待命名${p.id}</div>
+        <div class="side-title plug">👤 人物 <span class="plug-badge">插件</span></div>
+        ${PEOPLE.map(x => `<button class="side-person ${x.id===p.id?'active':''}" data-person="${x.id}"><img src="${x.avatar}" alt=""><span><b>${x.name}</b><small>${x.count} 张</small></span></button>`).join('')}
+        <div class="side-note">侧栏只是入口；人物页是虚拟视图，不改写日记正文。翻照片不复制原图。</div>
+        ${chooseBtn('C')}
+      </aside>
+      <section class="jp-main">
+        <div class="jp-person-head">
+          <img class="avatar-lg" src="${p.avatar}" alt="">
+          <div class="jp-person-info"><div class="pname">${p.name}<span class="status">待命名</span></div><div class="muted">${p.count} 张照片 · ${p.diaryCount} 篇日记 · ${years.join(' / ')}</div>
+            <label class="field-label">我对 TA 的描述</label>${descField()}
+          </div>
+        </div>
+        <div class="jp-toolbar"><span class="muted">人物照片</span>${['all',...years].map(y => `<button class="chipbtn ${state.year===y?'active':''}" data-year="${y}">${y==='all'?'全部':y}</button>`).join('')}<span class="muted small">点一张看右侧日记上下文</span></div>
+        <div class="jp-grid">${list.map(e => `<div class="jp-photo ${entryKey(e)===state.selectedKey?'selected':''}" data-c-select="${entryKey(e)}">${thumbHTML(e, true)}<div class="jp-ph">${esc(dateOf(e))} · 第 ${e.index} 张</div></div>`).join('')}</div>
+      </section>
+      <aside class="jp-ctx" id="ctxPanel">${contextHTML(sel)}</aside>
+    </div>
+  </div>`;
+}
+
+/* ---------- D ---------- */
+function renderD(){
+  const p = byId[state.person];
+  const years = yearsFor(p.id);
+  const list = entriesFor(p.id, state.year);
+  return `<div class="note-wrap"><div class="card note-page">
+    <div class="note-topline"><span>Joplin 笔记 · Markdown</span><span class="chips"><span class="chip">人脸识别试点</span><span class="chip">人物/待命名${p.id}</span></span><span>${chooseBtn('D')}</span></div>
+    <h1>人物 ${p.id}（待命名）</h1>
+    <div class="note-meta">共 ${p.count} 张照片 / ${p.diaryCount} 篇日记 · ${years.join('、')} 年 · 示例显示 ${list.length} 张</div>
+    <h3>我对 TA 的描述</h3>
+    ${descField()}
+    <h3>人脸拼图</h3>
+    <img class="note-montage" src="${p.montage}" alt="人脸拼图">
+    <p class="muted small">整张拼图只保存为一张小图；原照片仍是原资源引用。手机上也能直接看，不需要插件。</p>
+    <h3>出现在哪些日记（点行看原图 + 上下文）</h3>
+    <div class="table-wrap"><table><thead><tr><th>编号</th><th>日期</th><th>在哪篇日记</th><th>日记摘录</th><th>位置</th></tr></thead><tbody>
+      ${list.map(e => `<tr data-entry="${entryKey(e)}"><td>${e.index}</td><td>${esc(dateOf(e))}</td><td><span class="table-link">${esc(e.noteTitle)}</span></td><td class="excerpt-cell">${esc(e.excerpt)}</td><td>第 ${e.index} 张</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="hint">操作：点任意一行弹出原图 + 人脸框 + 完整摘录。这个方案交互最弱，但零插件、最容易同步到手机。</div>
+  </div></div>`;
+}
+
+/* ---------- E ---------- */
+function renderE(){
+  const p = byId[state.person];
+  const years = yearsFor(p.id);
+  const list = entriesFor(p.id, state.year);
+  const groups = {};
+  list.forEach(e => { (groups[e.year] = groups[e.year] || []).push(e); });
+  return `<div class="stream-wrap">
+    <div class="card stream-head">
+      <img class="avatar-lg" src="${p.avatar}" alt="">
+      <div class="stream-info"><div class="pname">${p.name}<span class="status">待命名</span></div><div class="muted">${p.count} 张照片 · ${p.diaryCount} 篇日记 · ${years.join(' / ')}</div>
+        <label class="field-label">我对 TA 的描述</label>${descField()}
+      </div>
+      <div class="controls">${['all',...years].map(y => `<button class="chipbtn ${state.year===y?'active':''}" data-year="${y}">${y==='all'?'全部':y}</button>`).join('')}${chooseBtn('E')}</div>
+    </div>
+    ${Object.keys(groups).sort((a,b) => b.localeCompare(a)).map(y => `
+      <div class="stream-year">${y} 年</div>
+      ${groups[y].map(e => `
+        <article class="card diary-card">
+          <div class="diary-img" data-entry="${entryKey(e)}">${thumbHTML(e, true)}</div>
+          <div class="diary-body">
+            <div class="diary-top"><span class="diary-date">${esc(dateOf(e))}</span><span class="chip">第 ${e.index} 张</span><span class="chip ghost">出现在这篇日记</span></div>
+            <div class="diary-title">${esc(e.noteTitle)}</div>
+            <blockquote class="diary-quote">${esc(e.excerpt)}</blockquote>
+            <button class="linkbtn" data-open-note="${entryKey(e)}">打开原日记 →</button>
+          </div>
+        </article>`).join('')}`).join('')}
+  </div>`;
+}
+
+/* ---------- shared ---------- */
+function renderModes(){
+  $$('.mode-btn').forEach(b => {
+    const active = b.dataset.mode === state.mode;
+    b.classList.toggle('active', active);
+    b.innerHTML = b.innerHTML.replace(/\s*<span class="dot"><\/span>/, '') + (active ? '<span class="dot"></span>' : '');
+  });
+  const pill = $('#chosenPill');
+  if(state.chosen){
+    pill.textContent = '已选方案 ' + state.chosen + ' · 请告诉 DSH（或点上方切换对比）';
+    pill.classList.add('on');
+  } else {
+    pill.textContent = '还没有选方案';
+    pill.classList.remove('on');
+  }
+  $('#app').dataset.mode = state.mode;
+}
+function render(){
+  renderModes();
+  const app = $('#app');
+  if(state.mode === 'A') app.innerHTML = renderA();
+  else if(state.mode === 'B') app.innerHTML = renderB();
+  else if(state.mode === 'C') app.innerHTML = renderC();
+  else if(state.mode === 'D') app.innerHTML = renderD();
+  else app.innerHTML = renderE();
+}
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function allEntries(){ return ENTRIES; }
+function entryByKey(key){ return ENTRIES.find(e => entryKey(e) === key); }
+function modalListFor(e){
+  return entriesFor(e.person, state.year).length ? entriesFor(e.person, state.year) : ENTRIES.filter(x => x.person === e.person);
+}
+function openModal(key){
+  state.modalKey = key;
+  renderModal();
+  $('#modal').classList.remove('hidden');
+}
+function closeModal(){
+  state.modalKey = null;
+  $('#modal').classList.add('hidden');
+  $('#modal').innerHTML = '';
+}
+function renderModal(){
+  const e = state.modalKey ? entryByKey(state.modalKey) : null;
+  const box = $('#modal');
+  if(!e){ closeModal(); return; }
+  const p = byId[e.person];
+  const list = modalListFor(e);
+  const idx = list.findIndex(x => entryKey(x) === state.modalKey);
+  const prev = list[(idx - 1 + list.length) % list.length];
+  const next = list[(idx + 1) % list.length];
+  box.innerHTML = `<div class="modal-card">
+    <div class="modal-left">
+      <div class="modal-img">${thumbHTML(e, true)}</div>
+      <div class="modal-nav"><button data-modal-prev="${entryKey(prev)}">← 上一张</button><span>${idx + 1} / ${list.length}</span><button data-modal-next="${entryKey(next)}">下一张 →</button></div>
+    </div>
+    <div class="modal-right">
+      <div class="modal-close"><button data-modal-close>✕</button></div>
+      <div class="muted small">人物 ${p.id} · 第 ${e.index} 张（拼图编号）</div>
+      <h3>${esc(e.noteTitle)}</h3>
+      <p class="muted">${esc(dateOf(e))} · 这篇日记中的第 ${e.index} 张</p>
+      <blockquote>${esc(e.excerpt)}</blockquote>
+      <div class="modal-desc"><b>我对 ${p.name} 的描述</b><p class="desc-shown" data-desc-show="${p.id}">${esc(descs[p.id] || '（还没写）')}</p></div>
+      <div class="chips"><span class="chip">人脸识别试点</span><span class="chip">人物/待命名${p.id}</span></div>
+      <div class="modal-actions"><button class="btn primary" data-open-note="${entryKey(e)}">打开原日记（模拟）</button><button class="btn" data-modal-close>关闭</button></div>
+      <div class="hint">这里显示的是原图（缩略版）+ 目标人脸框；真实实现直接加载 Joplin 资源，不复制。点击“打开原日记”会跳到该篇日记。</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-mode],[data-person],[data-year],[data-viewa],[data-entry],[data-choose],[data-c-select],[data-open-note],[data-modal-close],[data-modal-prev],[data-modal-next]');
+  if(!t) return;
+  if(t.dataset.mode !== undefined){
+    state.mode = t.dataset.mode; ls.set('faceMockMode', state.mode);
+    state.selectedKey = null; closeModal(); render(); window.scrollTo({top:0, behavior:'smooth'}); return;
+  }
+  if(t.dataset.person !== undefined){
+    state.person = t.dataset.person; state.selectedKey = null;
+    if(state.year !== 'all' && !yearsFor(state.person).includes(state.year)) state.year = 'all';
+    closeModal(); render(); return;
+  }
+  if(t.dataset.year !== undefined){
+    state.year = t.dataset.year; state.selectedKey = null; render(); return;
+  }
+  if(t.dataset.viewa !== undefined){
+    state.viewA = t.dataset.viewa; render(); return;
+  }
+  if(t.dataset.choose !== undefined){
+    state.chosen = t.dataset.choose; ls.set('faceMockChosen', state.chosen);
+    const y = window.scrollY; render(); window.scrollTo({top:y});
+    toast('已记录：方案 ' + state.chosen + '。请把这个字母告诉我 🙂'); return;
+  }
+  if(t.dataset.cSelect !== undefined){
+    state.selectedKey = t.dataset.cSelect;
+    $$('.jp-photo').forEach(el => el.classList.toggle('selected', el.dataset.cSelect === state.selectedKey));
+    const e = entryByKey(state.selectedKey);
+    const panel = $('#ctxPanel');
+    if(panel) panel.innerHTML = contextHTML(e);
+    return;
+  }
+  if(t.dataset.openNote !== undefined){
+    const e = entryByKey(t.dataset.openNote);
+    toast('模拟：将在 Joplin 中打开原日记《' + (e ? e.noteTitle : '') + '》');
+    return;
+  }
+  if(t.dataset.modalClose !== undefined){ closeModal(); return; }
+  if(t.dataset.modalPrev !== undefined){ openModal(t.dataset.modalPrev); return; }
+  if(t.dataset.modalNext !== undefined){ openModal(t.dataset.modalNext); return; }
+  if(t.dataset.entry !== undefined){
+    openModal(t.dataset.entry); return;
+  }
+});
+document.addEventListener('input', ev => {
+  const el = ev.target.closest('[data-desc]');
+  if(!el) return;
+  const pid = el.dataset.desc;
+  descs[pid] = el.value;
+  ls.set('faceMockDescs', descs);
+  $$(`[data-desc-show="${pid}"]`).forEach(x => x.textContent = el.value || '（还没写）');
+});
+document.addEventListener('change', ev => {
+  if(ev.target.id === 'yearA'){ state.year = ev.target.value; state.selectedKey = null; render(); }
+  if(ev.target.id === 'boxToggle'){ state.showBoxB = ev.target.checked; render(); }
+});
+document.addEventListener('keydown', ev => {
+  if(ev.key === 'Escape') closeModal();
+  if(!$('#modal').classList.contains('hidden')){
+    if(ev.key === 'ArrowLeft'){ const b = $('[data-modal-prev]'); if(b) openModal(b.dataset.modalPrev); }
+    if(ev.key === 'ArrowRight'){ const b = $('[data-modal-next]'); if(b) openModal(b.dataset.modalNext); }
+  }
+});
+$('#modal').addEventListener('click', ev => { if(ev.target.id === 'modal') closeModal(); });
+
+render();
+</script>
+</body>
+</html>
