@@ -237,8 +237,10 @@ joplin.plugins.register({
 			});
 			await refreshPanel();
 			await joplin.views.panels.addScript(panel, './panel.js');
-			await joplin.views.panels.show(panel, true);
-			panelVisible = true;
+			// The webview is kept hidden: panel.js injects the 「人物」 list into the
+			// far-left sidebar and renders the people page as a Shadow-DOM overlay.
+			await joplin.views.panels.show(panel, false);
+			panelVisible = false;
 		} catch (e) {
 			console.warn('[people] panel init failed:', e);
 		}
@@ -250,8 +252,8 @@ joplin.plugins.register({
 				iconName: 'fas fa-users',
 				execute: async () => {
 					if (!panel) return;
-					panelVisible = !panelVisible;
-					await joplin.views.panels.show(panel, panelVisible);
+					try { await joplin.views.panels.postMessage(panel, { type: 'togglePeoplePage' }); }
+					catch (e) { console.warn('[people] togglePeoplePage failed:', e); }
 				},
 			});
 			await joplin.views.menuItems.create('peopleMenuItem', COMMAND_NAME);

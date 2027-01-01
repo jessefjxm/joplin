@@ -5,7 +5,7 @@ import os, sys, json, shutil, sqlite3, time
 WS = r'D:\工作综合区\joplin-migration'
 PROFILE = r'D:\Program\Joplin\JoplinProfile'
 PLUG = 'local.joplin.people'
-SRC_PLUGIN = os.path.join(WS, 'joplin-plugins', 'people-album', 'local.joplin.people-1.0.0.jpl')
+SRC_PLUGIN = os.path.join(WS, 'joplin-plugins', 'people-album', 'local.joplin.people-1.1.0.jpl')
 SRC_DATA = os.path.join(WS, 'work', 'people-plugin', 'data')
 DB = os.path.join(PROFILE, 'database.sqlite')
 SETTINGS = os.path.join(PROFILE, 'settings.json')
@@ -51,7 +51,8 @@ con.execute("update settings set value=? where key='plugins.states'", (json.dump
 con.commit(); con.close()
 print('enabled in plugins.states')
 
-# 4. make sure our panel is in the saved layout: after note-list container, before editor, width 680
+# 4. v1.1.0: the hidden webview injects the 「人物」 section into the far-left sidebar;
+#    make sure no docked middle panel entry remains in ui.layout.
 s = json.load(open(SETTINGS, encoding='utf-8'))
 layout = s.get('ui.layout')
 if isinstance(layout, str):
@@ -59,12 +60,6 @@ if isinstance(layout, str):
     s['ui.layout'] = layout
 children = layout.get('children', [])
 children = [c for c in children if not (isinstance(c, dict) and str(c.get('key', '')).startswith('plugin-view-local.joplin.people-'))]
-entry = {'key': 'plugin-view-local.joplin.people-people', 'visible': True, 'context': {'pluginId': PLUG}, 'width': 680}
-idx = len(children)
-for i, c in enumerate(children):
-    if isinstance(c, dict) and c.get('key') == 'editor':
-        idx = i; break
-children.insert(idx, entry)
 layout['children'] = children
 json.dump(s, open(SETTINGS, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print('layout entry inserted at', idx, 'children keys:', [c.get('key') for c in children if isinstance(c, dict)])
+print('layout children keys (no middle people panel):', [c.get('key') for c in children if isinstance(c, dict)])
