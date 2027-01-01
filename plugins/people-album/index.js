@@ -10,6 +10,7 @@ const PANEL_TITLE = '人物';
 
 let panel;
 let panelVisible = false;
+let panelReady = false;
 let dataDir = '';
 let fs = null;
 let pathMod = null;
@@ -217,17 +218,78 @@ async function savePerson(message) {
 			const folders = Array.isArray(raw.folders) ? raw.folders : [];
 			p.folder = message.folder && folders.some(f => f.id === message.folder) ? message.folder : '';
 		}
+		if (message.coverEntry !== undefined && message.coverEntry !== null) {
+			// Avatar can be the target face crop of one of this person's own entries.
+			// The panel sends the entry index only (keeps the HTML payload well below the
+			// setHtml size ceiling; no extra file-path fields are serialized for every entry).
+			const idx = Number(message.coverEntry);
+			const entry = (raw.entries || []).find(e => e.person === p.id && Number(e.index) === idx);
+			if (entry && entry.crop && fs.existsSync(pathMod.join(dataDir, entry.crop))) p.cover = entry.crop;
+		}
+		if (typeof message.cover === 'string' && message.cover) {
+			// Explicit path (used to restore a built-in cover, or by future picker variants).
+			const allowed = /^covers\/[A-Z]\.jpg$/.test(message.cover) || (raw.entries || []).some(e => e.person === p.id && e.crop === message.cover);
+			if (allowed && fs.existsSync(pathMod.join(dataDir, message.cover))) p.cover = message.cover;
+		}
 		p.updatedAt = new Date().toISOString();
 		writeRaw(raw);
-		// Keep the pilot's person index note title in sync with the plugin name (best effort).
-		if (nameChanged && p.pilotNoteId && p.name && !p.pending) {
-			try {
-				await joplin.data.put(['notes', p.pilotNoteId], { title: p.name });
-			} catch (e) { console.warn('[people] title sync failed:', e); }
-		}
 		return { ok: true, person: { id: p.id, name: p.name, pending: p.pending, description: p.description, folder: p.folder || '', hidden: !!p.hidden } };
 	} catch (e) {
 		console.warn('[people] savePerson failed:', e);
+		return { ok: false, error: String(e) };
+	}
+}
+
+async function mergePerson(message) {
+	try {
+		const raw = readData();
+		if (!raw) return { ok: false, error: 'no data' };
+		const sourceId = message.sourceId, targetId = message.targetId;
+		if (!sourceId || !targetId || sourceId === targetId) return { ok: false, error: '不能合并到同一个人' };
+		const people = raw.people || [];
+		const source = people.find(p => p.id === sourceId);
+		const target = people.find(p => p.id === targetId);
+		if (!source || !target) return { ok: false, error: '人物不存在' };
+		// Keep a local rollback copy before destructive merge.
+		try {
+			const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+			fs.writeFileSync(pathMod.join(dataDir, 'people.json.bak-merge-' + stamp), JSON.stringify(raw, null, 1), 'utf8');
+		} catch (e) { console.warn('[people] merge backup failed:', e); }
+		const entries = raw.entries || [];
+		const targetEntries = entries.filter(e => e.person === targetId);
+		const sourceEntries = entries.filter(e => e.person === sourceId);
+		// The same photo can belong to several face clusters (in our data G was a
+		// strict subset of C: 4 duplicated resources). Merge as a union of photos,
+		// keeping the target's existing entry for duplicates and dropping exact
+		// duplicate source entries; never inflate the photo count.
+		const entryKeyOf = e => e.resId || e.thumb || ((e.noteId || '') + '#' + e.index);
+		const seen = new Set(targetEntries.map(entryKeyOf));
+		const dropped = new Set();
+		for (const e of sourceEntries) {
+			const k = entryKeyOf(e);
+			if (seen.has(k)) { dropped.add(e); continue; }
+			seen.add(k);
+			e.person = targetId;
+			targetEntries.push(e);
+		}
+		raw.entries = entries.filter(e => e.person !== sourceId && !dropped.has(e));
+		targetEntries.sort((a, b) => String(a.year).localeCompare(String(b.year)) || (a.index - b.index));
+		targetEntries.forEach((e, i) => { e.index = i + 1; });
+		target.count = targetEntries.length;
+		target.diaryCount = new Set(targetEntries.map(e => e.noteId)).size;
+		target.years = Array.from(new Set(targetEntries.map(e => String(e.year)))).sort();
+		if (!target.folder && source.folder) target.folder = source.folder;
+		const sd = String(source.description || '').trim(), td = String(target.description || '').trim();
+		if (sd) target.description = td && !td.includes(sd) ? (td + '\n' + sd) : (td || sd);
+		target.pending = !!(target.pending && source.pending);
+		target.hidden = !!(target.hidden && source.hidden);
+		target.mergedFrom = (Array.isArray(target.mergedFrom) ? target.mergedFrom : []).concat([{ id: source.id, name: source.name, at: new Date().toISOString() }]);
+		target.updatedAt = new Date().toISOString();
+		raw.people = people.filter(p => p.id !== sourceId);
+		writeRaw(raw);
+		return { ok: true, targetId: target.id, removedId: sourceId, count: target.count };
+	} catch (e) {
+		console.warn('[people] mergePerson failed:', e);
 		return { ok: false, error: String(e) };
 	}
 }
@@ -320,6 +382,7 @@ joplin.plugins.register({
 						return { ok: false, error: String(e) };
 					}
 				}
+				if (message.type === 'mergePerson') return await mergePerson(message);
 				if (message.type === 'openNote' && message.noteId) {
 					try {
 						await joplin.commands.execute('openNote', message.noteId);
@@ -329,7 +392,11 @@ joplin.plugins.register({
 						return { ok: false, error: String(e) };
 					}
 				}
-				if (message.type === 'panelReady') return { ok: true };
+				if (message.type === 'panelReady') {
+					panelReady = true;
+					try { await joplin.views.panels.show(panel, false); panelVisible = false; } catch (e) {}
+					return { ok: true };
+				}
 				return null;
 			});
 			await refreshPanel();
@@ -341,8 +408,11 @@ joplin.plugins.register({
 			// The hidden panel's document can still be loading its base UserWebviewIndex.html
 			// when setHtml runs during startup. Re-apply once shortly after so a startup race
 			// never leaves the sidebar injection blank. panel.js has its own loaded guard.
-			for (const delay of [900, 2500, 6000]) {
+			// Keep the panel hidden; re-apply HTML/script once shortly after startup. In v1.4
+			// this proved sufficient for the hidden webview to receive the bundle.
+			for (const delay of [900, 2500, 6000, 12000, 20000]) {
 				setTimeout(async () => {
+					if (panelReady) return;
 					try {
 						await refreshPanel();
 						await joplin.views.panels.addScript(panel, './panel.js');

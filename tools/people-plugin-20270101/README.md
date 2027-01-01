@@ -1,7 +1,22 @@
 # 人物相册插件（local.joplin.people）安装/数据工作目录
 
-当前 **v1.4.0**（2027-01-01 晚）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
+当前 **v1.5.0**（2027-01-01 晚）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
 
+
+
+
+## v1.5.0 增量（2027-01-01 晚）
+
+- 用户要求：删人脸试点文件夹/标签；同一角色跨簇要能关联；人物 ⋯ 菜单应悬浮不挤压列表；头像可从 TA 的照片里换。
+- 清理：用 `work/face-pilot/joplin_cleanup.py` 通过 Data API 把试点 9 篇笔记（用户已改标题「王弘宇」「游戏角色1…」等）和试点文件夹移入 Joplin 回收站（deleted_time 非 0；DB folders 344 含该已删条目、tags 0、8 张 montage resource 硬删除）；`pilot_created.json.cleaned` 已改名。面板标签数 0 时自动折叠。`people.json` 去掉 pilotNoteId；savePerson 不再 PUT 笔记标题。
+- 数据备份：`work/people-plugin/backups/people-before-v1.5-20270101.json`（用户原名/描述/亲戚文件夹/B,D,H hidden/8人85条）；plugin-data 合并备份 `people.json.bak-merge-2027-01-01T14-39-20-915Z`（第二次合并前，8人85条）。
+- 悬浮菜单：`#joplin-people-popup-host`（body，fixed,z-index 9999，独立 shadow，POPUP_CSS）。`openPopup` 必须调用 `ensureMenuHost()`（曾漏掉导致菜单不出现）。实测人物菜单打开前后 host 317→317、5 行 top 全部不变（菜单在 x213..427 y697..872 浮在侧栏外/笔记列表上方）；文件夹菜单 286→286；点取消 display none。
+- 关联合并：G→C 实测。第一次未去重把 C 变 11（G 的4张 resId 全在 C 7 张里）→ 立即从备份还原并把合并改为按 `resId` 并集：目标条目优先、源重复条目丢弃、重新 index1..N；再执行 C count 7 entries 7 unique7、总 entries 81、G 行移除、D 仍 hidden、B/H hidden、亲戚 A/E/F 保留；C 描述只保留一份「暗黑挂机，好像是大号」；`mergedFrom` 记录源 G。备份文件两份：14-37（第一次前）与14-39（第二次前）内容都是合并前8人85条；可回收旧一份。
+- 头像：头像按钮 `[data-avatar-picker]` → `.pp-avatar-card`（7个 `[data-set-avatar]` 网格，当前蓝框，第一项 C:7 是当前 covers/C.jpg? 实际高亮按 crop==cover 决定，原 cover covers/C.jpg 不匹配任何 crop，无高亮；选择后蓝框/高亮更新）。测 C:3 → raw C.cover=`faces/C_e5e096f951b3483ab0b1ed3cdb80b6bb.jpg`，侧栏/页头 src 变化、toast 头像已更换。最终已还原 `covers/C.jpg`。灯箱有 `data-use-avatar` 同一函数。
+- 性能/上限：Joplin `setHtml` 的 html 长度 ~3,000,000 字符是隐性上限（3,009,783 时 setHtml resolve 但面板空白；压到 1,763,283 后正常）。最终去掉 entry 的 File 字段、缩略图 thumbs 420→300(q70) [824,478B/71]、faces 112→96(q80) [237,611B/85]、covers160→128(q82) [31,626B/8]；最终 html 约 1.6MB。**不要在 payload 每 entry 加长字段**；将来若变大应继续缩图/分载。
+- **重要调试发现**：面板空白并不是代码坏了，而是 Joplin 窗口被全屏游戏遮住 → `document.visibilityState=hidden` → 隐藏 webview 的 `UserWebviewIndex.js` requestAnimationFrame 不触发，收不到 ready；控制台一直 `useHtmlLoader: isReady false`。用 electron remote `w.show(); w.focus(); w.moveTop()` 让 Joplin 可见后 0.7s 内 loaded true。final normal 启动后用户桌面目前是游戏在前台；用户 alt-tab 到 Joplin 时会自动加载。**不要为了测试反复强行抢焦点太久**；调试时 focus 一下即可。另一个 `ensureMenuHost` 漏调用已修。`panelReady` 重试/remount 方案试过无效/会让面板显示250px；最终回到 v1.4 hidden+5 个延迟重放（900/2500/6000/12000/20000），窗口可见时首次刷新即可；不可见时等切回前台由 rAF 触发 ready 并自动补发。
+- 测试截图保留：`v15-menu.png`、`v15-merge-picker.png`、`v15-avatar-picker.png`、`v15-page-merged.png`；`v15-current.png`/`v15-avatar-set.png`/`v15-final-normal.png` 是草稿（final-normal 截到游戏，勿引用/已计划回收）。
+- 最终正常模式：API 41184、无 9223、pid 147316、日志 22:40:35 starting / onStart 469ms。最终 raw：7人（A,B,C,D,E,F,H），81 entries，folders [亲戚]，A/E/F 在亲戚，B/D/H hidden，C=7游戏角色 desc大号，G gone；全部人 cover 回到 covers/X.jpg（C 已还原）；pilotNoteId 已清。jpl 92,160 B。
 
 
 ## v1.4.0 增量（2027-01-01 晚，修固定标题/频闪/空白）

@@ -16,9 +16,9 @@ PILOT = os.path.join(ROOT, 'face-pilot', 'out')
 OUT = os.path.join(ROOT, 'people-plugin', 'data')
 PROFILE = r'D:\Program\Joplin\JoplinProfile'
 LETTERS = list('ABCDEFGH')
-THUMB = 420
-FACE = 112
-COVER = 160
+THUMB = 300
+FACE = 96
+COVER = 128
 
 
 def strip_snippet(body, rid, maxlen=96):
@@ -96,11 +96,11 @@ def main():
             # thumb: downscale only; keep natural aspect for masonry wall
             th = im.convert('RGB').copy()
             th.thumbnail((THUMB, THUMB), Image.Resampling.LANCZOS)
-            save_jpeg(th, os.path.join(OUT, 'thumbs', rid + '.jpg'), 72)
+            save_jpeg(th, os.path.join(OUT, 'thumbs', rid + '.jpg'), 70)
             face_im = make_face(im, bbox, FACE)
-            save_jpeg(face_im, os.path.join(OUT, 'faces', letter + '_' + rid + '.jpg'), 82)
+            save_jpeg(face_im, os.path.join(OUT, 'faces', letter + '_' + rid + '.jpg'), 80)
             if not covers_done:
-                save_jpeg(make_face(im, bbox, COVER, 0.35), os.path.join(OUT, 'covers', letter + '.jpg'), 85)
+                save_jpeg(make_face(im, bbox, COVER, 0.35), os.path.join(OUT, 'covers', letter + '.jpg'), 82)
                 covers_done = True
             row = c.execute('select title, body from notes where id=?', (it['note_id'],)).fetchone()
             title, body = row if row else (it['note_title'], '')

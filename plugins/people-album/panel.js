@@ -41,9 +41,9 @@
 		tags: Array.isArray(DATA.tags) ? DATA.tags : [],
 		tagsExpanded: false,
 		hiddenExpanded: false,
-		menuFor: null,
-		folderMenuFor: null,
+		popup: null,             // floating menu: { kind: 'person'|'merge'|'folder', id, anchor:{left,top,right,bottom,width,height} }
 		confirmFolderDelete: null,
+		avatarPickerFor: null,
 		input: null,             // { kind: 'addFolder'|'renameFolder', assignTo?, folderId?, value, error }
 		collapsedFolders: {},
 	};
@@ -74,6 +74,23 @@
 .pp-desc-input { min-height: 54px; }
 .pp-modal-photo img { max-height: 70vh; }
 .pp-head .pp-back { margin-left: 2px; }
+.pp-avatar-btn { position: relative; flex: 0 0 64px; width: 64px; height: 64px; padding: 0; margin: 0; border: none; background: transparent; cursor: pointer; border-radius: 16px; }
+.pp-avatar-btn .pp-avatar { width: 64px; height: 64px; border-radius: 16px; display: block; object-fit: cover; }
+.pp-avatar-btn:hover .pp-avatar { box-shadow: 0 0 0 2px #93c5fd, 0 4px 14px rgba(37,99,235,.18); }
+.pp-avatar-btn:focus, .pp-avatar-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.pp-avatar-edit { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: #2563eb; color: #fff; font-size: 11px; line-height: 20px; text-align: center; border: 2px solid #f3f5f9; box-sizing: content-box; }
+.pp-avatar-modal { z-index: 60; }
+.pp-avatar-card { background: #fff; border-radius: 13px; width: min(760px, 94%); max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+.pp-avatar-head { padding: 12px 16px; border-bottom: 1px solid #e3e7ee; display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
+.pp-avatar-head span { font-size: 11.5px; color: #667085; }
+.pp-avatar-head .pp-modal-close { float: none; margin-left: auto; flex: 0 0 26px; }
+.pp-avatar-grid { padding: 14px 16px 18px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.pp-avatar-choice { border: 2px solid #e3e7ee; background: #fff; border-radius: 10px; padding: 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #475467; }
+.pp-avatar-choice:hover { border-color: #93c5fd; background: #f8fbff; }
+.pp-avatar-choice.on { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.pp-avatar-choice:focus, .pp-avatar-choice:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+.pp-avatar-choice img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 7px; background: #111; }
+.pp-avatar-choice span { white-space: nowrap; font-size: 10.5px; }
 `;
 
 	const ICON_TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.3"/></svg>';
@@ -160,9 +177,37 @@
 .jps-restore:focus, .jps-restore:focus-visible { outline: 2px solid var(--mc-accent, #2563eb); outline-offset: 1px; }
 `;
 
+	const POPUP_CSS = `
+:host { all: initial; display: block; }
+.jpm { width: 214px; max-width: calc(100vw - 16px); max-height: 76vh; overflow-y: auto; box-sizing: border-box; background: #fff; border: 1px solid #dbe2ec; border-radius: 10px; box-shadow: 0 10px 28px rgba(15,23,42,.20); padding: 7px; font-family: Roboto, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 12px; color: #344054; }
+.jpm * { box-sizing: border-box; }
+.jpm-label { font-size: 10.5px; color: #667085; padding: 1px 3px 2px; }
+.jpm-opts { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 3px; }
+.jpm-opt { border: 1px solid #e3e7ee; background: #f8fafc; border-radius: 999px; padding: 2px 8px; font-size: 11px; color: #475467; cursor: pointer; }
+.jpm-opt.on { background: #e8f0ff; border-color: #bfd4ff; color: #1d4ed8; font-weight: 600; }
+.jpm-opt:hover { border-color: #93c5fd; }
+.jpm-action { width: 100%; border: none; background: transparent; text-align: left; padding: 5px 6px; border-radius: 6px; font-size: 12px; color: #344054; cursor: pointer; }
+.jpm-action:hover { background: #f2f5fa; }
+.jpm-action.danger { color: #b42318; }
+.jpm-action.muted { color: #667085; }
+.jpm-action.accent { color: #1d4ed8; }
+.jpm-opt:focus, .jpm-opt:focus-visible, .jpm-action:focus, .jpm-action:focus-visible, .jpm-person:focus, .jpm-person:focus-visible { outline: 2px solid #2563eb; outline-offset: -1px; }
+.jpm-sep { height: 1px; background: #e9edf3; margin: 4px 2px; }
+.jpm-title { font-size: 12px; font-weight: 600; padding: 1px 3px 0; color: #1c2430; }
+.jpm-sub { font-size: 10.5px; color: #667085; padding: 1px 3px 4px; line-height: 1.45; }
+.jpm-people { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 4px; max-height: 44vh; overflow-y: auto; }
+.jpm-person { display: flex; align-items: center; gap: 7px; width: 100%; border: none; background: transparent; text-align: left; padding: 4px 5px; border-radius: 6px; cursor: pointer; color: #344054; font-size: 12px; }
+.jpm-person:hover { background: #f2f5fa; }
+.jpm-person img { width: 26px; height: 26px; border-radius: 7px; object-fit: cover; flex: 0 0 26px; background: #e5e7eb; }
+.jpm-person .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jpm-person .cn { font-size: 10.5px; color: #98a2b3; flex: 0 0 auto; }
+.jpm-error { font-size: 10.5px; color: #b42318; padding: 3px; }
+`;
+
 	let pageHost = null, pageRoot = null, pageApp = null;
 	let sidebarHost = null, sidebarRoot = null;
 	let notebookHost = null, notebookRoot = null;
+	let menuHost = null, menuRoot = null;
 	let tagCollapseAttempted = false;
 
 	function esc(s) {
@@ -254,7 +299,8 @@
 		const years = yearsFor(p.id);
 		const totalShown = entriesFor(p.id, 'all').length;
 		return '<div class="pp-person-head">'
-			+ '<img class="pp-avatar" src="' + p.cover + '" alt="">'
+			+ '<button type="button" class="pp-avatar-btn" data-avatar-picker="' + p.id + '" title="更换头像：从 TA 的照片里选一张脸" aria-label="更换 ' + esc(state.names[p.id]) + ' 的头像">'
+			+ '<img class="pp-avatar" src="' + p.cover + '" alt=""><span class="pp-avatar-edit">✎</span></button>'
 			+ '<div class="pp-info"><div class="pp-name-row">'
 			+ '<input class="pp-name-input" data-name="' + p.id + '" value="' + esc(state.names[p.id]) + '" placeholder="给 ' + esc(p.name) + '起个名字" title="直接改名">'
 			+ (state.pending[p.id] ? '<span class="pp-badge-pending">待命名</span>' : '')
@@ -315,13 +361,23 @@
 			+ '<div class="pp-modal-img-wrap"><div class="pp-modal-photo"><img src="' + e.thumb + '" alt=""><div class="pp-face-box" style="left:' + e.face.x + '%;top:' + e.face.y + '%;width:' + e.face.w + '%;height:' + e.face.h + '%"></div></div></div>'
 			+ '<div class="pp-modal-bar"><button data-nav="' + entryKey(prev) + '">← 上一张</button><span>' + (idx + 1) + ' / ' + list.length + '</span><button data-nav="' + entryKey(next) + '">下一张 →</button></div>'
 			+ '<div class="pp-modal-info"><button class="pp-modal-close" data-close title="关闭">✕</button>'
-			+ '<div class="pp-modal-meta">人物 ' + p.id + ' · 第 ' + e.index + ' 张（拼图编号）</div>'
+			+ '<div class="pp-modal-meta">人物 ' + esc(state.names[p.id]) + ' · 第 ' + e.index + ' 张</div>'
 			+ '<div class="pp-modal-title">' + esc(e.noteTitle) + '</div>'
 			+ '<div class="pp-modal-meta">' + esc(e.date) + ' · 这篇日记里的第 ' + e.index + ' 张</div>'
 			+ '<blockquote class="pp-modal-quote">' + esc(e.excerpt) + '</blockquote>'
 			+ '<div class="pp-modal-desc"><b>我对 ' + esc(state.names[p.id]) + ' 的描述：</b><br>' + esc(state.descs[p.id] || '（还没写）') + '</div>'
-			+ '<div class="pp-modal-actions"><button class="pp-btn primary" data-open-note="' + e.noteId + '">打开原日记</button><button class="pp-btn" data-close>关闭</button></div>'
+			+ '<div class="pp-modal-actions"><button class="pp-btn primary" data-open-note="' + e.noteId + '">打开原日记</button><button class="pp-btn" data-use-avatar="' + entryKey(e) + '">用这张脸做头像</button><button class="pp-btn" data-close>关闭</button></div>'
 			+ '</div></div></div>';
+	}
+	function avatarPickerHTML() {
+		if (!state.avatarPickerFor) return '';
+		const p = byId[state.avatarPickerFor]; if (!p) return '';
+		const list = entriesFor(p.id, 'all');
+		const current = p.cover || '';
+		return '<div class="pp-modal pp-avatar-modal" data-avatar-backdrop><div class="pp-avatar-card">'
+			+ '<div class="pp-avatar-head"><b>更换 ' + esc(state.names[p.id]) + ' 的头像</b><span>从 TA 的照片里点选一张脸</span><button class="pp-modal-close" data-close-avatar title="关闭">✕</button></div>'
+			+ '<div class="pp-avatar-grid">' + list.map(e => '<button type="button" class="pp-avatar-choice ' + (current === e.crop ? 'on' : '') + '" data-set-avatar="' + entryKey(e) + '" title="第 ' + e.index + ' 张 · ' + esc(e.date) + '"><img src="' + e.crop + '" alt=""><span>第 ' + e.index + ' 张</span></button>').join('') + '</div>'
+			+ '</div></div>';
 	}
 	function render() {
 		if (!pageApp) return;
@@ -333,6 +389,7 @@
 			+ '<button class="pp-chip pp-back" data-close-page title="关闭人物页，回到笔记">返回笔记</button></div></div>'
 			+ '<div class="pp-body"><main class="pp-main">' + headerHTML(p) + toolbarHTML(p) + (view === 'wall' ? wallHTML(p) : timelineHTML(p)) + '</main></div>'
 			+ modalHTML()
+			+ avatarPickerHTML()
 			+ '<div class="pp-toast" id="ppToast"></div>';
 	}
 
@@ -481,38 +538,21 @@
 		const name = state.names[p.id] || p.name;
 		const pending = state.pending[p.id] ? '<small>待命名</small>' : '';
 		const active = state.pageOpen && p.id === state.sel;
-		let html = '<div class="jps-row-wrap"><div class="jps-row ' + (active ? 'active' : '') + '" data-sidebar-person="' + p.id + '" role="treeitem" tabindex="0" title="' + esc(name) + ' 的照片">'
+		return '<div class="jps-row-wrap"><div class="jps-row ' + (active ? 'active' : '') + '" data-sidebar-person="' + p.id + '" role="treeitem" tabindex="0" title="' + esc(name) + ' 的照片">'
 			+ '<img src="' + p.cover + '" alt="">'
 			+ '<span class="jps-name">' + esc(name) + pending + '</span>'
 			+ '<span class="jps-num">' + p.count + '</span>'
-			+ '<button type="button" class="jps-more ' + (state.menuFor === p.id ? 'on' : '') + '" data-person-menu="' + p.id + '" title="移动到文件夹 / 屏蔽" aria-label="管理 ' + esc(name) + '">⋯</button>'
-			+ '</div>';
-		if (state.menuFor === p.id) {
-			const fid = p.folder || '';
-			const opts = [{ id: '', name: '未分组' }].concat(state.folders.map(f => ({ id: f.id, name: f.name })));
-			html += '<div class="jps-menu"><div class="jps-menu-label">移到文件夹</div><div class="jps-menu-opts">'
-				+ opts.map(o => '<button type="button" class="jps-opt ' + (fid === o.id ? 'on' : '') + '" data-assign="' + p.id + '" data-folder="' + esc(o.id) + '">' + esc(o.name) + '</button>').join('')
-				+ '</div><button type="button" class="jps-menu-action" data-new-folder-for="' + p.id + '">＋ 新建文件夹并移入…</button>'
-				+ '<button type="button" class="jps-menu-action danger" data-hide-person="' + p.id + '">屏蔽此人（收进“已屏蔽”）</button>'
-				+ '<button type="button" class="jps-menu-action muted" data-menu-close>取消</button></div>';
-		}
-		return html + '</div>';
+			+ '<button type="button" class="jps-more" data-person-menu="' + p.id + '" title="移动到文件夹 / 关联 / 屏蔽" aria-label="管理 ' + esc(name) + '">⋯</button>'
+			+ '</div></div>';
 	}
 
 	function folderGroupHTML(fid, title, members, isReal) {
 		const key = fid || '__unfiled';
 		const collapsed = !!state.collapsedFolders[key];
-		const menuOpen = isReal && state.folderMenuFor === fid;
 		let html = '<div class="jps-folder"><div class="jps-folder-head">'
 			+ '<button type="button" class="jps-folder-toggle" data-folder-toggle="' + esc(key) + '" aria-expanded="' + (!collapsed) + '"><span class="jps-chev2">' + (collapsed ? '▸' : '▾') + '</span>' + ICON_FOLDER + '<span class="jps-folder-name">' + esc(title) + '</span><span class="jps-num">' + members.length + '</span></button>'
-			+ (isReal ? '<button type="button" class="jps-more ' + (menuOpen ? 'on' : '') + '" data-folder-menu="' + fid + '" title="重命名 / 删除文件夹" aria-label="管理文件夹 ' + esc(title) + '">⋯</button>' : '')
+			+ (isReal ? '<button type="button" class="jps-more" data-folder-menu="' + fid + '" title="重命名 / 删除文件夹" aria-label="管理文件夹 ' + esc(title) + '">⋯</button>' : '')
 			+ '</div>';
-		if (menuOpen) {
-			html += '<div class="jps-menu">'
-				+ '<button type="button" class="jps-menu-action" data-rename-folder="' + fid + '">重命名文件夹…</button>'
-				+ '<button type="button" class="jps-menu-action danger" data-delete-folder="' + fid + '">' + (state.confirmFolderDelete === fid ? '确认删除？人物会回到未分组' : '删除文件夹（人物回到未分组）') + '</button>'
-				+ '<button type="button" class="jps-menu-action muted" data-folder-menu-close>取消</button></div>';
-		}
 		if (!collapsed) {
 			html += '<div class="jps-list">' + (members.length ? members.map(personRowHTML).join('') : '<div class="jps-empty-folder">空文件夹 · 点人物行的 ⋯ 可移进来</div>') + '</div>';
 		}
@@ -558,10 +598,11 @@
 		if (!sidebarRoot) return;
 		const visCount = PEOPLE.filter(p => !p.hidden).length;
 		const anyActive = state.pageOpen && byId[state.sel] && !byId[state.sel].hidden;
+		const tagsOpen = state.tagsExpanded && state.tags.length > 0;
 		let html = '<style>' + SIDEBAR_CSS + '</style><div class="jps">';
 		// 标签：与人物一起固定在侧栏底部
-		html += '<section class="jps-sec jps-sec-tags"><button type="button" class="jps-header" data-sidebar-toggle="tags" aria-expanded="' + state.tagsExpanded + '"><span class="jps-ic">' + ICON_TAG + '</span><span class="jps-title">标签</span><span class="jps-count">' + state.tags.length + '</span><span class="jps-chev">' + (state.tagsExpanded ? '▾' : '▸') + '</span></button>';
-		if (state.tagsExpanded) {
+		html += '<section class="jps-sec jps-sec-tags"><button type="button" class="jps-header" data-sidebar-toggle="tags" aria-expanded="' + tagsOpen + '"><span class="jps-ic">' + ICON_TAG + '</span><span class="jps-title">标签</span><span class="jps-count">' + state.tags.length + '</span><span class="jps-chev">' + (tagsOpen ? '▾' : '▸') + '</span></button>';
+		if (tagsOpen) {
 			html += '<div class="jps-list jps-tag-list">' + (state.tags.length ? state.tags.map(t => '<button type="button" class="jps-tag-row" data-tag-id="' + esc(t.id) + '" title="查看标签：' + esc(t.title) + '">' + ICON_TAG + '<span>' + esc(t.title) + '</span></button>').join('') : '<div class="jps-empty-folder">暂无标签</div>') + '</div>';
 		}
 		html += '</section>';
@@ -582,7 +623,7 @@
 		const p = byId[pid]; if (!p) return;
 		const prev = p.folder || '';
 		p.folder = fid || '';
-		state.menuFor = null; state.confirmFolderDelete = null;
+		closePopup();
 		renderSidebar();
 		post({ type: 'savePerson', id: pid, folder: p.folder }).then(res => {
 			if (!res || !res.ok) { p.folder = prev; renderSidebar(); }
@@ -591,7 +632,7 @@
 	function setPersonHidden(pid, hidden) {
 		const p = byId[pid]; if (!p) return;
 		p.hidden = !!hidden;
-		state.menuFor = null; state.confirmFolderDelete = null;
+		closePopup();
 		if (hidden && state.pageOpen && state.sel === pid) closePage(); else renderSidebar();
 		post({ type: 'savePerson', id: pid, hidden: !!hidden }).then(res => {
 			if (!res || !res.ok) { p.hidden = !hidden; renderSidebar(); }
@@ -618,8 +659,9 @@
 		}).catch(() => { if (state.input === mode) { mode.error = '保存失败'; renderSidebar(); } });
 	}
 	function deleteFolder(fid) {
-		if (state.confirmFolderDelete !== fid) { state.confirmFolderDelete = fid; renderSidebar(); return; }
-		state.confirmFolderDelete = null; state.folderMenuFor = null;
+		if (state.confirmFolderDelete !== fid) { state.confirmFolderDelete = fid; renderPopup(); return; }
+		state.confirmFolderDelete = null;
+		closePopup();
 		post({ type: 'deleteFolder', id: fid }).then(res => {
 			if (!res || !res.ok) return;
 			state.folders = state.folders.filter(f => f.id !== fid);
@@ -633,30 +675,165 @@
 	function onSidebarClick(ev) {
 		const path = ev.composedPath ? ev.composedPath() : [];
 		let t = null;
-		const dataKeys = ['sidebarPerson', 'sidebarToggle', 'sidebarAction', 'personMenu', 'menuClose', 'folderMenu', 'folderMenuClose', 'newFolderFor', 'assign', 'hidePerson', 'restorePerson', 'renameFolder', 'deleteFolder', 'inputOk', 'inputCancel', 'folderToggle', 'hiddenToggle', 'tagId'];
+		const dataKeys = ['sidebarPerson', 'sidebarToggle', 'sidebarAction', 'personMenu', 'folderMenu', 'restorePerson', 'inputOk', 'inputCancel', 'folderToggle', 'hiddenToggle', 'tagId'];
 		for (const el of path) {
 			if (el && el.dataset && dataKeys.some(k => el.dataset[k] !== undefined)) { t = el; break; }
 		}
 		if (!t) return;
 		const d = t.dataset;
-		if (d.personMenu !== undefined) { state.menuFor = state.menuFor === d.personMenu ? null : d.personMenu; state.folderMenuFor = null; state.input = null; state.confirmFolderDelete = null; renderSidebar(); return; }
-		if (d.folderMenu !== undefined) { state.folderMenuFor = state.folderMenuFor === d.folderMenu ? null : d.folderMenu; state.menuFor = null; state.input = null; state.confirmFolderDelete = null; renderSidebar(); return; }
-		if (d.menuClose !== undefined || d.folderMenuClose !== undefined) { state.menuFor = null; state.folderMenuFor = null; state.confirmFolderDelete = null; renderSidebar(); return; }
-		if (d.newFolderFor !== undefined) { state.menuFor = null; state.folderMenuFor = null; state.input = { kind: 'addFolder', assignTo: d.newFolderFor, value: '', error: '' }; renderSidebar(); return; }
-		if (d.assign !== undefined) { assignPerson(d.assign, d.folder || ''); return; }
-		if (d.hidePerson !== undefined) { setPersonHidden(d.hidePerson, true); return; }
+		if (d.personMenu !== undefined) {
+			const same = state.popup && state.popup.kind === 'person' && state.popup.id === d.personMenu;
+			if (same) closePopup(); else openPopup('person', d.personMenu, t);
+			return;
+		}
+		if (d.folderMenu !== undefined) {
+			const same = state.popup && state.popup.kind === 'folder' && state.popup.id === d.folderMenu;
+			if (same) closePopup(); else openPopup('folder', d.folderMenu, t);
+			return;
+		}
 		if (d.restorePerson !== undefined) { setPersonHidden(d.restorePerson, false); return; }
-		if (d.renameFolder !== undefined) { const f = folderById(d.renameFolder); state.folderMenuFor = null; state.confirmFolderDelete = null; state.input = { kind: 'renameFolder', folderId: d.renameFolder, value: f ? f.name : '', error: '' }; renderSidebar(); return; }
-		if (d.deleteFolder !== undefined) { deleteFolder(d.deleteFolder); return; }
 		if (d.inputOk !== undefined) { submitFolderInput(); return; }
 		if (d.inputCancel !== undefined) { state.input = null; renderSidebar(); return; }
-		if (d.sidebarAction === 'newFolder') { state.menuFor = null; state.folderMenuFor = null; state.confirmFolderDelete = null; state.sidebarCollapsed = false; state.input = { kind: 'addFolder', assignTo: null, value: '', error: '' }; renderSidebar(); return; }
+		if (d.sidebarAction === 'newFolder') { closePopup(); state.sidebarCollapsed = false; state.input = { kind: 'addFolder', assignTo: null, value: '', error: '' }; renderSidebar(); return; }
 		if (d.sidebarToggle === 'tags') { state.tagsExpanded = !state.tagsExpanded; try { localStorage.setItem('joplinPeopleTagsExpanded', state.tagsExpanded ? '1' : '0'); } catch (e) {} renderSidebar(); return; }
-		if (d.sidebarToggle === 'people') { state.sidebarCollapsed = !state.sidebarCollapsed; try { localStorage.setItem('joplinPeopleSidebarCollapsed', state.sidebarCollapsed ? '1' : '0'); } catch (e) {} state.input = null; state.menuFor = null; state.folderMenuFor = null; renderSidebar(); return; }
+		if (d.sidebarToggle === 'people') { closePopup(); state.sidebarCollapsed = !state.sidebarCollapsed; try { localStorage.setItem('joplinPeopleSidebarCollapsed', state.sidebarCollapsed ? '1' : '0'); } catch (e) {} state.input = null; renderSidebar(); return; }
 		if (d.folderToggle !== undefined) { state.collapsedFolders[d.folderToggle] = !state.collapsedFolders[d.folderToggle]; persistCollapsedFolders(); renderSidebar(); return; }
 		if (d.hiddenToggle !== undefined) { state.hiddenExpanded = !state.hiddenExpanded; try { localStorage.setItem('joplinPeopleHiddenExpanded', state.hiddenExpanded ? '1' : '0'); } catch (e) {} renderSidebar(); return; }
 		if (d.tagId !== undefined) { post({ type: 'openTag', tagId: d.tagId }); closePage(); return; }
-		if (d.sidebarPerson !== undefined) { state.menuFor = null; openPage(d.sidebarPerson); return; }
+		if (d.sidebarPerson !== undefined) { closePopup(); openPage(d.sidebarPerson); return; }
+	}
+
+	// ---------- floating popover menus (do not push the sidebar list) ----------
+	function ensureMenuHost() {
+		if (menuHost && menuHost.isConnected && menuRoot) return;
+		menuHost = hostDoc.createElement('div');
+		menuHost.id = 'joplin-people-popup-host';
+		menuHost.style.cssText = 'position:fixed;left:0;top:0;z-index:9999;display:none;';
+		hostDoc.body.appendChild(menuHost);
+		menuRoot = menuHost.attachShadow({ mode: 'open' });
+		menuHost.addEventListener('click', onPopupClick);
+	}
+	function closePopup() {
+		state.popup = null; state.confirmFolderDelete = null;
+		if (menuHost) menuHost.style.display = 'none';
+	}
+	function openPopup(kind, id, anchorEl) {
+		const r = anchorEl.getBoundingClientRect();
+		state.popup = { kind, id, anchor: { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height } };
+		state.confirmFolderDelete = null;
+		ensureMenuHost();
+		renderPopup();
+	}
+	function renderPopup() {
+		if (!menuRoot) return;
+		const popup = state.popup;
+		if (!popup) { if (menuHost) menuHost.style.display = 'none'; return; }
+		let inner = '';
+		if (popup.kind === 'person') {
+			const p = byId[popup.id]; if (!p) { closePopup(); return; }
+			const fid = p.folder || '';
+			const opts = [{ id: '', name: '未分组' }].concat(state.folders.map(f => ({ id: f.id, name: f.name })));
+			inner = '<div class="jpm-label">移到文件夹</div><div class="jpm-opts">'
+				+ opts.map(o => '<button type="button" class="jpm-opt ' + (fid === o.id ? 'on' : '') + '" data-assign="' + p.id + '" data-folder="' + esc(o.id) + '">' + esc(o.name) + '</button>').join('')
+				+ '</div><button type="button" class="jpm-action" data-new-folder-for="' + p.id + '">＋ 新建文件夹并移入…</button>'
+				+ '<div class="jpm-sep"></div>'
+				+ '<button type="button" class="jpm-action accent" data-merge-person="' + p.id + '">关联到另一人物（同一人）…</button>'
+				+ '<button type="button" class="jpm-action danger" data-hide-person="' + p.id + '">屏蔽此人（收进“已屏蔽”）</button>'
+				+ '<button type="button" class="jpm-action muted" data-popup-close>取消</button>';
+		} else if (popup.kind === 'merge') {
+			const src = byId[popup.id]; if (!src) { closePopup(); return; }
+			const others = PEOPLE.filter(x => x.id !== src.id);
+			inner = '<div class="jpm-title">把“' + esc(state.names[src.id]) + '”关联为同一人</div>'
+				+ '<div class="jpm-sub">选择要合并到的另一个人物：照片合并到对方，这一行移除；原数据会留一份本地备份。</div>'
+				+ '<div class="jpm-people">' + others.map(x => '<button type="button" class="jpm-person" data-merge-into="' + x.id + '"><img src="' + x.cover + '" alt=""><span class="nm">' + esc(state.names[x.id]) + '</span><span class="cn">' + x.count + ' 张</span></button>').join('') + '</div>'
+				+ (popup.error ? '<div class="jpm-error">' + esc(popup.error) + '</div>' : '')
+				+ '<button type="button" class="jpm-action muted" data-popup-back="' + src.id + '">← 返回</button>'
+				+ '<button type="button" class="jpm-action muted" data-popup-close>取消</button>';
+		} else if (popup.kind === 'folder') {
+			const f = folderById(popup.id); if (!f) { closePopup(); return; }
+			inner = '<div class="jpm-title">' + esc(f.name) + '</div>'
+				+ '<button type="button" class="jpm-action" data-rename-folder="' + f.id + '">重命名文件夹…</button>'
+				+ '<button type="button" class="jpm-action danger" data-delete-folder="' + f.id + '">' + (state.confirmFolderDelete === f.id ? '确认删除？人物会回到未分组' : '删除文件夹（人物回到未分组）') + '</button>'
+				+ '<button type="button" class="jpm-action muted" data-popup-close>取消</button>';
+		}
+		menuRoot.innerHTML = '<style>' + POPUP_CSS + '</style><div class="jpm">' + inner + '</div>';
+		menuHost.style.display = 'block';
+		const jpm = menuRoot.querySelector('.jpm');
+		const r = jpm.getBoundingClientRect();
+		const vw = hostDoc.documentElement.clientWidth || hostWin.innerWidth;
+		const vh = hostDoc.documentElement.clientHeight || hostWin.innerHeight;
+		let left = Math.min(popup.anchor.left, vw - r.width - 8);
+		if (left < 8) left = 8;
+		let top = popup.anchor.bottom + 3;
+		if (top + r.height > vh - 8) top = popup.anchor.top - r.height - 3;
+		if (top < 8) top = 8;
+		menuHost.style.left = left + 'px';
+		menuHost.style.top = top + 'px';
+	}
+	function onPopupClick(ev) {
+		const path = ev.composedPath ? ev.composedPath() : [];
+		const keys = ['assign', 'newFolderFor', 'hidePerson', 'mergeInto', 'mergePerson', 'popupBack', 'popupClose', 'renameFolder', 'deleteFolder'];
+		let t = null;
+		for (const el of path) { if (el && el.dataset && keys.some(k => el.dataset[k] !== undefined)) { t = el; break; } }
+		if (!t) return;
+		const d = t.dataset;
+		const popup = state.popup;
+		if (d.popupClose !== undefined) { closePopup(); return; }
+		if (d.popupBack !== undefined) { state.popup = { kind: 'person', id: d.popupBack, anchor: popup.anchor }; state.confirmFolderDelete = null; renderPopup(); return; }
+		if (d.assign !== undefined) { assignPerson(d.assign, d.folder || ''); return; }
+		if (d.newFolderFor !== undefined) { closePopup(); state.input = { kind: 'addFolder', assignTo: d.newFolderFor, value: '', error: '' }; renderSidebar(); return; }
+		if (d.hidePerson !== undefined) { closePopup(); setPersonHidden(d.hidePerson, true); return; }
+		if (d.mergePerson !== undefined) { state.popup = { kind: 'merge', id: d.mergePerson, anchor: popup.anchor }; renderPopup(); return; }
+		if (d.mergeInto !== undefined) { mergePeople(popup.id, d.mergeInto); return; }
+		if (d.renameFolder !== undefined) { const f = folderById(d.renameFolder); closePopup(); state.input = { kind: 'renameFolder', folderId: d.renameFolder, value: f ? f.name : '', error: '' }; renderSidebar(); return; }
+		if (d.deleteFolder !== undefined) { deleteFolder(d.deleteFolder); return; }
+	}
+
+	function mergePeople(sourceId, targetId) {
+		const src = byId[sourceId], tgt = byId[targetId];
+		if (!src || !tgt || sourceId === targetId) return;
+		post({ type: 'mergePerson', sourceId, targetId }).then(res => {
+			if (!res || !res.ok) {
+				if (state.popup && state.popup.kind === 'merge') { state.popup.error = (res && res.error) || '合并失败'; renderPopup(); }
+				return;
+			}
+			const tgtEntries = ENTRIES.filter(e => e.person === targetId);
+			const srcEntries = ENTRIES.filter(e => e.person === sourceId);
+			// Union photos by resource id: source clusters often contain photos already
+			// in the target cluster (in this dataset all 4 of G were inside C).
+			const entryKeyOf = e => e.resId || e.thumb || ((e.noteId || '') + '#' + e.index);
+			const seen = new Set(tgtEntries.map(entryKeyOf));
+			const dropped = new Set();
+			for (const e of srcEntries) {
+				const k = entryKeyOf(e);
+				if (seen.has(k)) { dropped.add(e); continue; }
+				seen.add(k);
+				e.person = targetId;
+				tgtEntries.push(e);
+			}
+			for (let i = ENTRIES.length - 1; i >= 0; i--) { if (dropped.has(ENTRIES[i])) ENTRIES.splice(i, 1); }
+			tgtEntries.sort((a, b) => String(a.year).localeCompare(String(b.year)) || (a.index - b.index));
+			tgtEntries.forEach((e, i) => { e.person = targetId; e.index = i + 1; });
+			tgt.count = tgtEntries.length;
+			tgt.diaryCount = new Set(tgtEntries.map(e => e.noteId)).size;
+			tgt.years = Array.from(new Set(tgtEntries.map(e => String(e.year)))).sort();
+			if (!tgt.folder && src.folder) tgt.folder = src.folder;
+			const sd = String(state.descs[sourceId] || '').trim(), td = String(state.descs[targetId] || '').trim();
+			if (sd) state.descs[targetId] = td && !td.includes(sd) ? (td + '\n' + sd) : (td || sd);
+			state.pending[targetId] = !!(state.pending[targetId] && state.pending[sourceId]);
+			tgt.hidden = !!(tgt.hidden && src.hidden);
+			tgt.pending = state.pending[targetId];
+			tgt.description = state.descs[targetId];
+			if (state.sel === sourceId) { state.sel = targetId; try { localStorage.setItem('joplinPeopleSelected', state.sel); } catch (e) {} }
+			if (state.avatarPickerFor === sourceId) state.avatarPickerFor = targetId;
+			const pi = PEOPLE.findIndex(p => p.id === sourceId); if (pi >= 0) PEOPLE.splice(pi, 1);
+			delete byId[sourceId]; delete state.names[sourceId]; delete state.pending[sourceId]; delete state.descs[sourceId];
+			state.modalKey = null;
+			closePopup(); renderSidebar();
+			if (state.pageOpen) render();
+		}).catch(() => {
+			if (state.popup && state.popup.kind === 'merge') { state.popup.error = '合并失败，请重试'; renderPopup(); }
+		});
 	}
 
 	function onSidebarInput(ev) {
@@ -676,9 +853,14 @@
 
 	// ---------- events (page) ----------
 	function onPageClick(ev) {
-		const t = ev.target.closest('[data-view],[data-year],[data-entry],[data-tl-toggle],[data-close],[data-nav],[data-open-note],[data-modal-backdrop],[data-close-page]');
+		const t = ev.target.closest('[data-view],[data-year],[data-entry],[data-tl-toggle],[data-close],[data-nav],[data-open-note],[data-modal-backdrop],[data-close-page],[data-avatar-picker],[data-avatar-backdrop],[data-close-avatar],[data-set-avatar],[data-use-avatar]');
 		if (!t) return;
 		if (t.hasAttribute('data-modal-backdrop') && ev.target === t) { state.modalKey = null; render(); return; }
+		if (t.hasAttribute('data-avatar-backdrop') && ev.target === t) { state.avatarPickerFor = null; render(); return; }
+		if (t.dataset.avatarPicker !== undefined) { state.avatarPickerFor = t.dataset.avatarPicker; state.modalKey = null; render(); return; }
+		if (t.dataset.closeAvatar !== undefined) { state.avatarPickerFor = null; render(); return; }
+		if (t.dataset.setAvatar !== undefined) { setAvatarFromEntry(t.dataset.setAvatar); return; }
+		if (t.dataset.useAvatar !== undefined) { setAvatarFromEntry(t.dataset.useAvatar); return; }
 		if (t.dataset.closePage !== undefined) { closePage(); return; }
 		if (t.dataset.view !== undefined) { state.view = t.dataset.view; state.modalKey = null; render(); return; }
 		if (t.dataset.year !== undefined) { state.year = t.dataset.year; state.modalKey = null; render(); return; }
@@ -691,6 +873,21 @@
 			showToast('正在打开原日记…');
 			return;
 		}
+	}
+	function setAvatarFromEntry(key) {
+		const e = entryByKey(key); if (!e) return;
+		const p = byId[e.person]; if (!p) return;
+		const prev = p.cover;
+		p.cover = e.crop;
+		state.avatarPickerFor = null;
+		state.modalKey = null;
+		render();
+		renderSidebar();
+		showToast('正在保存头像…');
+		post({ type: 'savePerson', id: p.id, coverEntry: e.index }).then(res => {
+			if (res && res.ok) showToast('头像已更换');
+			else { p.cover = prev; render(); renderSidebar(); showToast('头像保存失败'); }
+		}).catch(() => { p.cover = prev; render(); renderSidebar(); showToast('头像保存失败'); });
 	}
 	let saveTimers = {};
 	function scheduleSave(pid) {
@@ -744,8 +941,13 @@
 
 	// clicking any other sidebar item closes the People page and returns to notes
 	hostDoc.addEventListener('click', function(ev) {
-		if (!state.pageOpen) return;
 		const path = ev.composedPath ? ev.composedPath() : [];
+		if (state.popup && !(menuHost && path.includes(menuHost))) {
+			const inSidebarHost = sidebarHost && path.includes(sidebarHost);
+			const isPopupTrigger = path.some(el => el && el.dataset && (el.dataset.personMenu !== undefined || el.dataset.folderMenu !== undefined));
+			if (!inSidebarHost || !isPopupTrigger) closePopup();
+		}
+		if (!state.pageOpen) return;
 		if (sidebarHost && path.includes(sidebarHost)) return;
 		const inSidebar = path.some(el => el && el.classList && (el.classList.contains('rli-sideBar') || el.classList.contains('folder-and-tag-list')));
 		if (inSidebar) closePage();
@@ -753,11 +955,13 @@
 
 	hostDoc.addEventListener('keydown', function(ev) {
 		if (ev.key === 'Escape') {
-			if (state.modalKey) { state.modalKey = null; render(); }
+			if (state.popup) closePopup();
+			else if (state.avatarPickerFor) { state.avatarPickerFor = null; render(); }
+			else if (state.modalKey) { state.modalKey = null; render(); }
 			else if (state.pageOpen) closePage();
 			return;
 		}
-		if (!state.pageOpen || !state.modalKey) return;
+		if (!state.pageOpen || !state.modalKey || state.avatarPickerFor) return;
 		const e = entryByKey(state.modalKey); if (!e) return;
 		const list = entriesFor(e.person, 'all');
 		const i = list.findIndex(x => entryKey(x) === state.modalKey);

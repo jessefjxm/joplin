@@ -7,7 +7,8 @@ const target = targets.find(t => (t.url || '').includes(targetSub) || (t.title |
 if (!target) { console.error('target not found', targetSub, targets.map(t => t.url)); process.exit(1); }
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 let id = 0; const pending = new Map();
-ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.reject(new Error(JSON.stringify(m.error))) : p.resolve(m.result); } };
+const events = [];
+ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.reject(new Error(JSON.stringify(m.error))) : p.resolve(m.result); } else if (m.method === 'Runtime.consoleAPICalled' || m.method === 'Log.entryAdded' || m.method === 'Runtime.exceptionThrown') { events.push(m); } };
 await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
 const send = (method, params = {}) => new Promise((resolve, reject) => { const mid = ++id; pending.set(mid, { resolve, reject }); ws.send(JSON.stringify({ id: mid, method, params })); });
 if (action === 'eval') {
@@ -24,5 +25,20 @@ if (action === 'eval') {
   const r = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
   fs.writeFileSync(arg, Buffer.from(r.data, 'base64'));
   console.log('saved', arg);
+} else if (action === 'logs') {
+  const ms = Number(arg || 2500);
+  await send('Runtime.enable'); await send('Log.enable');
+  await new Promise(r => setTimeout(r, ms));
+  for (const m of events) {
+    if (m.method === 'Runtime.consoleAPICalled') {
+      const args = (m.params.args || []).map(a => a.value !== undefined ? String(a.value) : (a.description || a.type));
+      console.log('CONSOLE', m.params.type, args.join(' ').slice(0, 500));
+    } else if (m.method === 'Log.entryAdded') {
+      console.log('LOG', m.params.entry.level, String(m.params.entry.text || '').slice(0, 500));
+    } else if (m.method === 'Runtime.exceptionThrown') {
+      const d = m.params.exceptionDetails || {};
+      console.log('EXCEPTION', String((d.exception && d.exception.description) || d.text || '').slice(0, 1500), 'line', d.lineNumber, 'col', d.columnNumber);
+    }
+  }
 } else { console.error('unknown action'); process.exitCode = 1; }
 ws.close();
