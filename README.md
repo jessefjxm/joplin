@@ -5,16 +5,17 @@
 当前基线：Joplin **3.7.27**（Windows），正式 profile 为 `D:\Program\Joplin\JoplinProfile`。
 本仓记录本地补丁、插件、主题和自检脚本，便于以后手动拉取 Joplin 更新后重做；不存放用户数据、完整安装包或其它二次构建产物。
 
-## 当前状态（2026-12-29）
+## 当前状态（2027-01-01）
 
-- 当前正式 app.asar 补丁组合 SHA-256：`1a7153d0d6bf1178d137281799405992eafeb284345b8e54566c23f3811809e2`（Joplin 3.7.27；包含 `image-rotate-menu`、`image-date-resources`、`secondary-window-topbar`、`copy-image-clipboard`、`preserve-inline-styles`、`image-viewer` 等全部本地补丁）
+- 当前正式 app.asar 补丁组合 SHA-256：`931a5cb194c24c3cdf7858787ea4335e48ab84ca1f1703cd8581b33d8c9ce595`（Joplin 3.7.27；包含 `image-rotate-menu`、`image-date-resources`、`secondary-window-topbar`、`copy-image-clipboard`、`preserve-inline-styles`、`image-viewer` 等全部本地补丁）
 - 自动更新关闭（`autoUpdateEnabled=false`、`featureFlag.autoUpdaterServiceEnabled=false`）
-- 本地自检：**40/40 通过**（`tools/check-local-mods.mjs` + `tools/registry.json`；路径按本机 profile 配置，可用 `--asar` / `--profile` 覆盖）
+- 本地自检：**41/41 通过**（`tools/check-local-mods.mjs` + `tools/registry.json`；路径按本机 profile 配置，可用 `--asar` / `--profile` 覆盖）
+- 插图即转 WebP q85：PC `insert-webp`（`createResourceFromPath` 内、Resource.save/同步前用 Image+OffscreenCanvas 转有损 WebP q85，单帧 JPEG/PNG、省≥5% 才替换；正式 asar `931a5cb1…`、自检 41/41）；文档 `patches/app-asar/insert-webp/README.md`；正式安装/回滚见工作区 `work/pc-webp-v1/README.md`
 - 桌面主题：Soft Card v9 + `userstyle` modern（`theme/desktop/`；含嵌套清单完成态、相邻清单行距、表格内 checklist 紧凑行高、分割线上下间距紧凑、绘图对话框顶栏修复等）
 - 插件：folder-children **1.6.0**（子文件夹卡片注入笔记列表 + 搜索框文件夹匹配）、open-containing-folder 1.0.0、document-colors、image-date-footer **1.4.0**（图片日期/来源脚注条，标题无日期时用 JPEG EXIF 或截图文件夹 dHash 匹配；资源/文件最早时间始终显示，与文件名/EXIF 不一致时双日期以“类型 时间戳”成对、按时间排序；中文类型/来源名使用微软雅黑；删除图片自动清理空脚注；图片前换行输入的文字保持独立段落）、Note list Preview 固定 134px 高度 + 缩略图缓存/生成后刷新；Freehand Drawing 插件汉化与退出确认框紧凑化、Journal 2.7.0 汉化版
 - 富文本：编辑器末尾图片/空段落光标 v9（末尾哨兵只认空块，非空哨兵块后自动补新空行）、空列表项保留、清单复制/粘贴修复、表格 resize 跳变修复、图片批量插入空行、笔记内 `↑`/`↓` 跳转、搜索索引定时自愈、`.crypted` 缓存定时清理、创建副本后自动打开、创建无图副本、顶栏布局预留、图片右键旋转 90° / 笔记区右键菜单图标（`image-rotate-menu`）、复制图片到系统剪贴板（`copy-image-clipboard`：WebP 右键复制回退转换 + Ctrl+C/Cut 写 `image/png`，内部粘贴仍复用原资源）、富文本保存保留行内 span 样式（`preserve-inline-styles`：修复迁移笔记保存时 `font-weight`/`font-family` 等样式丢失）、笔记内图片查看器（`image-viewer`：双击当前笔记图片进入全窗口查看器，←/→ 切换、Delete 移除当前图片，支持 TinyMCE 与 CodeMirror 6 Markdown 编辑器/查看器）
 - 标题栏菜单为自定义 HTML 菜单：菜单悬停即时切换，子菜单/勾选项/快捷键显示保留
-- Android Soft Card 当前版本 **v42**（`android-v42/`；历史 v2–v4 仍在 `android-v2/`–`android-v4/`，v5–v42 中间版本与 APK 只在本地工作区保留）
+- Android Soft Card 当前版本 **v43**（`android-v43/`；插图即转 WebP q85、上传前压缩；历史 v2–v4 仍在 `android-v2/`–`android-v4/`，v5–v43 中间版本与 APK 只在本地工作区保留）
 
 ## 目录
 
@@ -43,6 +44,7 @@
   - `copy-image-clipboard/`：复制图片到系统剪贴板（WebP 右键复制回退转换；Ctrl+C/Cut 附带 `image/png`；内部粘贴复用原资源）
   - `preserve-inline-styles/`：富文本保存保留行内 span 样式（`font-weight`/`font-family`/`font-size` 等；修复有道迁移笔记保存时粗体丢失）
   - `image-viewer/`：笔记内图片查看器（全窗口遮罩、当前笔记图片画廊、←/→ 循环切换、Delete 从当前笔记移除当前图片引用）
+  - `insert-webp/`：PC 插图即转 WebP q85（`shim.createResourceFromPath` 内、保存/上传之前；单帧 JPEG/PNG、省≥5% 才替换，alpha/EXIF 保留，跳过 WebP/GIF/APNG/异常时保留原件）
 - `plugins/`：本地插件源码与构建脚本；`.jpl` 构建产物不进仓库
   - `folder-children/`（1.6.0）、`open-containing-folder/`、`document-colors/`、`image-date-footer/`
   - `notelistpreview/`：Note list Preview 固定高度/缩略图刷新版源码
@@ -52,7 +54,7 @@
 - `tools/`：本地魔改自检脚本和登记表（`check-local-mods.mjs`、`registry.json`）
 - `docs/`：各项补丁和插件的详细说明（部分与对应 README 同步副本；`docs/local-mods.md` 为本地魔改台账、`docs/lessons.md` 为经验心得）
 - `android-v2/`～`android-v4/`：历史 Android Soft Card 源码补丁与构建说明
-- `android-v42/`：当前 Android Soft Card v42 说明、累计源码补丁与构建脚本
+- `android-v43/`：当前 Android Soft Card v43 说明、插图即转 WebP q85 原生源码/JS、构建脚本与真机安装记录（v42 归档在 `android-v42/`，为历史版本）
 - `pc-to-phone-2026-12-22/`：PC profile 转手机可导入档案、adb 直写工具和限制说明
 
 ## 应用 app.asar 补丁
