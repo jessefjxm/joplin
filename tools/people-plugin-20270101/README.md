@@ -1,10 +1,20 @@
 # 人物相册插件（local.joplin.people）安装/数据工作目录
 
-当前 **v1.6.0**（2027-01-01 晚）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
+当前 **v1.7.0**（2027-01-02 午）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
 
 
 
 
+
+
+## v1.7.0 增量（2027-01-02 午）· 转移人脸归属
+
+- 用户问题：自动聚类把很像的母女识别为同一人；要求设计可转移人脸归属的方法。
+- 实现：人物页工具栏 `选择照片 / 转移归属…` → 多选模式（`.pp-card.selectable`/`.pp-tl.selectable` + `.pp-select-tick`，点卡片切换 `.selected`，底部 `.pp-select-bar`: 已选 N / 全选当前 / 清空 / 转移到… / 取消）；灯箱 `转移归属…` 单张；二者打开 `.pp-transfer-modal`（顶部新人物名字输入 + `新建人物并转移`；下方所有其他人物列表 42 个，不包含 source；隐藏人物标注“已屏蔽”）；Esc/遮罩/取消；成功后退出多选、toast。
+- 主进程 `transferEntries`：先备份 `people.json.bak-transfer-<UTC>`；按 resIds 移条目；目标 existing 或 new (`nextFreePersonId`，当前 AS；名字输入或 `人物 <id>`；folder 继承源；cover=第一张 moved.crop；pending 仅默认名；autoCluster=false; splitFrom)；目标已有同 resId → 从源删除并 skipped（保留目标原条目）；双方按 timestamp,index 排序重排 index=1..N；count/diaryCount/years 重算；源空则自动移除人物；返回 moved/skipped/sourceRemoved/targetCount/target；面板 `applyLocalTransfer` 同步 local PEOPLE/ENTRIES/state maps。
+- 实测（live 数据，测试后恢复 `work/people-plugin/backups/people-before-transfer-uitest.json`）：AR 18 → 选 AR:12/AR:13 两张 → 新人物「测试女儿」=AS 2张/待命名 false/新扫脸/cover=移入crop；AR16；总44/1619；toast 正确。AS 灯箱单张→A：A410→411、AS2→1；再转 AS 剩下一张→A（重复）：moved0 skipped1，A411，AS 空被移除，总43/1618，toast 正确。恢复后 43/1619，A410，无 AS，用户文件夹「大学同学」等保留。
+- 测试产生的 3 个 people.json.bak-transfer-* 已回收；保留测试前备份 `people-before-transfer-uitest.json` 供回滚（当前正式数据与其一致）。
+- 归档/源码：index.js + panel.js v1.7.0，manifest 1.7.0，jpl 122,880 B；截图 `v17-select-mode.png`、`v17-transfer-picker.png`。
 
 ## v1.6.0 增量（2027-01-01 晚）
 

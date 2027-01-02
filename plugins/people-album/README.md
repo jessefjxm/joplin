@@ -1,11 +1,12 @@
 # 人物相册插件（local.joplin.people）
 
-Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.6.0**（2027-01-01 晚）。
+Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.7.0**（2027-01-02 午）。
 - v1.1.0：入口改到最左侧边栏（全宽人物页）。
 - v1.2.0：「标签」「人物」固定侧栏底部；焦点样式统一；人物文件夹分类；屏蔽/恢复人物。
 - v1.3.0：删重复原生标签、原生笔记本头改样式（但标题随树滚动，底部空白/频闪，已废弃）。
 - **v1.4.0：固定「笔记本」标题栏在顶部 + 把两个按钮放进标题栏；用稳定的隐藏行/重叠布局修复底部大空白和频闪。**
 - **v1.5.0：清理人脸试点笔记本/标签；人物可「关联合并」（同照片去重）；⋯ 子菜单改为悬浮弹层不再挤压列表；点人物页头像可从 TA 的照片里换头像。**
+- **v1.7.0：可转移人脸归属——人物页「选择照片 / 转移归属…」批量勾选（或灯箱单张「转移归属…」），可转给已有的人或新建一个人物（母女误聚类可按照片拆开）。**
 - **v1.6.0：时间线按日记日期真实排序（正序 ↑ / 逆序 ↓ 可切）；「只看目标脸 / 原图 + 框」改成显式双态分段按钮（非 checkbox 样式）；图片改为按需加载以支持更多日记/人物；扩展扫脸已全部完成并应用：13,029 个新 face，新增 36 个新人物簇，总计 43 人 / 1619 条 entries。**
 
 ## 入口与交互（v1.6.0）
@@ -38,16 +39,38 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.6.0**
 - 兼容：`setAvatarFromEntry` 现在写 `p.cover = e.crop`（路径），主进程 `coverEntry` 校验不变；`mergePerson` 去重按 `resId` 逻辑不变；新增 cover 文件可支持 `covers/[A-Z]+.jpg`（AA 等新 ID）。
 - **扩展扫脸已完成（2027-01-02 08:52–08:58）**：`work/face-expand/face_scan_ext.py` 扫完剩余 **15,655** 个日记资源（2000–2027），扩展 face **13,029**（pilot 618 合计 13,647）；`integrate.py --apply --min-photos 3 --max-new 36` 后：A +360→410 张/227 篇、E +91→95 张、F +162→166 张；新增 36 个自动簇 `I..AR`（18–61 张/人，共 925 条）→ **43 人 / 1619 entries**；新文件夹「新扫脸」(`auto-newfaces`) 默认折叠；B/C/D/H 保持屏蔽，F 自定义头像、A/E/F「亲戚」、人名/描述全部保留。备份 `people.json.bak-expand-20270102-085236`。详情/数据见 `work/face-expand/README.md`。
 
+## v1.7.0 增量（2027-01-02 午）· 转移人脸归属
+
+当自动聚类把两个很像的人（如母女）合进同一人物时，可以按照片把人脸/条目转移出去：
+
+1. **批量拆开（推荐）**：打开被误聚类的人物页 → 工具栏「选择照片 / 转移归属…」→ 卡片/时间线行右上出现圆形勾选标记，点照片选中/取消（可跨年份，可切照片墙/时间线）→ 底部悬浮条约 `已选 N 张 [全选当前] [清空] [转移到…] [取消]`。点「转移到…」→ 目标弹层：顶部可输入新人物名字（如「女儿」/「妈妈」）点「＋ 新建人物并转移」，或在下面 42 个已有人的列表里点一个已有目标（列表显示头像、姓名、照片数，已屏蔽的人有标注，不包含源人物）。
+2. **单张转移**：点开某张照片的灯箱 → 新增「转移归属…」按钮（与上面同一个目标弹层）。
+3. 取消/点遮罩/Esc 关闭；Esc 在多选模式先退出多选，不会关闭人物页。选择目标后立即保存；成功后 toast「已把 N 张转给「X」」，自动退出多选并刷新侧栏/人物页。
+4. **数据行为**（`index.js transferEntries`）：
+   - 先写回滚备份 `people.json.bak-transfer-<UTC时间>`；
+   - 按 `resIds` 在源人物里找条目；目标可以是已有 `targetId`，或不填 `targetId` 用 `newName` 新建；
+   - 新人物：取下一个未用 ID（当前到 AR，下一个 AS；跳过已合并的 G）；名字=输入（trim ≤30 字）或 `人物 <id>`（留空时 pending）；`folder` 继承源人物（默认在新扫脸）；`cover` 直接用移入的第一张脸裁图；`autoCluster:false`, `splitFrom:源id`；
+   - 条目移动到目标（`person=targetId`）；目标已有同一 `resId` 时保留目标原条目、丢弃被移动的重复项并在结果 `skipped` 报告；源/目标各自按 timestamp,index 排序后重排 `index=1..N`，重算 `count/diaryCount/years`；
+   - 若源人物转完已无照片，自动移除该人物（当前页切到目标）；否则留在原处。
+   - 不改源/目标的名字、描述、目录、隐藏、头像；不动其他人物；主进程写盘后返回 `moved/skipped/sourceRemoved/targetCount/target`，面板同步本地 state（不整页重载）。
+5. **实测**（用正式数据做过端到端，随后从测试前备份还原；测试产生的 transfer 备份已回收）：
+   - AR 18 张 → 多选 2 张 → 新建「测试女儿」：新人物 AS 2 张/pending=false/在 新扫脸、cover 用移入 crop；AR 16；总 44 人 / 1619 条；页面 toast「已把 2 张转给「测试女儿」」。
+   - 从「测试女儿」灯箱单张转给已有 A：A 410→411、AS 2→1，toast「已把 1 张转给「王弘宇」」。
+   - 再把 AS 剩下 1 张转给 A（该 res 已在 A）：`moved=0, skipped=1`，A 仍 411，AS 0 → 被自动移除，总 43 人 / 1618 条，toast 明示「1 张目标已有，已去重；原人物已无照片，已移除」。
+   - 还原后正式数据：43 人 / 1619 条；用户自建的「大学同学」文件夹/移动均保留；A 410；无 AS。
+6. 截图：`v17-select-mode.png`（AR 多选 18 可选/已选 0 条）、`v17-transfer-picker.png`（把 2 张转给谁：42 个已有目标 + 新建输入框）。
+7. 主进程 `nextFreePersonId` / `transferEntries`；面板 `startSelectMode/exitSelectMode/openTransferForSelection/openTransferForEntry/submitTransfer/applyLocalTransfer`；样式 `.pp-select-tick/.pp-select-bar/.pp-transfer-*`。
+
 ## 存储
 
 - 原照片仍引用 Joplin 资源，插件不新增/复制 Joplin 图片资源。
 - `JoplinProfile\plugin-data\local.joplin.people\`：`people.json`（`folders`, `people` 含 `folder`/`hidden`/name/description/pending…, 85 条 entries）；`covers/` 8 头像 160px；`thumbs/` 71 缩略图 420px（按资源去重）；`faces/` 85 张 112px 目标脸裁图（按人物字母_资源ID）。约 1.92 MB，本地缓存不进同步。
-- 当前数据（2027-01-02 08:52）：**43 人 / 1619 entries**；A 410 张/227 篇（2004–2026）、E 95、F 166；36 个新人物 `I..AR`（新扫脸文件夹，autoCluster=true，pending 待命名）；文件夹「亲戚」（A/E/F）与「新扫脸」（auto-newfaces，默认折叠）；B/C/D/H 已屏蔽（C 仍 7 张/7 篇）；F 自定义头像、人名/描述均保留。应用前备份：plugin-data `people.json.bak-expand-20270102-085236`、`work/people-plugin/backups/people-before-expand-20270102-085236.json`（7 人/81 条/用户当前状态）。更早合并备份 `people-before-v1.5-20270101.json`、`people.json.bak-merge-2027-01-01T14-39-20-915Z`。
+- 当前数据（2027-01-02 11:55 还原测试后）：**43 人 / 1619 entries**；文件夹含用户自建 `亲戚`(5人)、`新扫脸`(33人)、`大学同学`(1人)，4 人未分组；A 410 张/227 篇（2004–2026）、E 95、F 166；36 个新人物 `I..AR`（新扫脸文件夹，autoCluster=true，pending 待命名）；文件夹「亲戚」（A/E/F）与「新扫脸」（auto-newfaces，默认折叠）；B/C/D/H 已屏蔽（C 仍 7 张/7 篇）；F 自定义头像、人名/描述均保留。应用前备份：plugin-data `people.json.bak-expand-20270102-085236`、`work/people-plugin/backups/people-before-expand-20270102-085236.json`（7 人/81 条/用户当前状态）。更早合并备份 `people-before-v1.5-20270101.json`、`people.json.bak-merge-2027-01-01T14-39-20-915Z`。
 - v1.0 可见中间面板已隐藏：`ui.layout` 中 `plugin-view-local.joplin.people-people` 为 `visible:false,width:250` 自动占位。
 
 ## 安装状态（正式 profile，2027-01-01 晚，v1.6.0）
 
-- `JoplinProfile\plugins\local.joplin.people.jpl`（102,400 B，1.6.0）
+- `JoplinProfile\plugins\local.joplin.people.jpl`（122,880 B，1.7.0）
 - 全局设置 `tagHeaderIsExpanded=false`（v1.4.0 通过原生 tag header 回调写入，防止隐藏标签仍占 9 行）
 - `plugins.states` enabled；`ui.layout` 的 people 面板隐藏占位。
 - 回滚备份：`backup-before-people-plugin-20270101.sqlite`、`settings-before-people-plugin-20270101.json`
@@ -57,7 +80,7 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.6.0**
 
 ```powershell
 cd D:\工作综合区\joplin-migration\joplin-plugins\people-album
-python build.py    # -> local.joplin.people-1.6.0.jpl
+python build.py    # -> local.joplin.people-1.7.0.jpl
 ```
 
 改后重启 Joplin；若缓存没更新，停 Joplin 删 `JoplinProfile\cache\local.joplin.people\` 再启动。

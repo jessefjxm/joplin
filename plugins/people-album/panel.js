@@ -45,6 +45,9 @@
 		popup: null,             // floating menu: { kind: 'person'|'merge'|'folder', id, anchor:{left,top,right,bottom,width,height} }
 		confirmFolderDelete: null,
 		avatarPickerFor: null,
+		selectMode: false,
+		selected: new Set(),
+		transfer: null,           // { sourceId, resIds:[...], error, busy }
 		input: null,             // { kind: 'addFolder'|'renameFolder', assignTo?, folderId?, value, error }
 		collapsedFolders: {},
 	};
@@ -99,6 +102,37 @@
 .pp-tool-seg { flex: 0 0 auto; }
 .pp-tool-seg button { cursor: pointer; padding: 4px 9px; font-size: 12px; }
 .pp-tool-seg button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: -2px; }
+.pp-card { position: relative; }
+.pp-tl { position: relative; }
+.pp-select-tick { display: none; position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid #94a3b8; background: rgba(255,255,255,.94); color: transparent; font-size: 14px; font-weight: 700; line-height: 1; z-index: 5; box-shadow: 0 1px 5px rgba(0,0,0,.22); pointer-events: none; }
+.pp-card.selectable, .pp-tl.selectable { cursor: pointer; }
+.pp-card.selectable .pp-select-tick, .pp-tl.selectable .pp-select-tick { display: flex; }
+.pp-card.selectable:hover .pp-select-tick, .pp-tl.selectable:hover .pp-select-tick { border-color: #2563eb; }
+.pp-card.selected { outline: 3px solid #2563eb; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(37,99,235,.14); }
+.pp-tl.selected { outline: 3px solid #2563eb; outline-offset: 2px; background: #f3f7ff; }
+.pp-card.selected .pp-select-tick, .pp-tl.selected .pp-select-tick { background: #2563eb; border-color: #2563eb; color: #fff; }
+.pp-select-bar { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 75; display: flex; align-items: center; gap: 7px; padding: 8px 12px 8px 16px; border-radius: 999px; background: #1f2937; color: #fff; font-size: 12.5px; box-shadow: 0 12px 32px rgba(0,0,0,.30); white-space: nowrap; }
+.pp-select-bar b { color: #93c5fd; }
+.pp-select-bar button { border: none; border-radius: 999px; padding: 5px 10px; font-size: 12px; color: #fff; background: #374151; cursor: pointer; }
+.pp-select-bar button:hover { background: #4b5563; }
+.pp-select-bar button.primary { background: #2563eb; font-weight: 600; }
+.pp-select-bar button.primary:hover { background: #1d4ed8; }
+.pp-select-bar button:disabled { opacity: .4; cursor: default; }
+.pp-select-bar button:focus-visible, .pp-transfer-person:focus-visible, .pp-transfer-new button:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.pp-transfer-modal { z-index: 65; }
+.pp-transfer-card { width: min(560px, 94%); max-height: 88vh; background: #fff; border-radius: 13px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+.pp-transfer-new { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #e9edf3; background: #f8fafc; }
+.pp-transfer-new input { flex: 1 1 auto; min-width: 0; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 9px; font-size: 12.5px; color: #1f2937; background: #fff; }
+.pp-transfer-new input:focus { outline: 2px solid #93c5fd; border-color: #60a5fa; }
+.pp-transfer-new button { flex: 0 0 auto; }
+.pp-transfer-list { padding: 6px 10px 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
+.pp-transfer-person { display: flex; align-items: center; gap: 8px; width: 100%; border: none; background: transparent; border-radius: 8px; padding: 5px 7px; text-align: left; font-size: 12.5px; color: #1f2937; cursor: pointer; }
+.pp-transfer-person:hover { background: #f2f5fa; }
+.pp-transfer-person img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; flex: 0 0 30px; background: #e5e7eb; }
+.pp-transfer-person .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.pp-transfer-person .cn { flex: 0 0 auto; font-size: 10.5px; color: #98a2b3; }
+.pp-transfer-error { padding: 0 14px 8px; font-size: 11.5px; color: #b42318; }
+.pp-transfer-foot { padding: 0 14px 12px; display: flex; justify-content: flex-end; }
 `;
 
 	const ICON_TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.3"/></svg>';
@@ -331,6 +365,7 @@
 		pageHost.style.height = Math.max(200, vh - top) + 'px';
 	}
 	function openPage(pid) {
+		state.selectMode = false; state.selected = new Set(); state.transfer = null; state.avatarPickerFor = null;
 		if (pid && byId[pid]) {
 			state.sel = pid; state.year = 'all'; state.modalKey = null;
 			try { localStorage.setItem('joplinPeopleSelected', state.sel); } catch (e) {}
@@ -347,7 +382,7 @@
 		renderSidebar();
 	}
 	function closePage() {
-		state.pageOpen = false; state.modalKey = null;
+		state.pageOpen = false; state.modalKey = null; state.selectMode = false; state.selected = new Set(); state.transfer = null; state.avatarPickerFor = null;
 		if (pageHost) pageHost.style.display = 'none';
 		renderSidebar();
 	}
@@ -381,17 +416,20 @@
 				+ '<button type="button" class="' + (!state.tlPhoto ? 'on' : '') + '" data-tl-mode="crop" aria-pressed="' + (!state.tlPhoto) + '" title="只显示裁出的目标脸">只看目标脸</button>'
 				+ '<button type="button" class="' + (state.tlPhoto ? 'on' : '') + '" data-tl-mode="photo" aria-pressed="' + state.tlPhoto + '" title="显示整张原图并框出目标脸">原图 + 框</button></div>';
 		}
-		html += '<span class="pp-hint">' + (state.view === 'wall' ? '悬停看日记摘录 · 点击放大' : '按日记日期排序 · 点一行放大看原图') + '</span></div>';
+		if (!state.selectMode) html += '<button type="button" class="pp-chip pp-select-enter" data-select-enter title="选中多张照片，把这些脸转移给另一个人或新人物">选择照片 / 转移归属…</button>';
+		html += '<span class="pp-hint">' + (state.selectMode ? '点照片选中/取消 · 可跨年份选 · 底部「转移到…」' : (state.view === 'wall' ? '悬停看日记摘录 · 点击放大' : '按日记日期排序 · 点一行放大看原图')) + '</span></div>';
 		return html;
 	}
 	function wallHTML(p) {
 		const list = entriesFor(p.id, state.year);
 		if (!list.length) return '<div class="pp-empty">这一年没有照片</div>';
-		return '<div class="pp-wall">' + list.map(e =>
-			'<div class="pp-card" data-entry="' + entryKey(e) + '">' + photoHTML(e)
+		return '<div class="pp-wall">' + list.map(e => {
+			const key = entryKey(e);
+			const cls = 'pp-card' + (state.selectMode ? ' selectable' : '') + (state.selected.has(key) ? ' selected' : '');
+			return '<div class="' + cls + '" data-entry="' + key + '">' + photoHTML(e) + '<span class="pp-select-tick">✓</span>'
 			+ '<div class="pp-cap"><span>' + esc(e.date) + '</span><span>第 ' + e.index + ' 张</span></div>'
-			+ '<div class="pp-hover"><b>' + esc(e.noteTitle) + '</b><p>' + esc(e.excerpt) + '</p></div></div>'
-		).join('') + '</div>';
+			+ '<div class="pp-hover"><b>' + esc(e.noteTitle) + '</b><p>' + esc(e.excerpt) + '</p></div></div>';
+		}).join('') + '</div>';
 	}
 	function timelineHTML(p) {
 		const list = timelineEntries(p.id, state.year);
@@ -402,12 +440,14 @@
 		Object.keys(groups).sort((a, b) => state.tlAsc ? a.localeCompare(b) : b.localeCompare(a)).forEach(y => {
 			html += '<div class="pp-year">' + y + ' 年 <span>' + groups[y].length + ' 张</span></div>';
 			groups[y].forEach(e => {
-				html += '<div class="pp-tl" data-entry="' + entryKey(e) + '">'
+				const key = entryKey(e);
+				const cls = 'pp-tl' + (state.selectMode ? ' selectable' : '') + (state.selected.has(key) ? ' selected' : '');
+				html += '<div class="' + cls + '" data-entry="' + key + '"><span class="pp-select-tick">✓</span>'
 					+ '<div class="pp-tl-thumb">' + (state.tlPhoto ? photoHTML(e) : imgTag(e.crop, 'pp-crop')) + '</div>'
 					+ '<div class="pp-tl-main"><div class="pp-tl-top"><span class="pp-idx2">第 ' + e.index + ' 张</span><span>' + esc(e.date) + '</span></div>'
 					+ '<div class="pp-tl-title">' + esc(e.noteTitle) + '</div>'
 					+ '<p class="pp-excerpt">' + esc(e.excerpt) + '</p>'
-					+ '<button class="pp-link" data-entry="' + entryKey(e) + '">看原图 / 日记上下文 →</button></div></div>';
+					+ '<button class="pp-link" data-entry="' + key + '">看原图 / 日记上下文 →</button></div></div>';
 			});
 		});
 		return html;
@@ -430,7 +470,7 @@
 			+ '<div class="pp-modal-meta">' + esc(e.date) + ' · 这篇日记里的第 ' + e.index + ' 张</div>'
 			+ '<blockquote class="pp-modal-quote">' + esc(e.excerpt) + '</blockquote>'
 			+ '<div class="pp-modal-desc"><b>我对 ' + esc(state.names[p.id]) + ' 的描述：</b><br>' + esc(state.descs[p.id] || '（还没写）') + '</div>'
-			+ '<div class="pp-modal-actions"><button class="pp-btn primary" data-open-note="' + e.noteId + '">打开原日记</button><button class="pp-btn" data-use-avatar="' + entryKey(e) + '">用这张脸做头像</button><button class="pp-btn" data-close>关闭</button></div>'
+			+ '<div class="pp-modal-actions"><button class="pp-btn primary" data-open-note="' + e.noteId + '">打开原日记</button><button class="pp-btn" data-use-avatar="' + entryKey(e) + '">用这张脸做头像</button><button class="pp-btn" data-transfer-entry="' + entryKey(e) + '">转移归属…</button><button class="pp-btn" data-close>关闭</button></div>'
 			+ '</div></div></div>';
 	}
 	function avatarPickerHTML() {
@@ -443,6 +483,27 @@
 			+ '<div class="pp-avatar-grid">' + list.map(e => '<button type="button" class="pp-avatar-choice ' + (current === e.crop ? 'on' : '') + '" data-set-avatar="' + entryKey(e) + '" title="第 ' + e.index + ' 张 · ' + esc(e.date) + '">' + imgTag(e.crop) + '<span>第 ' + e.index + ' 张</span></button>').join('') + '</div>'
 			+ '</div></div>';
 	}
+	function transferModalHTML() {
+		if (!state.transfer) return '';
+		const tr = state.transfer; const source = byId[tr.sourceId]; if (!source) return '';
+		const others = PEOPLE.filter(x => x.id !== source.id);
+		return '<div class="pp-modal pp-transfer-modal" data-transfer-backdrop><div class="pp-transfer-card">'
+			+ '<div class="pp-avatar-head"><b>把 ' + tr.resIds.length + ' 张照片转给谁？</b><span>从「' + esc(state.names[source.id]) + '」中移出这些脸</span><button class="pp-modal-close" data-close-transfer title="关闭">✕</button></div>'
+			+ '<div class="pp-transfer-new"><input data-transfer-name maxlength="30" placeholder="新人物名字（如：女儿/妈妈；留空之后改）" value=""><button type="button" class="pp-btn primary" data-transfer-new>＋ 新建人物并转移</button></div>'
+			+ '<div class="pp-transfer-list">' + others.map(x => '<button type="button" class="pp-transfer-person" data-transfer-target="' + x.id + '">' + imgTag(x.cover) + '<span class="nm">' + esc(state.names[x.id]) + '</span><span class="cn">' + x.count + ' 张' + (x.hidden ? ' · 已屏蔽' : '') + '</span></button>').join('') + '</div>'
+			+ (tr.error ? '<div class="pp-transfer-error">' + esc(tr.error) + '</div>' : '')
+			+ '<div class="pp-transfer-foot"><button type="button" class="pp-btn" data-close-transfer>取消</button></div>'
+			+ '</div></div>';
+	}
+	function selectionBarHTML() {
+		if (!state.selectMode || state.transfer) return '';
+		const n = state.selected.size;
+		return '<div class="pp-select-bar"><span>已选 <b class="pp-sel-count">' + n + '</b> 张</span>'
+			+ '<button type="button" data-select-all>全选当前</button>'
+			+ '<button type="button" data-select-clear>清空</button>'
+			+ '<button type="button" class="primary" data-select-transfer' + (n ? '' : ' disabled') + '>转移到…</button>'
+			+ '<button type="button" data-select-cancel>取消</button></div>';
+	}
 	function render() {
 		if (!pageApp) return;
 		const p = byId[state.sel] || PEOPLE[0];
@@ -454,6 +515,8 @@
 			+ '<div class="pp-body"><main class="pp-main">' + headerHTML(p) + toolbarHTML(p) + (view === 'wall' ? wallHTML(p) : timelineHTML(p)) + '</main></div>'
 			+ modalHTML()
 			+ avatarPickerHTML()
+			+ transferModalHTML()
+			+ selectionBarHTML()
 			+ '<div class="pp-toast" id="ppToast"></div>';
 		hydrateAssets(pageRoot);
 	}
@@ -920,10 +983,20 @@
 
 	// ---------- events (page) ----------
 	function onPageClick(ev) {
-		const t = ev.target.closest('[data-view],[data-year],[data-entry],[data-tl-order],[data-tl-mode],[data-close],[data-nav],[data-open-note],[data-modal-backdrop],[data-close-page],[data-avatar-picker],[data-avatar-backdrop],[data-close-avatar],[data-set-avatar],[data-use-avatar]');
+		const t = ev.target.closest('[data-view],[data-year],[data-entry],[data-tl-order],[data-tl-mode],[data-close],[data-nav],[data-open-note],[data-modal-backdrop],[data-close-page],[data-avatar-picker],[data-avatar-backdrop],[data-close-avatar],[data-set-avatar],[data-use-avatar],[data-select-enter],[data-select-all],[data-select-clear],[data-select-transfer],[data-select-cancel],[data-transfer-entry],[data-transfer-backdrop],[data-close-transfer],[data-transfer-target],[data-transfer-new]');
 		if (!t) return;
+		if (t.hasAttribute('data-transfer-backdrop') && ev.target === t) { closeTransfer(); return; }
 		if (t.hasAttribute('data-modal-backdrop') && ev.target === t) { state.modalKey = null; render(); return; }
 		if (t.hasAttribute('data-avatar-backdrop') && ev.target === t) { state.avatarPickerFor = null; render(); return; }
+		if (t.dataset.transferEntry !== undefined) { openTransferForEntry(t.dataset.transferEntry); return; }
+		if (t.dataset.closeTransfer !== undefined) { closeTransfer(); return; }
+		if (t.dataset.transferTarget !== undefined) { submitTransfer(t.dataset.transferTarget, ''); return; }
+		if (t.dataset.transferNew !== undefined) { const inp = pageApp.querySelector('[data-transfer-name]'); submitTransfer(null, inp ? inp.value : ''); return; }
+		if (t.dataset.selectEnter !== undefined) { startSelectMode(); return; }
+		if (t.dataset.selectAll !== undefined) { const p = byId[state.sel] || PEOPLE[0]; const list = state.view === 'timeline' ? timelineEntries(p.id, state.year) : entriesFor(p.id, state.year); state.selected = new Set(list.map(entryKey)); rerenderKeepScroll(); return; }
+		if (t.dataset.selectClear !== undefined) { state.selected = new Set(); rerenderKeepScroll(); return; }
+		if (t.dataset.selectCancel !== undefined) { exitSelectMode(); return; }
+		if (t.dataset.selectTransfer !== undefined) { openTransferForSelection(); return; }
 		if (t.dataset.avatarPicker !== undefined) { state.avatarPickerFor = t.dataset.avatarPicker; state.modalKey = null; render(); return; }
 		if (t.dataset.closeAvatar !== undefined) { state.avatarPickerFor = null; render(); return; }
 		if (t.dataset.setAvatar !== undefined) { setAvatarFromEntry(t.dataset.setAvatar); return; }
@@ -933,7 +1006,10 @@
 		if (t.dataset.year !== undefined) { state.year = t.dataset.year; state.modalKey = null; render(); return; }
 		if (t.dataset.tlOrder !== undefined) { state.tlAsc = t.dataset.tlOrder === 'asc'; state.modalKey = null; render(); return; }
 		if (t.dataset.tlMode !== undefined) { state.tlPhoto = t.dataset.tlMode === 'photo'; state.modalKey = null; render(); return; }
-		if (t.dataset.entry !== undefined) { state.modalKey = t.dataset.entry; render(); return; }
+		if (t.dataset.entry !== undefined) {
+			if (state.selectMode) { toggleSelectEntry(t.closest('.pp-card,.pp-tl')); return; }
+			state.modalKey = t.dataset.entry; render(); return;
+		}
 		if (t.dataset.nav !== undefined) { state.modalKey = t.dataset.nav; render(); return; }
 		if (t.dataset.close !== undefined) { state.modalKey = null; render(); return; }
 		if (t.dataset.openNote !== undefined) {
@@ -956,6 +1032,98 @@
 			if (res && res.ok) showToast('头像已更换');
 			else { p.cover = prev; render(); renderSidebar(); showToast('头像保存失败'); }
 		}).catch(() => { p.cover = prev; render(); renderSidebar(); showToast('头像保存失败'); });
+	}
+	function rerenderKeepScroll() {
+		const b = pageApp && pageApp.querySelector('.pp-body');
+		const st = b ? b.scrollTop : 0;
+		render();
+		if (st) { const b2 = pageApp.querySelector('.pp-body'); if (b2) b2.scrollTop = st; }
+	}
+	function updateSelectionBar() {
+		const bar = pageApp && pageApp.querySelector('.pp-select-bar'); if (!bar) return;
+		const n = state.selected.size;
+		const c = bar.querySelector('.pp-sel-count'); if (c) c.textContent = n;
+		const b = bar.querySelector('[data-select-transfer]'); if (b) b.disabled = n === 0;
+	}
+	function toggleSelectEntry(card) {
+		if (!card || !card.dataset || !card.dataset.entry) return;
+		const key = card.dataset.entry;
+		if (state.selected.has(key)) state.selected.delete(key); else state.selected.add(key);
+		card.classList.toggle('selected', state.selected.has(key));
+		updateSelectionBar();
+	}
+	function startSelectMode() {
+		state.modalKey = null; state.avatarPickerFor = null; state.transfer = null;
+		state.selectMode = true; state.selected = new Set(); render();
+	}
+	function exitSelectMode() {
+		state.selectMode = false; state.selected = new Set(); state.transfer = null; render();
+	}
+	function openTransferForSelection() {
+		const list = ENTRIES.filter(e => e.person === state.sel && state.selected.has(entryKey(e)));
+		if (!list.length) return;
+		state.transfer = { sourceId: state.sel, resIds: Array.from(new Set(list.map(e => e.resId))), error: '' };
+		render();
+	}
+	function openTransferForEntry(key) {
+		const e = entryByKey(key); if (!e) return;
+		state.selectMode = false; state.selected = new Set(); state.modalKey = null;
+		state.transfer = { sourceId: e.person, resIds: [e.resId], error: '' };
+		render();
+	}
+	function closeTransfer() {
+		if (state.transfer && state.transfer.busy) return;
+		state.transfer = null; render();
+	}
+	function submitTransfer(targetId, newName) {
+		const tr = state.transfer; if (!tr || tr.busy) return;
+		tr.error = ''; tr.busy = true;
+		post({ type: 'transferEntries', sourceId: tr.sourceId, resIds: tr.resIds, targetId: targetId || undefined, newName: newName || undefined }).then(res => {
+			if (!res || !res.ok) { tr.busy = false; tr.error = (res && res.error) || '转移失败'; render(); return; }
+			applyLocalTransfer(res, tr);
+		}).catch(() => { tr.busy = false; tr.error = '转移失败，请重试'; render(); });
+	}
+	function applyLocalTransfer(res, tr) {
+		const source = byId[tr.sourceId]; if (!source) { state.transfer = null; render(); return; }
+		let target = byId[res.targetId] || null;
+		if (!target && res.target) {
+			target = res.target; PEOPLE.push(target); byId[target.id] = target;
+			state.names[target.id] = target.name || ('人物 ' + target.id); state.pending[target.id] = !!target.pending; state.descs[target.id] = target.description || '';
+		}
+		if (!target) { state.transfer = null; state.selectMode = false; render(); return; }
+		const resSet = new Set(tr.resIds);
+		const selected = ENTRIES.filter(e => e.person === source.id && resSet.has(e.resId));
+		const dropped = new Set();
+		for (const e of selected) {
+			if (target.id === e.person) continue;
+			if (ENTRIES.some(x => x !== e && x.person === target.id && x.resId === e.resId)) dropped.add(e);
+			else e.person = target.id;
+		}
+		if (dropped.size) { for (let i = ENTRIES.length - 1; i >= 0; i--) if (dropped.has(ENTRIES[i])) ENTRIES.splice(i, 1); }
+		const renumber = (pid) => {
+			const arr = ENTRIES.filter(e => e.person === pid).sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0) || ((Number(a.index) || 0) - (Number(b.index) || 0)));
+			arr.forEach((e, i) => { e.index = i + 1; });
+			const p = byId[pid]; if (p) { p.count = arr.length; p.diaryCount = new Set(arr.map(e => e.noteId)).size; p.years = Array.from(new Set(arr.map(e => String(e.year)))).sort(); }
+			return arr;
+		};
+		const sourceArr = renumber(source.id);
+		if (source.id !== target.id) renumber(target.id);
+		if (!target.cover) target.cover = (selected[0] && (selected[0].crop || selected[0].thumb)) || '';
+		let sourceRemoved = false;
+		if (sourceArr.length === 0) {
+			sourceRemoved = true;
+			const pi = PEOPLE.findIndex(p => p.id === source.id); if (pi >= 0) PEOPLE.splice(pi, 1);
+			delete byId[source.id]; delete state.names[source.id]; delete state.pending[source.id]; delete state.descs[source.id];
+			if (state.sel === source.id) { state.sel = target.id; try { localStorage.setItem('joplinPeopleSelected', state.sel); } catch (e) {} }
+		}
+		state.selectMode = false; state.selected = new Set(); state.transfer = null; state.modalKey = null; state.avatarPickerFor = null;
+		renderSidebar();
+		if (state.pageOpen) rerenderKeepScroll();
+		const moved = res.moved != null ? res.moved : (selected.length - dropped.size);
+		let msg = '已把 ' + moved + ' 张转给「' + (state.names[target.id] || target.name) + '」';
+		if (res.skipped && res.skipped.length) msg += '（' + res.skipped.length + ' 张目标已有，已去重）';
+		if (sourceRemoved) msg += '；原人物已无照片，已移除';
+		showToast(msg);
 	}
 	let saveTimers = {};
 	function scheduleSave(pid) {
@@ -1024,12 +1192,14 @@
 	hostDoc.addEventListener('keydown', function(ev) {
 		if (ev.key === 'Escape') {
 			if (state.popup) closePopup();
+			else if (state.transfer) closeTransfer();
 			else if (state.avatarPickerFor) { state.avatarPickerFor = null; render(); }
+			else if (state.selectMode) exitSelectMode();
 			else if (state.modalKey) { state.modalKey = null; render(); }
 			else if (state.pageOpen) closePage();
 			return;
 		}
-		if (!state.pageOpen || !state.modalKey || state.avatarPickerFor) return;
+		if (!state.pageOpen || !state.modalKey || state.avatarPickerFor || state.transfer) return;
 		const e = entryByKey(state.modalKey); if (!e) return;
 		const list = entriesFor(e.person, 'all');
 		const i = list.findIndex(x => entryKey(x) === state.modalKey);

@@ -306,6 +306,81 @@ async function mergePerson(message) {
 	}
 }
 
+function nextFreePersonId(raw) {
+	const used = new Set((raw.people || []).map(p => p.id));
+	for (const p of (raw.people || [])) for (const m of (p.mergedFrom || [])) if (m && m.id) used.add(m.id);
+	for (let n = 0; n < 1000; n++) {
+		let s = '', k = n + 1;
+		while (k > 0) { const r = (k - 1) % 26; s = String.fromCharCode(65 + r) + s; k = Math.floor((k - 1) / 26); }
+		if (!used.has(s)) return s;
+	}
+	return 'P' + Date.now();
+}
+
+// Move selected face entries from one person to another existing person, or to a
+// newly created person. Each person keeps at most one entry per resource; a target
+// that already has the same resource keeps its existing entry (the moved duplicate is
+// dropped, reported in skipped). Renumbers indexes by timestamp for both sides.
+async function transferEntries(message) {
+	try {
+		const raw = readData();
+		if (!raw) return { ok: false, error: 'no data' };
+		const beforeText = JSON.stringify(raw, null, 1);
+		const source = (raw.people || []).find(p => p.id === message.sourceId);
+		if (!source) return { ok: false, error: '源人物不存在' };
+		const resIds = Array.from(new Set((Array.isArray(message.resIds) ? message.resIds : []).filter(x => typeof x === 'string')));
+		if (!resIds.length) return { ok: false, error: '没有选中照片' };
+		const selSet = new Set(resIds);
+		const entries = raw.entries || [];
+		const selected = entries.filter(e => e.person === source.id && selSet.has(e.resId));
+		if (!selected.length) return { ok: false, error: '选中的照片不在这个人物里' };
+		let target = null, created = false, skipped = [];
+		if (message.targetId) {
+			if (message.targetId === source.id) return { ok: false, error: '不能转移给同一个人' };
+			target = (raw.people || []).find(p => p.id === message.targetId);
+			if (!target) return { ok: false, error: '目标人物不存在' };
+			const have = new Set(entries.filter(e => e.person === target.id).map(e => e.resId));
+			for (const e of selected) {
+				if (have.has(e.resId)) { e.__drop = true; skipped.push(e.resId); }
+				else { e.person = target.id; have.add(e.resId); }
+			}
+		} else {
+			const newId = nextFreePersonId(raw);
+			const rawName = String(message.newName == null ? '' : message.newName).trim().slice(0, 30);
+			const name = rawName || ('人物 ' + newId);
+			target = { id: newId, name, pending: rawName ? (rawName === ('人物 ' + newId)) : true, description: '', folder: source.folder || '', hidden: false, count: 0, diaryCount: 0, years: [], cover: (selected[0].crop || selected[0].thumb || ''), autoCluster: false, splitFrom: source.id };
+			for (const e of selected) e.person = newId;
+			(raw.people || []).push(target);
+			created = true;
+		}
+		if (skipped.length) raw.entries = entries.filter(e => !e.__drop);
+		for (const e of (raw.entries || [])) delete e.__drop;
+		const renumber = (pid) => {
+			const arr = (raw.entries || []).filter(e => e.person === pid).sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0) || ((Number(a.index) || 0) - (Number(b.index) || 0)));
+			arr.forEach((e, i) => { e.index = i + 1; });
+			const p = (raw.people || []).find(x => x.id === pid);
+			if (p) { p.count = arr.length; p.diaryCount = new Set(arr.map(e => e.noteId)).size; p.years = Array.from(new Set(arr.map(e => String(e.year)))).sort(); }
+			return arr;
+		};
+		const sourceArr = renumber(source.id);
+		if (target.id !== source.id) renumber(target.id);
+		let sourceRemoved = false;
+		if (sourceArr.length === 0) {
+			sourceRemoved = true;
+			raw.people = (raw.people || []).filter(p => p.id !== source.id);
+		}
+		try {
+			const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+			fs.writeFileSync(pathMod.join(dataDir, 'people.json.bak-transfer-' + stamp), beforeText, 'utf8');
+		} catch (e) { console.warn('[people] transfer backup failed:', e); }
+		writeRaw(raw);
+		return { ok: true, sourceId: source.id, targetId: target.id, targetIsNew: created, target: created ? target : null, moved: selected.length - skipped.length, skipped, sourceRemoved, sourceCount: sourceRemoved ? 0 : ((raw.people || []).find(p => p.id === source.id) || source).count, targetCount: target.count, peopleCount: (raw.people || []).length };
+	} catch (e) {
+		console.warn('[people] transferEntries failed:', e);
+		return { ok: false, error: String(e) };
+	}
+}
+
 async function addFolder(message) {
 	try {
 		const raw = readData();
@@ -396,6 +471,7 @@ joplin.plugins.register({
 					}
 				}
 				if (message.type === 'mergePerson') return await mergePerson(message);
+				if (message.type === 'transferEntries') return await transferEntries(message);
 				if (message.type === 'openNote' && message.noteId) {
 					try {
 						await joplin.commands.execute('openNote', message.noteId);
