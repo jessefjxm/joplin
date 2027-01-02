@@ -128,6 +128,9 @@
 .pp-transfer-new input { flex: 1 1 auto; min-width: 0; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 9px; font-size: 12.5px; color: #1f2937; background: #fff; }
 .pp-transfer-new input:focus { outline: 2px solid #93c5fd; border-color: #60a5fa; }
 .pp-transfer-new button { flex: 0 0 auto; }
+.pp-show-hidden-btn { display: block; width: fit-content; margin: 0 14px 6px; border: 1px solid #dbe2ec; background: #f8fafc; border-radius: 999px; padding: 2px 9px; font-size: 11px; color: #475467; cursor: pointer; }
+.pp-show-hidden-btn:hover { border-color: #93c5fd; color: #1d4ed8; }
+.pp-show-hidden-btn.on { background: #e8f0ff; border-color: #bfd4ff; color: #1d4ed8; }
 .pp-transfer-list { padding: 6px 10px 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
 .pp-transfer-person { display: flex; align-items: center; gap: 8px; width: 100%; border: none; background: transparent; border-radius: 8px; padding: 5px 7px; text-align: left; font-size: 12.5px; color: #1f2937; cursor: pointer; }
 .pp-transfer-person:hover { background: #f2f5fa; }
@@ -548,10 +551,13 @@
 		if (!state.transfer) return '';
 		const tr = state.transfer; const source = byId[tr.sourceId]; if (!source) return '';
 		const others = PEOPLE.filter(x => x.id !== source.id);
+		const hiddenCount = others.filter(x => x.hidden).length;
+		const showHidden = !!tr.showHidden;
 		return '<div class="pp-modal pp-transfer-modal" data-transfer-backdrop><div class="pp-transfer-card">'
 			+ '<div class="pp-avatar-head"><b>把 ' + tr.resIds.length + ' 张照片转给谁？</b><span>从「' + esc(state.names[source.id]) + '」中移出这些脸</span><button class="pp-modal-close" data-close-transfer title="关闭">✕</button></div>'
 			+ '<div class="pp-transfer-new"><input data-transfer-name maxlength="30" placeholder="新人物名字（如：女儿/妈妈；留空之后改）" value=""><button type="button" class="pp-btn primary" data-transfer-new>＋ 新建人物并转移</button></div>'
-			+ '<div class="pp-transfer-list">' + others.map(x => '<button type="button" class="pp-transfer-person" data-transfer-target="' + x.id + '">' + imgTag(x.cover) + '<span class="nm">' + esc(state.names[x.id]) + '</span><span class="cn">' + x.count + ' 张' + (x.hidden ? ' · 已屏蔽' : '') + '</span></button>').join('') + '</div>'
+			+ (hiddenCount ? '<button type="button" class="pp-show-hidden-btn' + (showHidden ? ' on' : '') + '" data-transfer-toggle-hidden>' + (showHidden ? '隐藏已屏蔽' : '显示已屏蔽') + '（' + hiddenCount + '）</button>' : '')
+			+ '<div class="pp-transfer-list">' + others.map(x => '<button type="button" class="pp-transfer-person" data-transfer-target="' + x.id + '" data-person-hidden="' + (x.hidden ? '1' : '0') + '"' + (x.hidden && !showHidden ? ' style="display:none"' : '') + '>' + imgTag(x.cover) + '<span class="nm">' + esc(state.names[x.id]) + '</span><span class="cn">' + x.count + ' 张' + (x.hidden ? ' · 已屏蔽' : '') + '</span></button>').join('') + '</div>'
 			+ (tr.error ? '<div class="pp-transfer-error">' + esc(tr.error) + '</div>' : '')
 			+ '<div class="pp-transfer-foot"><button type="button" class="pp-btn" data-close-transfer>取消</button></div>'
 			+ '</div></div>';
@@ -571,12 +577,15 @@
 		const subjName = state.names[subject.id] || subject.name;
 		if (!rm.targetId) {
 			const others = PEOPLE.filter(x => x.id !== subject.id);
+			const hiddenCount = others.filter(x => x.hidden).length;
+			const showHidden = !!rm.showHidden;
 			return '<div class="pp-modal pp-transfer-modal" data-rel-backdrop><div class="pp-transfer-card">'
 				+ '<div class="pp-avatar-head"><b>给「' + esc(subjName) + '」添加社会关系</b><span>先选择对方是谁</span><button class="pp-modal-close" data-close-rel title="关闭">✕</button></div>'
 				+ '<div class="pp-transfer-new"><input data-rel-search placeholder="筛选人物姓名…" value=""></div>'
+				+ (hiddenCount ? '<button type="button" class="pp-show-hidden-btn' + (showHidden ? ' on' : '') + '" data-rel-toggle-hidden>' + (showHidden ? '隐藏已屏蔽' : '显示已屏蔽') + '（' + hiddenCount + '）</button>' : '')
 				+ '<div class="pp-transfer-list">' + others.map(x => {
 					const nm = state.names[x.id] || x.name;
-					return '<button type="button" class="pp-transfer-person pp-rel-person" data-rel-target="' + x.id + '" data-search="' + esc((nm + ' ' + x.id).toLowerCase()) + '">' + imgTag(x.cover) + '<span class="nm">' + esc(nm) + '</span><span class="cn">' + x.count + ' 张' + (x.hidden ? ' · 已屏蔽' : '') + '</span></button>';
+					return '<button type="button" class="pp-transfer-person pp-rel-person" data-rel-target="' + x.id + '" data-person-hidden="' + (x.hidden ? '1' : '0') + '" data-search="' + esc((nm + ' ' + x.id).toLowerCase()) + '"' + (x.hidden && !showHidden ? ' style="display:none"' : '') + '>' + imgTag(x.cover) + '<span class="nm">' + esc(nm) + '</span><span class="cn">' + x.count + ' 张' + (x.hidden ? ' · 已屏蔽' : '') + '</span></button>';
 				}).join('') + '</div>'
 				+ '<div class="pp-transfer-foot"><button type="button" class="pp-btn" data-close-rel>取消</button></div>'
 				+ '</div></div>';
@@ -1116,12 +1125,30 @@
 
 	// ---------- events (page) ----------
 	function onPageClick(ev) {
-		const t = ev.target.closest('[data-view],[data-year],[data-entry],[data-tl-order],[data-tl-mode],[data-close],[data-nav],[data-open-note],[data-modal-backdrop],[data-close-page],[data-avatar-picker],[data-avatar-backdrop],[data-close-avatar],[data-set-avatar],[data-use-avatar],[data-select-enter],[data-select-all],[data-select-clear],[data-select-transfer],[data-select-cancel],[data-transfer-entry],[data-transfer-backdrop],[data-close-transfer],[data-transfer-target],[data-transfer-new],[data-net-person],[data-rel-add],[data-rel-target],[data-rel-back],[data-rel-save],[data-close-rel],[data-rel-backdrop],[data-rel-edit],[data-rel-delete]');
+		const t = ev.target.closest('[data-view],[data-year],[data-entry],[data-tl-order],[data-tl-mode],[data-close],[data-nav],[data-open-note],[data-modal-backdrop],[data-close-page],[data-avatar-picker],[data-avatar-backdrop],[data-close-avatar],[data-set-avatar],[data-use-avatar],[data-select-enter],[data-select-all],[data-select-clear],[data-select-transfer],[data-select-cancel],[data-transfer-entry],[data-transfer-backdrop],[data-close-transfer],[data-transfer-target],[data-transfer-new],[data-net-person],[data-rel-add],[data-rel-target],[data-rel-back],[data-rel-save],[data-close-rel],[data-rel-backdrop],[data-rel-edit],[data-rel-delete],[data-transfer-toggle-hidden],[data-rel-toggle-hidden]');
 		if (!t) return;
 		if (t.hasAttribute('data-transfer-backdrop') && ev.target === t) { closeTransfer(); return; }
 		if (t.hasAttribute('data-rel-backdrop') && ev.target === t) { state.relationModal = null; state.relConfirmDelete = null; render(); return; }
 		if (t.hasAttribute('data-modal-backdrop') && ev.target === t) { state.modalKey = null; render(); return; }
 		if (t.hasAttribute('data-avatar-backdrop') && ev.target === t) { state.avatarPickerFor = null; render(); return; }
+		if (t.dataset.transferToggleHidden !== undefined) {
+			const tr = state.transfer; if (tr) {
+				tr.showHidden = !tr.showHidden;
+				for (const b of pageApp.querySelectorAll('[data-transfer-target]')) b.style.display = (b.dataset.personHidden === '1' && !tr.showHidden) ? 'none' : '';
+				t.textContent = (tr.showHidden ? '隐藏已屏蔽' : '显示已屏蔽') + '（' + pageApp.querySelectorAll('[data-transfer-target][data-person-hidden="1"]').length + '）';
+				t.classList.toggle('on', tr.showHidden);
+			}
+			return;
+		}
+		if (t.dataset.relToggleHidden !== undefined) {
+			const rm = state.relationModal; if (rm) {
+				rm.showHidden = !rm.showHidden;
+				applyRelTargetFilter();
+				t.textContent = (rm.showHidden ? '隐藏已屏蔽' : '显示已屏蔽') + '（' + pageApp.querySelectorAll('.pp-rel-person[data-person-hidden="1"]').length + '）';
+				t.classList.toggle('on', rm.showHidden);
+			}
+			return;
+		}
 		if (t.dataset.closeRel !== undefined) { state.relationModal = null; state.relConfirmDelete = null; render(); return; }
 		if (t.dataset.relAdd !== undefined) { openRelationModal(null); return; }
 		if (t.dataset.relTarget !== undefined) { openRelationModal(t.dataset.relTarget); return; }
@@ -1204,13 +1231,13 @@
 	function openTransferForSelection() {
 		const list = ENTRIES.filter(e => e.person === state.sel && state.selected.has(entryKey(e)));
 		if (!list.length) return;
-		state.transfer = { sourceId: state.sel, resIds: Array.from(new Set(list.map(e => e.resId))), error: '' };
+		state.transfer = { sourceId: state.sel, resIds: Array.from(new Set(list.map(e => e.resId))), error: '', showHidden: false };
 		render();
 	}
 	function openTransferForEntry(key) {
 		const e = entryByKey(key); if (!e) return;
 		state.selectMode = false; state.selected = new Set(); state.modalKey = null;
-		state.transfer = { sourceId: e.person, resIds: [e.resId], error: '' };
+		state.transfer = { sourceId: e.person, resIds: [e.resId], error: '', showHidden: false };
 		render();
 	}
 	function closeTransfer() {
@@ -1267,17 +1294,26 @@
 		if (sourceRemoved) msg += '；原人物已无照片，已移除';
 		showToast(msg);
 	}
+	function applyRelTargetFilter() {
+		const rm = state.relationModal; if (!rm || !pageApp) return;
+		const inp = pageApp.querySelector('[data-rel-search]');
+		const q = inp ? inp.value.trim().toLowerCase() : '';
+		for (const b of pageApp.querySelectorAll('.pp-rel-person')) {
+			const hid = b.dataset.personHidden === '1';
+			b.style.display = ((!hid || rm.showHidden) && (!q || (b.dataset.search || '').includes(q))) ? '' : 'none';
+		}
+	}
 	function openRelationModal(otherId) {
 		const sid = state.sel; if (!byId[sid]) return;
 		if (!otherId) {
-			state.relationModal = { subjectId: sid, targetId: null, labelCurrent: '', labelOther: '', labelAuto: true, error: '' };
+			state.relationModal = { subjectId: sid, targetId: null, labelCurrent: '', labelOther: '', labelAuto: true, error: '', showHidden: false };
 			render(); return;
 		}
 		if (!byId[otherId] || otherId === sid) return;
 		const existing = RELATIONS.find(r => (r.aId === sid && r.bId === otherId) || (r.aId === otherId && r.bId === sid));
 		let lc = '', lo = '';
 		if (existing) { if (existing.aId === sid) { lc = existing.labelA || ''; lo = existing.labelB || ''; } else { lc = existing.labelB || ''; lo = existing.labelA || ''; } }
-		state.relationModal = { subjectId: sid, targetId: otherId, labelCurrent: lc, labelOther: lo, labelAuto: false, error: '' };
+		state.relationModal = { subjectId: sid, targetId: otherId, labelCurrent: lc, labelOther: lo, labelAuto: false, error: '', showHidden: false };
 		render();
 	}
 	function saveRelationFromModal() {
@@ -1331,8 +1367,7 @@
 	function onPageInput(ev) {
 		const rs = ev.target.closest('[data-rel-search]');
 		if (rs) {
-			const q = rs.value.trim().toLowerCase();
-			for (const b of pageApp.querySelectorAll('.pp-rel-person')) b.style.display = (!q || (b.dataset.search || '').includes(q)) ? '' : 'none';
+			applyRelTargetFilter();
 			return;
 		}
 		const rc = ev.target.closest('[data-rel-current]');

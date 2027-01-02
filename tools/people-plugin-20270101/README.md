@@ -1,12 +1,20 @@
 # 人物相册插件（local.joplin.people）安装/数据工作目录
 
-当前 **v1.8.0**（2027-01-02 午）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
+当前 **v1.9.0**（2027-01-02 午）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
 
 
 
 
 
 
+
+
+## v1.9.0 增量（2027-01-02 午）· 选择人物默认隐藏已屏蔽
+
+- 用户反馈截图：关系对象列表把已屏蔽的 B/C/D/H 也列出来；要求默认不显示或 checkbox。
+- 实现：`relationModalHTML` / `transferModalHTML` 中 `.pp-show-hidden-btn` 作为可选择性显示按钮（默认 showHidden=false）；hidden 行带 `data-person-hidden="1"` 默认 `style="display:none"`。`[data-rel-toggle-hidden]` 切换 `state.relationModal.showHidden` + `applyRelTargetFilter()`（保留搜索词）；`[data-transfer-toggle-hidden]` 切换 `state.transfer.showHidden` 并直接改行 display/按钮（不重渲染，保留新人物名字输入）。隐藏者显示后仍可被选；不改 hidden。
+- 先尝试原生 checkbox（`data-rel-show-hidden`），实测在 shadow 弹层内点击后 checked 回弹（未进一步定位，已改按钮，避免怪异行为）。按钮文案「显示已屏蔽（N）」/「隐藏已屏蔽（N）」并 `.on` 高亮。
+- 实测：relation picker total42 默认 visible38，hidden B/C/D/H 不可见；button 显示已屏蔽（4）；click → 42 visible/4 hidden visible, button 隐藏已屏蔽（4）；再 click 38。搜索「路人」hidden off→0/on→2。transfer picker total42 默认38→toggle 42 hidden visible4→toggle 38。数据未变：43 人/1619 条，用户已配置 3 条关系保留；正式重启 v1.9.0 jpl 143,360 B，正常模式 pid 110720，API 41184，日志 12:07:55/12:07:56。截图 `v19-relation-picker-hidden.png`。
 
 ## v1.8.0 增量（2027-01-02 午）· 社交关系网络
 

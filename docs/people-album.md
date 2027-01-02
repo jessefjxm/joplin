@@ -1,11 +1,12 @@
 # 人物相册插件（local.joplin.people）
 
-Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.8.0**（2027-01-02 午）。
+Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.9.0**（2027-01-02 午）。
 - v1.1.0：入口改到最左侧边栏（全宽人物页）。
 - v1.2.0：「标签」「人物」固定侧栏底部；焦点样式统一；人物文件夹分类；屏蔽/恢复人物。
 - v1.3.0：删重复原生标签、原生笔记本头改样式（但标题随树滚动，底部空白/频闪，已废弃）。
 - **v1.4.0：固定「笔记本」标题栏在顶部 + 把两个按钮放进标题栏；用稳定的隐藏行/重叠布局修复底部大空白和频闪。**
 - **v1.5.0：清理人脸试点笔记本/标签；人物可「关联合并」（同照片去重）；⋯ 子菜单改为悬浮弹层不再挤压列表；点人物页头像可从 TA 的照片里换头像。**
+- **v1.9.0：选择关系对象/转移目标时，已屏蔽人物默认不显示；弹层顶部有「显示已屏蔽（N）」切换按钮，按需才显示。**
 - **v1.8.0：新增「关系网络」——以当前人物为中心的社交关系图与关系列表；可添加/编辑/移除关系，双向各有称呼（如「王旻 是 王弘宇 的 爸爸」「王弘宇 是 王旻 的儿子」），支持预设自动带出对方称呼。**
 - **v1.7.0：可转移人脸归属——人物页「选择照片 / 转移归属…」批量勾选（或灯箱单张「转移归属…」），可转给已有的人或新建一个人物（母女误聚类可按照片拆开）。**
 - **v1.6.0：时间线按日记日期真实排序（正序 ↑ / 逆序 ↓ 可切）；「只看目标脸 / 原图 + 框」改成显式双态分段按钮（非 checkbox 样式）；图片改为按需加载以支持更多日记/人物；扩展扫脸已全部完成并应用：13,029 个新 face，新增 36 个新人物簇，总计 43 人 / 1619 条 entries。**
@@ -93,6 +94,20 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.8.0**
   - 还原后正式数据：43 人 / 1619 条 / 0 关系；用户文件夹（亲戚、新扫脸、大学同学）与之前所有修改保留。
 - 注意：关系用户目前未配置（0 条）；以后可在任意人物页的「关系网络」自行添加。关系只存本地 plugin-data；Joplin 同步不会带走彼此关系。
 
+## v1.9.0 增量（2027-01-02 午）· 选择人物时默认隐藏已屏蔽者
+
+- 问题：添加社会关系时，目标列表把已屏蔽人物也列出来（截图中 B/C/D/H），干扰选择。
+- 修复：**关系对象选择**和**转移归属目标选择**两个人物弹层都默认不显示 `hidden` 的人；顶部提供「显示已屏蔽（N）」切换按钮（点击变「隐藏已屏蔽（N）」，再点收起；每次打开默认收起，不记忆上次；不是强制 checkbox）。
+  - 关系弹层：`data-rel-toggle-hidden`；`applyRelTargetFilter()` 同时尊重 `state.relationModal.showHidden` 和姓名筛选输入；已屏蔽行带 `data-person-hidden="1"`，默认 `display:none`。
+  - 转移弹层：`data-transfer-toggle-hidden`；行 `data-person-hidden`，切换只更新行显示与按钮文案/`.on`，不重渲染，不丢正在输入的新人物名字；同样默认隐藏。
+  - 搜索与显示切换可组合：关着时搜「路人」得 0，点显示后得两人；再隐藏恢复。
+  - 隐藏人物如果手动点「显示已屏蔽」后仍然可被选择（用于确有需要的关系/转移）；不改变 hidden 状态或计数。
+- 实测（v1.9.0 debug 9223，正式数据只读测试；当前用户已自行配置 3 条关系，均保留）：
+  - 关系弹层：总 42 行、默认可见 38；暗藏行 B/C/D/H 无可见；按钮 `显示已屏蔽（4）`；点击后按钮 `隐藏已屏蔽（4）`、可见 42、四个都出现；再点恢复 38。
+  - 搜索：隐藏关闭搜「路人」→ 0；显示后 → 2 个「路人」。
+  - 转移弹层：总 42 行、默认可见 38、按钮 `显示已屏蔽（4）`；切换后可见 42 / hiddenVisible 4，再点恢复。
+  - 数据未变（43 人 / 1619 条 / 3 条关系）；截图 `v19-relation-picker-hidden.png`。
+
 ## 存储
 
 - 原照片仍引用 Joplin 资源，插件不新增/复制 Joplin 图片资源。
@@ -102,7 +117,7 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.8.0**
 
 ## 安装状态（正式 profile，2027-01-01 晚，v1.6.0）
 
-- `JoplinProfile\plugins\local.joplin.people.jpl`（143,360 B，1.8.0）
+- `JoplinProfile\plugins\local.joplin.people.jpl`（143,360 B，1.9.0）
 - 全局设置 `tagHeaderIsExpanded=false`（v1.4.0 通过原生 tag header 回调写入，防止隐藏标签仍占 9 行）
 - `plugins.states` enabled；`ui.layout` 的 people 面板隐藏占位。
 - 回滚备份：`backup-before-people-plugin-20270101.sqlite`、`settings-before-people-plugin-20270101.json`
@@ -112,7 +127,7 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.8.0**
 
 ```powershell
 cd D:\工作综合区\joplin-migration\joplin-plugins\people-album
-python build.py    # -> local.joplin.people-1.8.0.jpl
+python build.py    # -> local.joplin.people-1.9.0.jpl
 ```
 
 改后重启 Joplin；若缓存没更新，停 Joplin 删 `JoplinProfile\cache\local.joplin.people\` 再启动。
