@@ -1,11 +1,12 @@
 # 人物相册插件（local.joplin.people）
 
-Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.10.0**（2027-01-02 午）。
+Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.11.0**（2027-01-02 午）。
 - v1.1.0：入口改到最左侧边栏（全宽人物页）。
 - v1.2.0：「标签」「人物」固定侧栏底部；焦点样式统一；人物文件夹分类；屏蔽/恢复人物。
 - v1.3.0：删重复原生标签、原生笔记本头改样式（但标题随树滚动，底部空白/频闪，已废弃）。
 - **v1.4.0：固定「笔记本」标题栏在顶部 + 把两个按钮放进标题栏；用稳定的隐藏行/重叠布局修复底部大空白和频闪。**
 - **v1.5.0：清理人脸试点笔记本/标签；人物可「关联合并」（同照片去重）；⋯ 子菜单改为悬浮弹层不再挤压列表；点人物页头像可从 TA 的照片里换头像。**
+- **v1.11.0：侧栏三个标题（笔记本/标签/人物）常驻可见——标签、人物标题在 `.jps` 内 sticky 固定在滚动区顶部；点击下方人物不再跳回列表顶部（renderSidebar 保存并恢复 `.jps.scrollTop`），人物标题不再加 active 高亮（避免像焦点）。**
 - **v1.10.0：「关联到另一人物」弹层也加了姓名搜索框，并默认隐藏已屏蔽人物（「显示已屏蔽（N）」切换按钮）；搜索与显示开关组合生效。**
 - **v1.9.0：选择关系对象/转移目标时，已屏蔽人物默认不显示；弹层顶部有「显示已屏蔽（N）」切换按钮，按需才显示。**
 - **v1.8.0：新增「关系网络」——以当前人物为中心的社交关系图与关系列表；可添加/编辑/移除关系，双向各有称呼（如「王旻 是 王弘宇 的 爸爸」「王弘宇 是 王旻 的儿子」），支持预设自动带出对方称呼。**
@@ -121,6 +122,22 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.10.0*
 - 实测（debug 9223，正式数据只读；当前用户已配置 8 条关系，均保留）：打开 A 的 merge 弹层：标题“把‘王弘宇’关联为同一人”；搜索框存在、placeholder 正确；总 42 行，默认可见 38，hidden 行 B/C/D/H 全部 display none；按钮「显示已屏蔽（4）」；输入「王」→ 仅「王旻」可见、hiddenVisible=0；清空 query 后点显示→按钮「隐藏已屏蔽（4）」，可见 42 / hiddenVisible 4；再点收起→38。数据未变（43 人 / 1619 条 / 8 条关系）；截图 `v110-merge-picker-filter.png`。
 - jpl `local.joplin.people-1.10.0.jpl` 143,360 B；正常重启 12:21:15/16，仅 41184。
 
+## v1.11.0 增量（2027-01-02 午）· 侧栏标题常驻 + 点击人物不跳回顶部
+
+- 用户反馈：人物列表向下滑后「标签」「人物」标题消失；点下方人物后列表强制跳回顶部，「人物」标题出现蓝框像焦点跑过去。
+- 根因：
+  1. 三个标题里只有「笔记本」是独立固定在侧栏顶部的 host；「标签」「人物」标题都放在 `.jps` 这个 `max-height:72vh; overflow-y:auto` 滚动容器里，随人物列表一起上滚（无 sticky）。
+  2. 点击人物行走 `onSidebarClick → openPage → renderSidebar()`；renderSidebar 直接 `sidebarRoot.innerHTML = html` 把 `.jps` 整个 replace 掉，`scrollTop` 归零。选中行被替换后还有 `.jps-header.active` 给「人物」标题加的蓝色 outline，视觉上像焦点跳到标题。
+- 修复：
+  - **三个标题全部常驻**：笔记本标题保持原固定 host；SIDEBAR_CSS 里 `.jps-sec { display: contents; }` 让两个 section 的标题参与 `.jps` 滚动容器；`.jps-sec-tags > .jps-header { position: sticky; top: 0; z-index: 7; background: var(--mc-surface-muted,#f3f6fb); box-shadow: ... }`；`.jps-sec-people > .jps-headrow { position: sticky; top: 30px; z-index: 7; background: ... }`。并调整 `.jps` padding-top 0、`.jps-header` margin 0，使两行正好 30+30px 叠在滚动区顶部；滚动人物列表时标签/人物标题始终在原位，列表内容从下面滚过；高度仍由各自 30px 行高决定，折叠/展开不影响标题显示。
+  - **不跳回顶部**：renderSidebar 在 `innerHTML` 前取旧 `.jps.scrollTop`，重建后给新 `.jps.scrollTop` 赋回；对所有侧栏重绘（点人物、切换文件夹/菜单等）通用。列表变短时浏览器自然 clamp。
+  - **避免“焦点”错觉**：去掉任何 renderSidebar 给「人物」标题的 `active` class（原 anyActive 变量移除）；选中人物行仍保留 `.jps-row.active` 高亮；标题仍保留正常 keyboard `:focus-visible` 样式以便键盘操作。
+- 实测（v1.11.0 debug 9223，正式数据只读测试；用户当时已配置 11 条关系，全部保留）：
+  - `.jps` scrollHeight 1424 / clientHeight 748；未滚动：tag rect top217 bottom247 / people top247 bottom277；设 `scrollTop=400` 后 scrollTop 仍 400，tag/people rect 完全不变（217–247 / 247–277），tagVisible=true、peopleVisible=true，getComputedStyle position: sticky；截图 `v111-sidebar-sticky.png`。
+  - 在 scrollTop=400 时用真实 CDP 鼠标点击可见行「人物 AO」(x123,y383)：人物页打开显示人物 AO；`.jps.scrollTop` 仍 400；activeRow=人物 AO 仍可见；人物标题 class 为 `jps-header`（无 active），tag/people 仍固定在滚动区顶部；截图 `v111-sidebar-after-click.png`。
+  - 数据未变：43 人 / 1619 条 / 11 条关系；hidden 仍 B/C/D/H。
+- jpl `local.joplin.people-1.11.0.jpl` 143,360 B；正常重启 14:36:29/14:36:30，pid 146276，仅 41184。
+
 ## 存储
 
 - 原照片仍引用 Joplin 资源，插件不新增/复制 Joplin 图片资源。
@@ -130,7 +147,7 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.10.0*
 
 ## 安装状态（正式 profile，2027-01-01 晚，v1.6.0）
 
-- `JoplinProfile\plugins\local.joplin.people.jpl`（143,360 B，1.10.0）
+- `JoplinProfile\plugins\local.joplin.people.jpl`（143,360 B，1.11.0）
 - 全局设置 `tagHeaderIsExpanded=false`（v1.4.0 通过原生 tag header 回调写入，防止隐藏标签仍占 9 行）
 - `plugins.states` enabled；`ui.layout` 的 people 面板隐藏占位。
 - 回滚备份：`backup-before-people-plugin-20270101.sqlite`、`settings-before-people-plugin-20270101.json`
@@ -140,7 +157,7 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.10.0*
 
 ```powershell
 cd D:\工作综合区\joplin-migration\joplin-plugins\people-album
-python build.py    # -> local.joplin.people-1.10.0.jpl
+python build.py    # -> local.joplin.people-1.11.0.jpl
 ```
 
 改后重启 Joplin；若缓存没更新，停 Joplin 删 `JoplinProfile\cache\local.joplin.people\` 再启动。

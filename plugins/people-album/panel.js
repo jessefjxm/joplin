@@ -185,12 +185,18 @@
 
 	const SIDEBAR_CSS = `
 :host { all: initial; display: block; width: 100%; font-family: Roboto, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
-.jps { display: block; width: 100%; box-sizing: border-box; padding: 2px 0 4px; max-height: 72vh; overflow-y: auto; background: var(--mc-surface-muted, #f3f6fb); border-top: 1px solid color-mix(in srgb, var(--mc-border, #dfe5ef) 72%, transparent); box-shadow: 0 -8px 16px -14px rgba(15,23,42,.28); }
+.jps { display: block; width: 100%; box-sizing: border-box; padding: 0 0 4px; max-height: 72vh; overflow-y: auto; background: var(--mc-surface-muted, #f3f6fb); border-top: 1px solid color-mix(in srgb, var(--mc-border, #dfe5ef) 72%, transparent); box-shadow: 0 -8px 16px -14px rgba(15,23,42,.28); }
 .jps *, .jps *::before, .jps *::after { box-sizing: border-box; }
-.jps-header { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; margin: 1px 0; padding: 0 10px 0 12px; border: none; background: transparent; color: var(--mc-text-subtle, #667085); font: 13px Roboto, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; text-align: left; cursor: pointer; user-select: none; border-radius: var(--mc-radius-sm, 8px); outline: none; }
+.jps-header { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; margin: 0; padding: 0 10px 0 12px; border: none; background: transparent; color: var(--mc-text-subtle, #667085); font: 13px Roboto, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; text-align: left; cursor: pointer; user-select: none; border-radius: var(--mc-radius-sm, 8px); outline: none; }
 .jps-header:hover { background: var(--mc-surface-hover, #eef2f8); color: var(--mc-text, #344054); }
 .jps-header:focus, .jps-header:focus-visible { background: var(--mc-accent-soft, #e8f0ff); outline: 2px solid var(--mc-accent, #2563eb); outline-offset: -2px; border-radius: var(--mc-radius-sm, 8px); color: var(--mc-text, #1c2430); }
 .jps-header.active { background: var(--mc-accent-soft, #e8f0ff); outline: 2px solid var(--mc-accent, #2563eb); outline-offset: -2px; border-radius: var(--mc-radius-sm, 8px); color: var(--mc-accent-strong, #1849a9); }
+/* Keep the three section titles pinned while the person list scrolls (the notebook
+   header is already pinned outside .jps). Sections use display:contents so the two
+   header bars are direct participants in the .jps scroll container and can stick. */
+.jps-sec { display: contents; }
+.jps-sec-tags > .jps-header { position: sticky; top: 0; z-index: 7; background: var(--mc-surface-muted, #f3f6fb); box-shadow: 0 1px 0 color-mix(in srgb, var(--mc-border, #dfe5ef) 65%, transparent); }
+.jps-sec-people > .jps-headrow { position: sticky; top: 30px; z-index: 7; background: var(--mc-surface-muted, #f3f6fb); box-shadow: 0 2px 4px -2px rgba(15,23,42,.12); }
 .jps-headrow { display: flex; align-items: center; gap: 1px; padding-right: 8px; }
 .jps-headrow .jps-header { flex: 1 1 auto; width: auto; }
 .jps-ic { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: 0 0 16px; color: currentColor; }
@@ -873,8 +879,9 @@
 	function renderSidebar() {
 		if (!sidebarRoot) return;
 		const visCount = PEOPLE.filter(p => !p.hidden).length;
-		const anyActive = state.pageOpen && byId[state.sel] && !byId[state.sel].hidden;
 		const tagsOpen = state.tagsExpanded && state.tags.length > 0;
+		const prevJps = sidebarRoot.querySelector('.jps');
+		const prevScroll = prevJps ? prevJps.scrollTop : 0;
 		let html = '<style>' + SIDEBAR_CSS + '</style><div class="jps">';
 		// 标签：与人物一起固定在侧栏底部
 		html += '<section class="jps-sec jps-sec-tags"><button type="button" class="jps-header" data-sidebar-toggle="tags" aria-expanded="' + tagsOpen + '"><span class="jps-ic">' + ICON_TAG + '</span><span class="jps-title">标签</span><span class="jps-count">' + state.tags.length + '</span><span class="jps-chev">' + (tagsOpen ? '▾' : '▸') + '</span></button>';
@@ -883,12 +890,16 @@
 		}
 		html += '</section>';
 		// 人物：分组文件夹 + 屏蔽管理
-		html += '<section class="jps-sec jps-sec-people"><div class="jps-headrow"><button type="button" class="jps-header ' + (anyActive ? 'active' : '') + '" data-sidebar-toggle="people" aria-expanded="' + (!state.sidebarCollapsed) + '"><span class="jps-ic">' + ICON_PEOPLE + '</span><span class="jps-title">人物</span><span class="jps-count">' + visCount + '</span><span class="jps-chev">' + (state.sidebarCollapsed ? '▸' : '▾') + '</span></button><button type="button" class="jps-add" data-sidebar-action="newFolder" title="新建文件夹" aria-label="新建人物文件夹">＋</button></div>';
+		html += '<section class="jps-sec jps-sec-people"><div class="jps-headrow"><button type="button" class="jps-header" data-sidebar-toggle="people" aria-expanded="' + (!state.sidebarCollapsed) + '"><span class="jps-ic">' + ICON_PEOPLE + '</span><span class="jps-title">人物</span><span class="jps-count">' + visCount + '</span><span class="jps-chev">' + (state.sidebarCollapsed ? '▸' : '▾') + '</span></button><button type="button" class="jps-add" data-sidebar-action="newFolder" title="新建文件夹" aria-label="新建人物文件夹">＋</button></div>';
 		if (!state.sidebarCollapsed) {
 			html += folderInputHTML() + peopleTreeHTML();
 		}
 		html += '</section></div>';
 		sidebarRoot.innerHTML = html;
+		if (prevScroll) {
+			const jps = sidebarRoot.querySelector('.jps');
+			if (jps) jps.scrollTop = prevScroll;
+		}
 		hydrateAssets(sidebarRoot);
 		if (state.input) {
 			const inp = sidebarRoot.querySelector('[data-folder-input]');

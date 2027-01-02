@@ -1,6 +1,6 @@
 # 人物相册插件（local.joplin.people）安装/数据工作目录
 
-当前 **v1.10.0**（2027-01-02 午）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
+当前 **v1.11.0**（2027-01-02 午）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
 
 
 
@@ -9,6 +9,14 @@
 
 
 
+
+
+## v1.11.0 增量（2027-01-02 午）· 侧栏标题 sticky + 点击人物保持滚动位置
+
+- 用户反馈：人物列表下滑后标签/人物标题消失；点下方人物后跳回列表顶部，「人物」标题蓝框像焦点跑过去。
+- 根因：标签/人物标题在 `.jps` 滚动容器内无 sticky；`renderSidebar` 整块替换 innerHTML 导致 `.jps.scrollTop` 归零；`.jps-header.active` 给人物标题加蓝色 outline。
+- 修复：SIDEBAR_CSS `.jps` padding top 0、`.jps-header` margin 0；`.jps-sec{display:contents}`；`.jps-sec-tags > .jps-header{position:sticky;top:0;z-index:7;background:...;box-shadow}`；`.jps-sec-people > .jps-headrow{position:sticky;top:30px;z-index:7;background:...}`。renderSidebar 保存旧 `.jps.scrollTop`（prevScroll），innerHTML 重建后恢复；移除 anyActive/人物 header active class；保留选中行 `.jps-row.active`。
+- 实测：scrollHeight1424/client748，初始 tag 217–247、people 247–277；scrollTop=400 后位置完全不变、visible true、position sticky；真实 CDP 点击可见行 人物 AO（123,383）→页面打开人物 AO，scrollTop仍400，activeRow可见，人物标题 class 无 active。数据未变（43/1619；用户已配置关系11条都保留，hidden B/C/D/H）。截图 `v111-sidebar-sticky.png`、`v111-sidebar-after-click.png`。jpl 143,360 B；正常重启 14:36:29/30 pid146276 仅41184。
 
 ## v1.10.0 增量（2027-01-02 午）· merge 弹层搜索/默认隐藏已屏蔽
 
