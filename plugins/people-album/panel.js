@@ -1244,8 +1244,17 @@
 		if (t.dataset.nav !== undefined) { state.modalKey = t.dataset.nav; render(); return; }
 		if (t.dataset.close !== undefined) { state.modalKey = null; render(); return; }
 		if (t.dataset.openNote !== undefined) {
-			post({ type: 'openNote', noteId: t.dataset.openNote });
+			const noteId = t.dataset.openNote;
 			showToast('正在打开原日记…');
+			post({ type: 'openNote', noteId }).then(res => {
+				if (res && res.ok) {
+					// The people page is an overlay above Joplin's note editor. Close it after
+					// the note has been selected, otherwise the opened note stays hidden behind it.
+					closePage();
+				} else {
+					showToast('打开原日记失败：' + ((res && res.error) || '未知错误'));
+				}
+			}).catch(() => showToast('打开原日记失败，请重试'));
 			return;
 		}
 	}

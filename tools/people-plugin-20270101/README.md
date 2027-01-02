@@ -1,6 +1,6 @@
 # 人物相册插件（local.joplin.people）安装/数据工作目录
 
-当前 **v1.11.0**（2027-01-02 午）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
+当前 **v1.12.0**（2027-01-02 午）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
 
 
 
@@ -10,6 +10,14 @@
 
 
 
+
+
+## v1.12.0 增量（2027-01-02 午）· 修复 openNote 被人像页 overlay 盖住
+
+- 用户截图：灯箱 打开原日记 没反应、toast 停在正在打开原日记。
+- 根因：插件 `joplin.commands.execute('openNote', id)` 实际成功（插件 target 直接执行后 `joplin.workspace.selectedNote()` 返回目标 7e8a... 2019.10.5 周六 正式看房了）；但 `#joplin-people-page-host` overlay 一直 display:block 盖住编辑器，panel 没 closePage。
+- 修复：panel `data-open-note` 改为 post().then(res=>{若 ok closePage();否则 showToast('打开原日记失败：'+res.error)}).catch(...). closePage 隐藏 host、清 modal、renderSidebar（保留滚动、无 active person）；index.js handler 原本返回 ok/error 无需改。
+- 实测：先插件 target openNote 另一篇《Cosplay快打》(467db6fb...) 作为基线；UI 打开 A:307 灯箱点击打开原日记 → selectedNote = 7e8a... / title 2019.10.5 周六 正式看房了；pageHost inline & computed display none；sidebar active rows 0；截图 `v112-open-note.png` 显示目标日记而非人物页。数据 43/1619/relations11 未变。正常重启 14:41:11/12 pid114368 仅41184；jpl 143,360 B。
 
 ## v1.11.0 增量（2027-01-02 午）· 侧栏标题 sticky + 点击人物保持滚动位置
 

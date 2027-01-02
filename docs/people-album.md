@@ -1,11 +1,12 @@
 # 人物相册插件（local.joplin.people）
 
-Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.11.0**（2027-01-02 午）。
+Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.12.0**（2027-01-02 午）。
 - v1.1.0：入口改到最左侧边栏（全宽人物页）。
 - v1.2.0：「标签」「人物」固定侧栏底部；焦点样式统一；人物文件夹分类；屏蔽/恢复人物。
 - v1.3.0：删重复原生标签、原生笔记本头改样式（但标题随树滚动，底部空白/频闪，已废弃）。
 - **v1.4.0：固定「笔记本」标题栏在顶部 + 把两个按钮放进标题栏；用稳定的隐藏行/重叠布局修复底部大空白和频闪。**
 - **v1.5.0：清理人脸试点笔记本/标签；人物可「关联合并」（同照片去重）；⋯ 子菜单改为悬浮弹层不再挤压列表；点人物页头像可从 TA 的照片里换头像。**
+- **v1.12.0：修复「打开原日记」——点击后主进程确实切到了目标日记，但人物页 overlay 没关，把日记挡在后面；现在成功打开后自动关闭人物页，直接显示原日记；失败时才保留页面并提示错误。**
 - **v1.11.0：侧栏三个标题（笔记本/标签/人物）常驻可见——标签、人物标题在 `.jps` 内 sticky 固定在滚动区顶部；点击下方人物不再跳回列表顶部（renderSidebar 保存并恢复 `.jps.scrollTop`），人物标题不再加 active 高亮（避免像焦点）。**
 - **v1.10.0：「关联到另一人物」弹层也加了姓名搜索框，并默认隐藏已屏蔽人物（「显示已屏蔽（N）」切换按钮）；搜索与显示开关组合生效。**
 - **v1.9.0：选择关系对象/转移目标时，已屏蔽人物默认不显示；弹层顶部有「显示已屏蔽（N）」切换按钮，按需才显示。**
@@ -138,6 +139,23 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.11.0*
   - 数据未变：43 人 / 1619 条 / 11 条关系；hidden 仍 B/C/D/H。
 - jpl `local.joplin.people-1.11.0.jpl` 143,360 B；正常重启 14:36:29/14:36:30，pid 146276，仅 41184。
 
+## v1.12.0 增量（2027-01-02 午）· 修复「打开原日记」打不开
+
+- 用户反馈：灯箱点「打开原日记」没反应，toast 停在「正在打开原日记…」，仍停在照片页。
+- 根因（已实测确认）：
+  - `index.js` 的 `openNote` 调用 `await joplin.commands.execute('openNote', message.noteId)` 本身成功；在插件 target 里直接执行后 `joplin.workspace.selectedNote()` 变为目标 `7e8aab64cdc4439092665b2a49045a77`（2019.10.5 周六 正式看房了）。Joplin 日记确实切换了。
+  - 但人物页 host `#joplin-people-page-host` 是覆盖在 Joplin 编辑器上方的全宽 overlay（`position: fixed/absolute; z-index`），打开后一直 `display:block`；面板的点击处理只 `post({type:'openNote'})` 和显示 toast，**从未关闭人物页/灯箱**，因此被打开的日记被人物页盖住，用户看不到；toast 的宿主也在这层里。
+- 修复（panel.js `onPageClick` 的 `data-open-note` 分支）：
+  - 保存 `noteId`，先 `showToast('正在打开原日记…')`，再 `post({type:'openNote',noteId}).then(res => { if(res && res.ok) closePage(); else showToast('打开原日记失败：'+...); }).catch(...)`。
+  - `closePage()` 隐藏人物页 overlay、清理 modal、`renderSidebar()`（保留滚动位置、清掉人物行 active）；于是原日记直接显示出来。
+  - 主进程 `index.js` 原有 openNote handler 不变（已返回 `{ok:true}` 或 `{ok:false,error}`）；仅修面板消费结果的契约。
+- 实测（v1.12.0 debug 9223）：
+  - 先用插件 target 把当前日记切到另一篇「《Cosplay快打》」(467db6fb...)，确认基线不是目标。
+  - 在人物页 A 打开 `A:307` 灯箱（noteId `7e8aab64cdc4439092665b2a49045a77`，标题 2019.10.5 周六 正式看房了），点「打开原日记」。
+  - 结果：`joplin.workspace.selectedNote()` → `{id:7e8aab..., title:'2019.10.5 周六 正式看房了'}`；`#joplin-people-page-host` inline/computed 均 `none`；侧栏 `.jps-row.active` 0 个；截图 `v112-open-note.png` 显示 Joplin 日记编辑器中打开目标日记，人物页已消失。
+  - 数据未动：43 人 / 1619 条 / 11 条关系；hidden B/C/D/H。
+- jpl `local.joplin.people-1.12.0.jpl` 143,360 B；正常重启 14:41:11/14:41:12，pid 114368，仅 41184。
+
 ## 存储
 
 - 原照片仍引用 Joplin 资源，插件不新增/复制 Joplin 图片资源。
@@ -147,7 +165,7 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.11.0*
 
 ## 安装状态（正式 profile，2027-01-01 晚，v1.6.0）
 
-- `JoplinProfile\plugins\local.joplin.people.jpl`（143,360 B，1.11.0）
+- `JoplinProfile\plugins\local.joplin.people.jpl`（143,360 B，1.12.0）
 - 全局设置 `tagHeaderIsExpanded=false`（v1.4.0 通过原生 tag header 回调写入，防止隐藏标签仍占 9 行）
 - `plugins.states` enabled；`ui.layout` 的 people 面板隐藏占位。
 - 回滚备份：`backup-before-people-plugin-20270101.sqlite`、`settings-before-people-plugin-20270101.json`
@@ -157,7 +175,7 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.11.0*
 
 ```powershell
 cd D:\工作综合区\joplin-migration\joplin-plugins\people-album
-python build.py    # -> local.joplin.people-1.11.0.jpl
+python build.py    # -> local.joplin.people-1.12.0.jpl
 ```
 
 改后重启 Joplin；若缓存没更新，停 Joplin 删 `JoplinProfile\cache\local.joplin.people\` 再启动。
