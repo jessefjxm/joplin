@@ -58,3 +58,20 @@
 ## 下一步
 
 用户从 HTML / sheet / CSV 中确认要哪些已有人的候选（哪个人的哪些图）或要哪些新人物候选簇（Cxxx）；确认后再写一个带自动备份的应用脚本，把确认项写入 `people.json`（保持现有名字/描述/文件夹/头像/关系不变），并同步生成本地缩略图/裁剪图。**当前尚未应用任何候选。**
+
+## 应用结果（2027-01-02 15:11，用户确认全部加上）
+
+- 用户确认「列出来的这些看起来都可以，先全部加上」；已应用：
+  - 高置信补充到现有人物：**53 张 / 15 人**（A +7、E +18、F +12、P +3、AR +3，其余 10 人各 +1，含补扫 1 张到 AQ）；
+  - 全部新人物候选簇：**229 个 / 1,297 张**（含 3 个 `review` 簇 C054/C105/C193；每张照片只取最高分脸）；
+  - **未应用** 中置信参考 73 张（`existingWeakCandidates` 仅参考，用户未单独确认）。
+- 新人物 ID：**AT–JN**，共 229 人，`人物 AT`…`人物 JN`，pending=true，autoCluster=true，folder=`auto-newfaces`（新扫脸），各自封面 `covers/<id>.jpg`。
+- 正式数据：**43 → 272 人；1,619 → 2,969 条 entries；保留 11 条关系**；文件夹仍为 亲戚/新扫脸/大学同学/高中同学；B/C/D/H 仍 hidden；原有名字/描述/文件夹/头像/关系未改。
+- 新生成资产 **2,008 个**：新人物 covers 229、entries crops 1,350（53 + 1,297）、处理/新增 thumbs 若干；全部 entries 的 thumb/crop 与人物 cover 校验存在。
+- 备份：
+  - 正式 plugin-data：`people.json.bak-recluster-20270102-151149`
+  - work：`work/people-plugin/backups/people-before-recluster-20270102-151149.json`
+- 映射与报告：`out/apply_report.json`（C001→AT …，含 53 张已补照片的 resId/标题）；`build_candidate_review.py` / `apply_candidates.py`。
+- UI 验证（debug 9223，v1.12.0）：人物侧栏可见 **268**（272 含 4 hidden）、`新扫脸` 230（原 AM + 新 229）；文件夹 亲戚 10 / 大学同学 13 / 高中同学 15。打开 `人物 AT`：15 张照片 / 14 篇日记 / 2024–2026，15 张卡片与 15 个头像均加载（0 占位）；打开 A 王弘宇：417 张照片 / 229 篇日记、8 条关系；关系图 9 节点；total 数据 272/2969/11。
+- 正常重启：2027-01-02 15:12:35 Starting plugin / 15:12:36 onStart 577ms，pid 147692，仅 41184 端口。
+- 临时 scratch 数据副本（37.2 MB）与 scratch 报告已回收；`candidate_review.html`、`review_sheets/`、`out/crops/` 保留在本地作为审阅证据，未纳入归档仓库。

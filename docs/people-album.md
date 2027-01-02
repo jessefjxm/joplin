@@ -6,6 +6,7 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.12.0*
 - v1.3.0：删重复原生标签、原生笔记本头改样式（但标题随树滚动，底部空白/频闪，已废弃）。
 - **v1.4.0：固定「笔记本」标题栏在顶部 + 把两个按钮放进标题栏；用稳定的隐藏行/重叠布局修复底部大空白和频闪。**
 - **v1.5.0：清理人脸试点笔记本/标签；人物可「关联合并」（同照片去重）；⋯ 子菜单改为悬浮弹层不再挤压列表；点人物页头像可从 TA 的照片里换头像。**
+- **v1.12.0 数据应用（2027-01-02 15:11）：保守重聚类候选全部采纳——53 张高置信照片补进 15 位现有人物 + 229 个新人物候选簇（1,297 张，ID AT–JN，均为「人物 XX」待命名，在新扫脸）→ 正式数据 272 人 / 2,969 条 entries / 11 条关系；未应用 73 张中置信参考。详见 `work/face-recluster-20270102/README.md`。**
 - **v1.12.0：修复「打开原日记」——点击后主进程确实切到了目标日记，但人物页 overlay 没关，把日记挡在后面；现在成功打开后自动关闭人物页，直接显示原日记；失败时才保留页面并提示错误。**
 - **v1.11.0：侧栏三个标题（笔记本/标签/人物）常驻可见——标签、人物标题在 `.jps` 内 sticky 固定在滚动区顶部；点击下方人物不再跳回列表顶部（renderSidebar 保存并恢复 `.jps.scrollTop`），人物标题不再加 active 高亮（避免像焦点）。**
 - **v1.10.0：「关联到另一人物」弹层也加了姓名搜索框，并默认隐藏已屏蔽人物（「显示已屏蔽（N）」切换按钮）；搜索与显示开关组合生效。**
@@ -160,7 +161,7 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.12.0*
 
 - 原照片仍引用 Joplin 资源，插件不新增/复制 Joplin 图片资源。
 - `JoplinProfile\plugin-data\local.joplin.people\`：`people.json`（`folders`, `people` 含 `folder`/`hidden`/name/description/pending…, 85 条 entries）；`covers/` 8 头像 160px；`thumbs/` 71 缩略图 420px（按资源去重）；`faces/` 85 张 112px 目标脸裁图（按人物字母_资源ID）。约 1.92 MB，本地缓存不进同步。
-- 当前数据（2027-01-02 11:55 还原测试后）：**43 人 / 1619 entries**；文件夹含用户自建 `亲戚`(5人)、`新扫脸`(33人)、`大学同学`(1人)，4 人未分组；A 410 张/227 篇（2004–2026）、E 95、F 166；36 个新人物 `I..AR`（新扫脸文件夹，autoCluster=true，pending 待命名）；文件夹「亲戚」（A/E/F）与「新扫脸」（auto-newfaces，默认折叠）；B/C/D/H 已屏蔽（C 仍 7 张/7 篇）；F 自定义头像、人名/描述均保留。应用前备份：plugin-data `people.json.bak-expand-20270102-085236`、`work/people-plugin/backups/people-before-expand-20270102-085236.json`（7 人/81 条/用户当前状态）。更早合并备份 `people-before-v1.5-20270101.json`、`people.json.bak-merge-2027-01-01T14-39-20-915Z`。
+- 当前数据（2027-01-02 15:11 应用保守重聚类候选后）：**272 人 / 2,969 entries / 11 条关系**。文件夹：`亲戚`、`新扫脸`（`auto-newfaces`，230 人 = 原 AM 不同人的侧脸 + 新 229 人）、`大学同学`、`高中同学`；B/C/D/H 仍屏蔽。原 43 人（含 A 417 / E 113 / F 179 等）的名字/描述/文件夹/头像/关系保留；新增 229 人 `AT–JN`（`人物 AT`…`人物 JN`，pending=true，autoCluster=true，新扫脸，各自 cover），并给 15 位现有人物补 53 张照片。中置信参考 73 张未应用。应用前备份：plugin-data `people.json.bak-recluster-20270102-151149`、`work/people-plugin/backups/people-before-recluster-20270102-151149.json`；更早的 expand 备份 `people.json.bak-expand-20270102-085236` 等保留。
 - v1.0 可见中间面板已隐藏：`ui.layout` 中 `plugin-view-local.joplin.people-people` 为 `visible:false,width:250` 自动占位。
 
 ## 安装状态（正式 profile，2027-01-01 晚，v1.6.0）
