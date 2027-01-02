@@ -62,6 +62,8 @@
 		const cf = JSON.parse(localStorage.getItem('joplinPeopleCollapsedFolders') || '{}');
 		if (cf && typeof cf === 'object') state.collapsedFolders = cf;
 	} catch (e) {}
+	// Auto-clustered "新扫脸" is collapsed by default (user can expand; their choice persists).
+	if (!Object.prototype.hasOwnProperty.call(state.collapsedFolders, 'auto-newfaces')) state.collapsedFolders['auto-newfaces'] = true;
 
 	const PAGE_EXTRA = `
 #app { height: 100% !important; width: 100%; }

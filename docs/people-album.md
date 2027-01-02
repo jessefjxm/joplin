@@ -6,9 +6,9 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.6.0**
 - v1.3.0：删重复原生标签、原生笔记本头改样式（但标题随树滚动，底部空白/频闪，已废弃）。
 - **v1.4.0：固定「笔记本」标题栏在顶部 + 把两个按钮放进标题栏；用稳定的隐藏行/重叠布局修复底部大空白和频闪。**
 - **v1.5.0：清理人脸试点笔记本/标签；人物可「关联合并」（同照片去重）；⋯ 子菜单改为悬浮弹层不再挤压列表；点人物页头像可从 TA 的照片里换头像。**
-- **v1.6.0：时间线按日记日期真实排序（正序 ↑ / 逆序 ↓ 可切）；「只看目标脸 / 原图 + 框」改成显式双态分段按钮（非 checkbox 样式）；图片改为按需加载以支持更多日记/人物；扩展扫脸脚本已准备并部分扫描（2027-01-01 23:52 用户暂停）。**
+- **v1.6.0：时间线按日记日期真实排序（正序 ↑ / 逆序 ↓ 可切）；「只看目标脸 / 原图 + 框」改成显式双态分段按钮（非 checkbox 样式）；图片改为按需加载以支持更多日记/人物；扩展扫脸已全部完成并应用：13,029 个新 face，新增 36 个新人物簇，总计 43 人 / 1619 条 entries。**
 
-## 入口与交互（v1.5.0）
+## 入口与交互（v1.6.0）
 
 - **左侧栏布局**（`.folder-and-tag-list` 注入为纵向 flex，`min-height:0;overflow:hidden`）：
   1. 顶部固定 `#joplin-people-notebook-host`（Shadow DOM，高 30）：自定义「笔记本」折叠头 —— 图标 + 笔记本 + ▸/▾；右侧两个按钮：**折叠/展开全部笔记本**（调用隐藏的原生 `-collapseall` 按钮，也就是 `toggleAllFolders`）与 **＋ 新建笔记本**（调用原生 `-newfolder`，打开 Joplin 原生新建笔记本对话框）。三个控件随标题栏固定在顶部，树滚动不消失。
@@ -36,18 +36,18 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.6.0**
 - **显示模式按钮**：去掉原来的单按钮 chip（像 checkbox 的开关）；时间线工具栏改为「显示」双态 segmented control：`只看目标脸` / `原图 + 框`（`data-tl-mode="crop|photo"`，aria-pressed），当前模式用蓝色实底；`state.tlPhoto` 由它设置。实测 photo 模式 50 个 `.pp-photo`、0 个 `.pp-crop`，crop 模式相反。
 - **按需加载图片（为扩展扫脸准备）**：初始 `setHtml` 不再内嵌所有 base64 图片——`buildPayload` 只传 people/entries 元数据（`cover`/`thumb`/`crop` 是相对路径）；`panel.js` 用 `imgTag(path)` + `data-asset` 渲染，`hydrateAssets(root)` 批量 `postMessage({type:'getImages',paths})` 到主进程 `getImages()`，主进程读 `plugin-data` 的 JPEG 转 data URL 返回，面板 `assetCache` 缓存并回填三个 shadow root。HTML 从 ~1.76MB 降到 ~50KB（81 条时），头像/封面/墙/时间线/灯箱/头像选择器/合并弹层弹窗均适用；实测侧栏 3 个头像与 A 墙 51 张、时间线 50 张全部加载（0 占位）。
 - 兼容：`setAvatarFromEntry` 现在写 `p.cover = e.crop`（路径），主进程 `coverEntry` 校验不变；`mergePerson` 去重按 `resId` 逻辑不变；新增 cover 文件可支持 `covers/[A-Z]+.jpg`（AA 等新 ID）。
-- 扩展扫脸（暂停中）：`work/face-expand/face_scan_ext.py` 已扫描到 **8400/15655**（faces 3001，状态 `out/scan_state.json`，可断点续跑）；`integrate.py` 已在 scratch 副本验证但**尚未应用到正式数据**（正式仍 7 人 / 81 entries；用户 C hidden / F 自定义头像保留）。恢复步骤见 `work/face-expand/README.md`。
+- **扩展扫脸已完成（2027-01-02 08:52–08:58）**：`work/face-expand/face_scan_ext.py` 扫完剩余 **15,655** 个日记资源（2000–2027），扩展 face **13,029**（pilot 618 合计 13,647）；`integrate.py --apply --min-photos 3 --max-new 36` 后：A +360→410 张/227 篇、E +91→95 张、F +162→166 张；新增 36 个自动簇 `I..AR`（18–61 张/人，共 925 条）→ **43 人 / 1619 entries**；新文件夹「新扫脸」(`auto-newfaces`) 默认折叠；B/C/D/H 保持屏蔽，F 自定义头像、A/E/F「亲戚」、人名/描述全部保留。备份 `people.json.bak-expand-20270102-085236`。详情/数据见 `work/face-expand/README.md`。
 
 ## 存储
 
 - 原照片仍引用 Joplin 资源，插件不新增/复制 Joplin 图片资源。
 - `JoplinProfile\plugin-data\local.joplin.people\`：`people.json`（`folders`, `people` 含 `folder`/`hidden`/name/description/pending…, 85 条 entries）；`covers/` 8 头像 160px；`thumbs/` 71 缩略图 420px（按资源去重）；`faces/` 85 张 112px 目标脸裁图（按人物字母_资源ID）。约 1.92 MB，本地缓存不进同步。
-- 当前数据（2027-01-01 22:40）：7 人（A,B,C,D,E,F,H）、81 条 entries；用户已有「亲戚」文件夹（A/E/F）、B/D/H 已屏蔽、多人已命名/写描述；G 已并入 C（C 7 张/7 篇日记）。合并前备份在 `work/people-plugin/backups/people-before-v1.5-20270101.json` 及 plugin-data 的 `people.json.bak-merge-*.json`。
+- 当前数据（2027-01-02 08:52）：**43 人 / 1619 entries**；A 410 张/227 篇（2004–2026）、E 95、F 166；36 个新人物 `I..AR`（新扫脸文件夹，autoCluster=true，pending 待命名）；文件夹「亲戚」（A/E/F）与「新扫脸」（auto-newfaces，默认折叠）；B/C/D/H 已屏蔽（C 仍 7 张/7 篇）；F 自定义头像、人名/描述均保留。应用前备份：plugin-data `people.json.bak-expand-20270102-085236`、`work/people-plugin/backups/people-before-expand-20270102-085236.json`（7 人/81 条/用户当前状态）。更早合并备份 `people-before-v1.5-20270101.json`、`people.json.bak-merge-2027-01-01T14-39-20-915Z`。
 - v1.0 可见中间面板已隐藏：`ui.layout` 中 `plugin-view-local.joplin.people-people` 为 `visible:false,width:250` 自动占位。
 
 ## 安装状态（正式 profile，2027-01-01 晚，v1.6.0）
 
-- `JoplinProfile\plugins\local.joplin.people.jpl`（v1.6.0）
+- `JoplinProfile\plugins\local.joplin.people.jpl`（102,400 B，1.6.0）
 - 全局设置 `tagHeaderIsExpanded=false`（v1.4.0 通过原生 tag header 回调写入，防止隐藏标签仍占 9 行）
 - `plugins.states` enabled；`ui.layout` 的 people 面板隐藏占位。
 - 回滚备份：`backup-before-people-plugin-20270101.sqlite`、`settings-before-people-plugin-20270101.json`
@@ -75,7 +75,7 @@ python build.py    # -> local.joplin.people-1.6.0.jpl
 
 ## 限制 / 后续
 
-- 只覆盖早期人脸聚类 2017–2018 的 A–H 簇（合并后现为 7 人/81 条）。
+- 已扫描 2000–2027 日记（pilot 1,486 + 扩展 15,655 图；13,647 face）。新增人物是自动聚类（top 36，≥18 张/人），未逐一人工确认；有些簇可能混杂或同一人分散为多个簇，可用 ⋯→关联到另一人物/屏蔽处理。其余未加入的簇仍留在 `work/face-expand/out`。
 - 侧栏由隐藏 webview 注入 DOM/Shadow DOM，并依赖 Joplin 内部结构与 React fiber：`.folder-and-tag-list` / `.item-list.items` / `.sidebar-list-items-wrapper` / HeaderItem `onClick`（tagHeader）/ 原生 `-collapseall`,`-newfolder` 按钮；Joplin 大版本升级需复测这一层。
 - 自定义笔记本头的折叠是插件自己的 `jpc-notebooks-collapsed` 视觉折叠（不改变 Joplin `folderHeaderIsExpanded`）；原生头仅视觉隐藏保留高度。原生「折叠全部」若把所有笔记本收起，仍由 Joplin 逻辑处理。
 - 固定标签列表是启动时 Data API 快照（9 个）；新建标签重启刷新。文件夹/屏蔽/自定义折叠状态用 localStorage/plugin-data，是否跨重启持久取决于 Joplin webview 存储；数据（people.json）持久。

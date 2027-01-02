@@ -1,52 +1,40 @@
-# 更多日记 · 人脸扫描扩展（进行中，2027-01-01 晚暂停）
+# 更多日记 · 人脸扫描扩展（2027-01-02 完成）
 
-用户 2027-01-01 23:52 左右要求暂停任务去睡觉。**本轮尚未把扩展结果应用到正式插件数据**；只完成了工具验证/scratch 测试，并已把 v1.6.0 的时间线与懒加载修复正式安装、Joplin 正常重启。
+## 结果
 
-## 当前状态（恢复时先读）
+- 扫描范围：`[1]日记` 下 2000–2027 年（25 个年份文件夹），**15,655 个** 不在 2017–2018 pilot 内的唯一图片资源；全部扫完。
+- 模型：InsightFace `buffalo_sc`（det_500m + w600k_mbf），CPU；JianxiaAI 预装 Python 3.13（onnxruntime/cv2/numpy 可用）。**按用户要求限制 CPU**：初始 0x3F（6 核）+BelowNormal，随后 0xFF（8 核）+BelowNormal；`OMP_NUM_THREADS=6`。扫描过程未再出现无约束满核。
+- 本轮扩展扫描：`faces_ext_meta.json` 13,029 个 face；`noface` 4959 图；errs 11（个别坏图/超限）；与 pilot 的 618 个 face 合并共 13,647。
+- 扫描断点：`out/scan_state.json` = `done=15655,total=15655,complete=true,faces=13029`；扫描日志 `scan_resume.out`（续扫耗时 2979s）与旧 `scan.log`。
 
-- 正式 `JoplinProfile/plugin-data/local.joplin.people/people.json`：**未变**，仍是 7 人 / 81 entries（用户当前状态：A/E/F 可见在「亲戚」；B/C/D/H hidden；C=游戏角色 7；F 头像已改为 `faces/F_09eb6dfde4f649fd9ba9464955f66d05.jpg`；A 50 / E 4 / F 4）。
-- 正式插件：`local.joplin.people.jpl` v1.6.0（102,400 B；时间线真实排序 + 正序/逆序分段 + 目标脸/原图分段 + 懒加载图片），Joplin 正常模式运行（41184，无 9223）。
-- `out/scan_state.json`：**done=8400 / total=15655，faces=3001，complete=false**（日志最后到 8500，但每 200 张才存盘，所以恢复从 8400 开始；重扫 100 张很正常）。
-- 已保存 `out/items_ext.json`（15,655 个待扫描资源的元数据，倒序：2027→2000，跳过 pilot 已扫的 1,486 个）、`out/faces_ext_meta.json`、`out/faces_ext_emb.npy`（与 meta 对齐）。
-- `work/face-pilot/libs/insightface-0.7.3`（从回收站恢复、已打补丁的源码）与 `work/face-pilot/models/buffalo_sc/{det_500m.onnx,w600k_mbf.onnx}`（从回收站恢复）**保留用于恢复扫描，勿清**。
-- `work/face-expand/face_scan_ext.py`：CPU 扫描；用 JiangxiaAI Python（已有 onnxruntime/cv2/numpy）运行；无 CUDA（缺 cublasLt64_12.dll，自动回退 CPU）。CPU 平均约 0.15~0.3s/图，部分大图 0.6s+；一轮剩余约 20~30 分钟。
-- `work/face-expand/integrate.py`：**已在 scratch 数据副本上验证跑通（约 5000 张扫描时的旧结果）**，但未对正式数据执行。脚本默认 dry-run；`--apply` 才写。
-- 没有后台 Java/JS/Python扫描进程在跑；`pwsh` 扫描任务已 kill。
+## 融合（`integrate.py --apply --min-photos 3 --max-new 36`）
 
-## 恢复步骤
+- 现有人的原型：从 pilot cluster 0–7 取（C 包含已合并的 G 簇），共 7 个现有 person 的关键 face 原型。
+- 对所有 `det_score>=0.6` 且不属于现有簇的 face（pilot 剩余 + 扩展新脸）与现有 7 人做余弦匹配（centroid + max member，阈值 0.5）：
+  - matched faces：A 377、C 2、D 1、E 91、F 162；其中 C/D 的匹配都已在原条目资源中，不新增；B/H 0。
+  - 新增照片：**A +360 → 410 张 / 227 篇日记 / 2004–2026**；**E +91 → 95 张**；**F +162 → 166 张**。原有名字、描述、隐藏状态、文件夹、F 自定义头像、C hidden 全部保留。
+- 剩余 valid face 9,799 个做贪心聚类（det_score 降序，余弦 0.5，同簇同 resId 最多一张）；按不同照片数排序，保留 **前 36 个簇**（min 18 / median 23 / max 61 张照片）：
+  - 新人物 ID `I..Z, AA..AR`；新人物默认 `name='人物 '+id`、pending、autoCluster=true；新增 925 条 entries。
+  - 新文件夹：`新扫脸`（id=`auto-newfaces`）；`panel.js` 默认折叠该文件夹（用户展开后的选择存 localStorage）。
+  - 36 个新人物共 925 张照片（18–61 张/人）。全部 43 人 = A,B,C,D,E,F,H + 36 新；总 entries **1619**；总 folders：亲戚、新扫脸。
+- 所有 entries 写 UTC `timestamp`；现有人的新条目按日期排序并重排 index=1..N；`count/diaryCount/years` 重算；新增 thumbs 300px q70 / faces 96px q80 / covers 128px q82；**校验 0 缺失、0 重复 (person,index)**。
+- 备份：正式 plugin-data `people.json.bak-expand-20270102-085236`；`work/people-plugin/backups/people-before-expand-20270102-085236.json`（均为应用前 7 人/81 条/用户当前状态）。旧 `people-before-expand-20270101-234128.json` 为同一未变数据的早期副本，可回收。
+- 未加入的剩余簇/人脸仍在 embeddings 中（`out/faces_ext_*`），以后可调整 `--max-new` / `--min-photos` 再生成一轮；已加入 36 个的 resId 列表见 `out/new_clusters_added.json`，报告 `out/integration_report.json`。
+- 本地审阅图：`new-people-sheet.jpg`（36 个新人物各取前 8 张脸，仅供本人看，不入库）。
 
-```powershell
-# 1) 继续扫描（断点续跑；约 8400→15655）
-Set-Location 'D:\工作综合区\joplin-migration\work\face-expand'
-$env:PYTHONIOENCODING='utf-8'
-& 'D:\Program\JianxiaAI-CreativePack-v2.2\python\python.exe' 'face_scan_ext.py' *>> 'D:\工作综合区\joplin-migration\work\face-expand\scan.log'
+## 文件
 
-# 2) 完成后检查：out/scan_state.json complete=true
+- `face_scan_ext.py`：续扫/全量扫描脚本；`run_scan_constrained.ps1`：6 核/BelowNormal 启动包装；`run_integrate_constrained.ps1`：BelowNormal 的融合应用包装。
+- `integrate.py`：已有人的新条目录入 + 剩余人脸聚类 + 新人物/文件夹/资源生成 + 备份；`--data-dir` 可 scratch。
+- `make_sheet.py`：生成 36 个新人物的人脸总览（不入库）。
+- 保留依赖用于以后继续扫脸：`work/face-pilot/libs/insightface-0.7.3`、`work/face-pilot/models/buffalo_sc/{det_500m.onnx,w600k_mbf.onnx}`（约 16MB，源文件已补丁；不是程序副本）；`out/` 元数据/embeddings（约 40MB）保留作可重现证据。
+- 扫描临时日志 `scan_resume.out/.err`、`integrate_apply.out/.err` 可保留作本次证据；scratch 数据/bench 已清理。
 
-# 3) 先 dry-run（不写数据）看统计；需要 Joplin 已停止（读库只读，但 apply 写 plugin-data 前必须停）
-& 'D:\Program\JianxiaAI-CreativePack-v2.2\python\python.exe' 'integrate.py' --min-photos 3 --max-new 36
+## 验证（Joplin 3.7.27，临时 debug 9223，后已退出）
 
-# 4) 确认后应用（自动备份 people.json；新增缩略图/人脸/封面；自动建「新扫脸」文件夹放新人物）
-& 'D:\Program\JianxiaAI-CreativePack-v2.2\python\python.exe' 'integrate.py' --apply --min-photos 3 --max-new 36
-
-# 5) 重启 Joplin（调试/正常）；检查人物数、时间线、滚到底、头像/合并菜单; 截图/文档/归档/清理
-```
-
-`integrate.py` 关键参数：`--threshold 0.5`（新脸匹配到现有人的余弦阈值）、`--min-photos 3`（新簇至少 3 张不同照片）、`--max-new 36`（最多新增人物簇，按照片数取前 36）。`--data-dir <dir>` 可用于 scratch 测试（复制 plugin-data 并指向它，别动正式数据）。
-
-## 已设计的融合算法（integrate.py）
-
-- 现有人的原型：从 `face-pilot/out/clusters.json` + `montage_notes.json` 取 A..H 的原簇成员；C 还包含已合并的 G 簇（共 11 个 prototype face）。
-- 对所有 det_score>=0.6 且未属于现有簇的 pilot 剩余脸 + 扩展新脸：与每个现有人的 centroid 及 max member 余弦相似度取最大，>=0.5 归到该人；每个 person 每张 resource 只保留相似度最高的脸，若该人已有该 resId 则跳过。
-  - 上次 partial（5000 张）统计：A +37、E +9、F +20；C/D 有 2/1 个匹配但都已在原条目里，不新增；B/H 0。用户当前 C hidden、F 自定义头像/文件夹/命名都保留。
-- 剩余脸（包括 pilot 未使用的 cluster 8–22 与新扫描未匹配脸）用 det_score 降序做贪心聚类，余弦阈值 0.5，同一 cluster 不放同一 resId 的多个脸；保留 ≥3 张不同照片的簇，按照片数取前 36 个。
-- 新人物 ID 从 I 起（跳过已存在/已合并的 G；Z 后 AA、AB…）；新人物 `name='人物 '+id`、pending=true、folder=`新扫脸`（自动建/复用 folder id `auto-newfaces`）、cover 用第一个条目的脸生成 `covers/<id>.jpg`，裁剪 `faces/<id>_<rid>.jpg`。
-- 现有 A/E/F 新条目按日期排序、index 重排 1..N；所有 entries 写 `timestamp`（UTC 毫秒）；`count/diaryCount/years` 重算；新增缩略图 thumbs/<rid>.jpg（300px q70）、crop 96px q80、cover 128px q82。原 user fields（names/descriptions/folders/hidden/avatar/mergedFrom）不动。
-- partial scratch（~5000张、ext faces 1555）：43 人 / 328 entries / 新条目 247；meta JSON 约 168 KB；所有文件存在、无重复 (person,index)、0 缺失；截图 `scratch-new-people-sheet.jpg`（已回收）显示新簇 top20 多为真实不同的人（婴儿/家人/伴郎/亲戚等），但部分小簇可能混杂，可后续用合并/屏蔽修。
-- 上次 scratch 结果文件已清理：**不要在恢复时依赖 scratch 数据**；请用最终完整扫描重跑。
-
-## v1.6 已验收的 UI 点（不依赖扫描）
-
-- 时间线：A 逆序 2018.12.21→2017.1.13、正序反向；年份组随序；`data-tl-order=asc|desc`；`data-tl-mode=crop|photo` 分段；photo 50 `.pp-photo`/0 crop，crop 反向。
-- 懒加载：初始 HTML 50,480 字符（原 1.76MB）；A 墙 51 张、时间线 50 张、侧栏 3 头像全部 data:image/jpeg，0 占位。`getImages` 每批最多 32 路；assetCache 缓存。
-- 说明：v1.6 只改了 `people-album` 源码/正式 jpl 与本地 docs（未 archive 的话恢复后补 commit）；正式数据未加人。
+- 初始 HTML 长度 **794,821 字符**（43 人/1619 条元数据，仍在 3,000,000 隐性上限内）。
+- 侧栏：`人物 39`（39 可见 / 4 已屏蔽），`亲戚 3`，`新扫脸 36` 默认折叠；host 高度 253（折叠新扫脸），展开后 749 且内部滚动；39 个头像的 `data-asset` 全部加载（`src.length>1000`，0 占位）。
+- A 页：410 张卡片，懒加载 410/410 图片，0 占位；stats `410 张照片 · 227 篇日记 · 2004…2026 · 列表显示 410 张`（标题/描述保留）。
+- A 时间线：410 行、22 个年份；逆序首 2026.12.30 → 尾 2004.7.12；正序首 2004.7.12 → 尾 2026.12.30；photo 模式 410 个 `.pp-photo`/0 crop；crop 模式恢复 50?（410 crop）；分段按钮 `正序 ↑/逆序 ↓`、`只看目标脸/原图 + 框`。
+- 新人物 I：61 张 / 35 篇 / 2021–2026；wall 61 张全部懒加载 0 占位；头像/封面已生成。截图 `v16-expanded-timeline.png`（侧栏新扫脸折叠）、`v16-expanded-sidebar-collapsed.png`、`v16-expanded-sidebar.png`（展开）、`v16-new-person-I.png`。
+- 最终正常模式：API 41184、无 9223、Joplin 2027-01-02 08:58:19 Starting plugin / onStart 405ms、主窗口最大化；人物相册数据保持已扩展结果。
