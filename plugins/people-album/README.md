@@ -1,11 +1,12 @@
 # 人物相册插件（local.joplin.people）
 
-Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.9.0**（2027-01-02 午）。
+Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.10.0**（2027-01-02 午）。
 - v1.1.0：入口改到最左侧边栏（全宽人物页）。
 - v1.2.0：「标签」「人物」固定侧栏底部；焦点样式统一；人物文件夹分类；屏蔽/恢复人物。
 - v1.3.0：删重复原生标签、原生笔记本头改样式（但标题随树滚动，底部空白/频闪，已废弃）。
 - **v1.4.0：固定「笔记本」标题栏在顶部 + 把两个按钮放进标题栏；用稳定的隐藏行/重叠布局修复底部大空白和频闪。**
 - **v1.5.0：清理人脸试点笔记本/标签；人物可「关联合并」（同照片去重）；⋯ 子菜单改为悬浮弹层不再挤压列表；点人物页头像可从 TA 的照片里换头像。**
+- **v1.10.0：「关联到另一人物」弹层也加了姓名搜索框，并默认隐藏已屏蔽人物（「显示已屏蔽（N）」切换按钮）；搜索与显示开关组合生效。**
 - **v1.9.0：选择关系对象/转移目标时，已屏蔽人物默认不显示；弹层顶部有「显示已屏蔽（N）」切换按钮，按需才显示。**
 - **v1.8.0：新增「关系网络」——以当前人物为中心的社交关系图与关系列表；可添加/编辑/移除关系，双向各有称呼（如「王旻 是 王弘宇 的 爸爸」「王弘宇 是 王旻 的儿子」），支持预设自动带出对方称呼。**
 - **v1.7.0：可转移人脸归属——人物页「选择照片 / 转移归属…」批量勾选（或灯箱单张「转移归属…」），可转给已有的人或新建一个人物（母女误聚类可按照片拆开）。**
@@ -108,6 +109,18 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.9.0**
   - 转移弹层：总 42 行、默认可见 38、按钮 `显示已屏蔽（4）`；切换后可见 42 / hiddenVisible 4，再点恢复。
   - 数据未变（43 人 / 1619 条 / 3 条关系）；截图 `v19-relation-picker-hidden.png`。
 
+## v1.10.0 增量（2027-01-02 午）· 「关联同一人物」弹层加搜索并默认隐藏已屏蔽
+
+- 截图问题：人物 `⋯ → 关联到另一人物（同一人）…` 的浮动弹层没有搜索框，而且把已屏蔽 B/C/D/H（路人/游戏角色）也列出来。
+- 修复（popup kind='merge'，非页面模态）：
+  - 新增 `<input type="search" class="jpm-search" data-merge-search placeholder="搜索人物姓名…">`，支持按姓名或人物 ID 筛选（`data-search = 姓名 + id`，大小写不敏感）；输入时只切换 `.jpm-person` 行 display，不重渲染、不丢焦点；空结果时显示 `.jpm-empty`「没有匹配的人物」。
+  - **默认隐藏已屏蔽**：行带 `data-person-hidden`；state.popup.showHidden 默认 false；按钮 `<button class="jpm-toggle" data-merge-toggle-hidden>显示已屏蔽（N）</button>`（点击后变「隐藏已屏蔽（N）」并加 `.on`；再点收起）。每次进入 merge 弹层重置 query=''、showHidden=false；不改变人物 hidden 状态。
+  - 搜索与显示开关组合：隐藏关时已屏蔽者即使名字匹配也不显示；打开显示后才出现。
+  - 输入事件监听挂在 `menuRoot`（shadow root 内）而不是 menuHost，避免事件 target 重定向导致找不到 input；`ensureMenuHost` 注册 `menuRoot.addEventListener('input', onPopupInput)`。
+  - 进入 merge 时自动把焦点放搜索框（`popup._focused` 只做一次，错误重渲染不抢焦点）；关闭/返回/选择目标行为不变。
+- 实测（debug 9223，正式数据只读；当前用户已配置 8 条关系，均保留）：打开 A 的 merge 弹层：标题“把‘王弘宇’关联为同一人”；搜索框存在、placeholder 正确；总 42 行，默认可见 38，hidden 行 B/C/D/H 全部 display none；按钮「显示已屏蔽（4）」；输入「王」→ 仅「王旻」可见、hiddenVisible=0；清空 query 后点显示→按钮「隐藏已屏蔽（4）」，可见 42 / hiddenVisible 4；再点收起→38。数据未变（43 人 / 1619 条 / 8 条关系）；截图 `v110-merge-picker-filter.png`。
+- jpl `local.joplin.people-1.10.0.jpl` 143,360 B；正常重启 12:21:15/16，仅 41184。
+
 ## 存储
 
 - 原照片仍引用 Joplin 资源，插件不新增/复制 Joplin 图片资源。
@@ -117,7 +130,7 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.9.0**
 
 ## 安装状态（正式 profile，2027-01-01 晚，v1.6.0）
 
-- `JoplinProfile\plugins\local.joplin.people.jpl`（143,360 B，1.9.0）
+- `JoplinProfile\plugins\local.joplin.people.jpl`（143,360 B，1.10.0）
 - 全局设置 `tagHeaderIsExpanded=false`（v1.4.0 通过原生 tag header 回调写入，防止隐藏标签仍占 9 行）
 - `plugins.states` enabled；`ui.layout` 的 people 面板隐藏占位。
 - 回滚备份：`backup-before-people-plugin-20270101.sqlite`、`settings-before-people-plugin-20270101.json`
@@ -127,7 +140,7 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.9.0**
 
 ```powershell
 cd D:\工作综合区\joplin-migration\joplin-plugins\people-album
-python build.py    # -> local.joplin.people-1.9.0.jpl
+python build.py    # -> local.joplin.people-1.10.0.jpl
 ```
 
 改后重启 Joplin；若缓存没更新，停 Joplin 删 `JoplinProfile\cache\local.joplin.people\` 再启动。

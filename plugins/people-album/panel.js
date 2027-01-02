@@ -286,6 +286,12 @@
 .jpm-person .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jpm-person .cn { font-size: 10.5px; color: #98a2b3; flex: 0 0 auto; }
 .jpm-error { font-size: 10.5px; color: #b42318; padding: 3px; }
+.jpm-search { width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 7px; padding: 5px 7px; font-size: 12px; margin: 3px 0 4px; color: #1f2937; background: #fff; }
+.jpm-search:focus { outline: 2px solid #93c5fd; border-color: #60a5fa; }
+.jpm-toggle { display: block; width: 100%; text-align: left; border: none; background: transparent; padding: 3px 6px; border-radius: 5px; color: #667085; font-size: 11px; cursor: pointer; margin-bottom: 2px; }
+.jpm-toggle:hover { background: #f2f5fa; color: #1d4ed8; }
+.jpm-toggle.on { color: #1d4ed8; }
+.jpm-empty { font-size: 11.5px; color: #98a2b3; padding: 8px 5px; text-align: center; }
 `;
 
 	let pageHost = null, pageRoot = null, pageApp = null;
@@ -983,6 +989,7 @@
 		hostDoc.body.appendChild(menuHost);
 		menuRoot = menuHost.attachShadow({ mode: 'open' });
 		menuHost.addEventListener('click', onPopupClick);
+		menuRoot.addEventListener('input', onPopupInput);
 	}
 	function closePopup() {
 		state.popup = null; state.confirmFolderDelete = null;
@@ -1014,9 +1021,15 @@
 		} else if (popup.kind === 'merge') {
 			const src = byId[popup.id]; if (!src) { closePopup(); return; }
 			const others = PEOPLE.filter(x => x.id !== src.id);
+			const hiddenCount = others.filter(x => x.hidden).length;
+			const showHidden = !!popup.showHidden;
+			const query = popup.query || '';
 			inner = '<div class="jpm-title">把“' + esc(state.names[src.id]) + '”关联为同一人</div>'
 				+ '<div class="jpm-sub">选择要合并到的另一个人物：照片合并到对方，这一行移除；原数据会留一份本地备份。</div>'
-				+ '<div class="jpm-people">' + others.map(x => '<button type="button" class="jpm-person" data-merge-into="' + x.id + '">' + imgTag(x.cover) + '<span class="nm">' + esc(state.names[x.id]) + '</span><span class="cn">' + x.count + ' 张</span></button>').join('') + '</div>'
+				+ '<input type="search" class="jpm-search" data-merge-search maxlength="30" placeholder="搜索人物姓名…" value="' + esc(query) + '" autocomplete="off">'
+				+ (hiddenCount ? '<button type="button" class="jpm-toggle' + (showHidden ? ' on' : '') + '" data-merge-toggle-hidden>' + (showHidden ? '隐藏已屏蔽' : '显示已屏蔽') + '（' + hiddenCount + '）</button>' : '')
+				+ '<div class="jpm-people">' + others.map(x => '<button type="button" class="jpm-person" data-merge-into="' + x.id + '" data-person-hidden="' + (x.hidden ? '1' : '0') + '" data-search="' + esc((state.names[x.id] + ' ' + x.id).toLowerCase()) + '"' + (x.hidden && !showHidden ? ' style="display:none"' : '') + '>' + imgTag(x.cover) + '<span class="nm">' + esc(state.names[x.id]) + '</span><span class="cn">' + x.count + ' 张</span></button>').join('') + '</div>'
+				+ '<div class="jpm-empty" hidden>没有匹配的人物</div>'
 				+ (popup.error ? '<div class="jpm-error">' + esc(popup.error) + '</div>' : '')
 				+ '<button type="button" class="jpm-action muted" data-popup-back="' + src.id + '">← 返回</button>'
 				+ '<button type="button" class="jpm-action muted" data-popup-close>取消</button>';
@@ -1030,6 +1043,14 @@
 		menuRoot.innerHTML = '<style>' + POPUP_CSS + '</style><div class="jpm">' + inner + '</div>';
 		menuHost.style.display = 'block';
 		hydrateAssets(menuRoot);
+		if (popup.kind === 'merge') {
+			filterMergeRows();
+			if (!popup._focused) {
+				popup._focused = true;
+				const inp = menuRoot.querySelector('[data-merge-search]');
+				if (inp) { try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
+			}
+		}
 		const jpm = menuRoot.querySelector('.jpm');
 		const r = jpm.getBoundingClientRect();
 		const vw = hostDoc.documentElement.clientWidth || hostWin.innerWidth;
@@ -1042,9 +1063,31 @@
 		menuHost.style.left = left + 'px';
 		menuHost.style.top = top + 'px';
 	}
+	function filterMergeRows() {
+		const popup = state.popup; if (!popup || popup.kind !== 'merge' || !menuRoot) return;
+		const q = String(popup.query || '').trim().toLowerCase();
+		let shown = 0;
+		for (const btn of menuRoot.querySelectorAll('.jpm-person')) {
+			const hid = btn.dataset.personHidden === '1';
+			const match = !q || (btn.dataset.search || '').includes(q);
+			const vis = match && (!hid || !!popup.showHidden);
+			btn.style.display = vis ? '' : 'none';
+			if (vis) shown++;
+		}
+		const empty = menuRoot.querySelector('.jpm-empty');
+		if (empty) empty.hidden = shown > 0;
+	}
+	function onPopupInput(ev) {
+		const popup = state.popup;
+		if (!popup || popup.kind !== 'merge') return;
+		if (ev.target && ev.target.matches && ev.target.matches('[data-merge-search]')) {
+			popup.query = ev.target.value;
+			filterMergeRows();
+		}
+	}
 	function onPopupClick(ev) {
 		const path = ev.composedPath ? ev.composedPath() : [];
-		const keys = ['assign', 'newFolderFor', 'hidePerson', 'mergeInto', 'mergePerson', 'popupBack', 'popupClose', 'renameFolder', 'deleteFolder'];
+		const keys = ['assign', 'newFolderFor', 'hidePerson', 'mergeInto', 'mergePerson', 'mergeToggleHidden', 'popupBack', 'popupClose', 'renameFolder', 'deleteFolder'];
 		let t = null;
 		for (const el of path) { if (el && el.dataset && keys.some(k => el.dataset[k] !== undefined)) { t = el; break; } }
 		if (!t) return;
@@ -1055,7 +1098,15 @@
 		if (d.assign !== undefined) { assignPerson(d.assign, d.folder || ''); return; }
 		if (d.newFolderFor !== undefined) { closePopup(); state.input = { kind: 'addFolder', assignTo: d.newFolderFor, value: '', error: '' }; renderSidebar(); return; }
 		if (d.hidePerson !== undefined) { closePopup(); setPersonHidden(d.hidePerson, true); return; }
-		if (d.mergePerson !== undefined) { state.popup = { kind: 'merge', id: d.mergePerson, anchor: popup.anchor }; renderPopup(); return; }
+		if (d.mergePerson !== undefined) { state.popup = { kind: 'merge', id: d.mergePerson, anchor: popup.anchor, query: '', showHidden: false, error: '' }; renderPopup(); return; }
+		if (d.mergeToggleHidden !== undefined) {
+			popup.showHidden = !popup.showHidden;
+			const n = menuRoot.querySelectorAll('.jpm-person[data-person-hidden="1"]').length;
+			t.textContent = (popup.showHidden ? '隐藏已屏蔽' : '显示已屏蔽') + '（' + n + '）';
+			t.classList.toggle('on', popup.showHidden);
+			filterMergeRows();
+			return;
+		}
 		if (d.mergeInto !== undefined) { mergePeople(popup.id, d.mergeInto); return; }
 		if (d.renameFolder !== undefined) { const f = folderById(d.renameFolder); closePopup(); state.input = { kind: 'renameFolder', folderId: d.renameFolder, value: f ? f.name : '', error: '' }; renderSidebar(); return; }
 		if (d.deleteFolder !== undefined) { deleteFolder(d.deleteFolder); return; }

@@ -1,6 +1,6 @@
 # 人物相册插件（local.joplin.people）安装/数据工作目录
 
-当前 **v1.9.0**（2027-01-02 午）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
+当前 **v1.10.0**（2027-01-02 午）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
 
 
 
@@ -8,6 +8,13 @@
 
 
 
+
+
+## v1.10.0 增量（2027-01-02 午）· merge 弹层搜索/默认隐藏已屏蔽
+
+- 用户截图：关联同一个人（merge popup）无文本输入框，且已屏蔽的路人/游戏角色被列出。
+- 实现：`renderPopup` kind='merge' 加 `input.jpm-search[data-merge-search]`（value=popup.query，进入时清空）、`button.jpm-toggle[data-merge-toggle-hidden]`（显示/隐藏已屏蔽 N）、行 `data-person-hidden` + `data-search=name+id` + 初始 hidden 行 display:none；`filterMergeRows`（按 query+showHidden 切行 display、更新 `.jpm-empty` hidden）；`menuRoot.addEventListener('input', onPopupInput)`（不是 menuHost，避免 target retarget）；onPopupClick key 加 mergeToggleHidden：不重渲染，改 popup.showHidden、按钮文案/class、调 filter；`mergePerson` 进入时 popup `{query:'',showHidden:false}`；首次 merge render 后 focus 搜索框（`_focused` 防重复）。
+- 实测：A merge：42 rows / 38 visible / hidden B,C,D,H none visible / button 显示已屏蔽（4）；搜「王」→仅王旻、hiddenVisible0；清空后显示→42 visible hiddenVisible4、按钮隐藏已屏蔽（4）；再点→38。数据未变（43/1619**用户已配置 8 条关系均保留**）；正式正常重启 12:21:15/16 pid112176 仅41184；jpl 143,360 B；screenshot `v110-merge-picker-filter.png`。
 
 ## v1.9.0 增量（2027-01-02 午）· 选择人物默认隐藏已屏蔽
 
