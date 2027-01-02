@@ -13,6 +13,7 @@
 	try { DATA = JSON.parse(scriptEl.textContent); } catch (e) { return; }
 	const PEOPLE = DATA.people || [];
 	const ENTRIES = DATA.entries || [];
+	const RELATIONS = Array.isArray(DATA.relations) ? DATA.relations : [];
 	if (!PEOPLE.length) return;
 
 	const hostWin = window.parent;
@@ -48,6 +49,8 @@
 		selectMode: false,
 		selected: new Set(),
 		transfer: null,           // { sourceId, resIds:[...], error, busy }
+		relationModal: null,      // { subjectId, targetId, labelCurrent, labelOther, error }
+		relConfirmDelete: null,
 		input: null,             // { kind: 'addFolder'|'renameFolder', assignTo?, folderId?, value, error }
 		collapsedFolders: {},
 	};
@@ -133,6 +136,42 @@
 .pp-transfer-person .cn { flex: 0 0 auto; font-size: 10.5px; color: #98a2b3; }
 .pp-transfer-error { padding: 0 14px 8px; font-size: 11.5px; color: #b42318; }
 .pp-transfer-foot { padding: 0 14px 12px; display: flex; justify-content: flex-end; }
+.pp-net-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 8px; }
+.pp-net-stage { position: relative; width: 100%; height: 520px; min-height: 420px; border: 1px solid #e3e7ee; border-radius: 14px; background: radial-gradient(circle at 50% 48%, #ffffff 0%, #f7f9fd 55%, #eef3fa 100%); overflow: hidden; margin-bottom: 12px; }
+.pp-net-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pp-net-line { stroke: #93c5fd; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.pp-net-node { position: absolute; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100px; border: none; background: transparent; padding: 0; cursor: pointer; color: #1f2937; font-size: 11.5px; text-align: center; }
+.pp-net-node img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(15,23,42,.18); background: #e5e7eb; }
+.pp-net-node .nm { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; background: rgba(255,255,255,.9); padding: 1px 4px; border-radius: 4px; }
+.pp-net-node .rel { font-size: 10px; color: #1d4ed8; background: #e8f0ff; border: 1px solid #bfd4ff; border-radius: 999px; padding: 0 6px; white-space: nowrap; max-width: 98px; overflow: hidden; text-overflow: ellipsis; }
+.pp-net-center { width: 124px; z-index: 2; }
+.pp-net-center img { width: 72px; height: 72px; border: 3px solid #2563eb; box-shadow: 0 0 0 5px rgba(37,99,235,.15), 0 4px 14px rgba(0,0,0,.2); }
+.pp-net-center .nm { font-size: 14px; font-weight: 700; }
+.pp-net-node:hover .nm { color: #1d4ed8; }
+.pp-net-node:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; border-radius: 8px; }
+.pp-net-empty { padding: 28px 16px; text-align: center; color: #667085; font-size: 12.5px; border: 1px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; margin-bottom: 12px; }
+.pp-rel-section-head { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 6px; font-size: 13px; font-weight: 600; }
+.pp-rel-list { display: flex; flex-direction: column; gap: 6px; }
+.pp-rel-row { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border: 1px solid #e3e7ee; border-radius: 10px; background: #fff; }
+.pp-rel-row > img { width: 34px; height: 34px; border-radius: 9px; object-fit: cover; flex: 0 0 34px; background: #e5e7eb; }
+.pp-rel-who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pp-rel-name { border: none; background: transparent; padding: 0; text-align: left; font-size: 12.5px; font-weight: 600; color: #1f2937; cursor: pointer; }
+.pp-rel-name:hover { color: #1d4ed8; text-decoration: underline; }
+.pp-rel-label { font-size: 11.5px; color: #475467; }
+.pp-rel-actions { display: flex; gap: 4px; flex: 0 0 auto; }
+.pp-rel-actions button { border: 1px solid #dbe2ec; background: #fff; color: #475467; border-radius: 6px; padding: 2px 7px; font-size: 11px; cursor: pointer; }
+.pp-rel-actions button:hover { border-color: #93c5fd; color: #1d4ed8; }
+.pp-rel-actions button.danger { color: #b42318; }
+.pp-rel-form { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+.pp-rel-row-inline { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #475467; }
+.pp-rel-row-inline .lbl { flex: 0 0 auto; min-width: 116px; }
+.pp-rel-row-inline input { flex: 1 1 auto; min-width: 0; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 8px; font-size: 12.5px; color: #1f2937; }
+.pp-rel-hint { font-size: 11px; color: #667085; line-height: 1.5; padding: 0 14px 4px; }
+.pp-rel-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 0 14px 14px; }
+.pp-rel-pair { display: flex; align-items: center; gap: 7px; padding: 10px 14px 2px; font-size: 12px; color: #475467; }
+.pp-rel-pair img { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; }
+.pp-rel-pair b { color: #1f2937; }
+.pp-rel-error { padding: 0 14px 8px; color: #b42318; font-size: 11.5px; }
 `;
 
 	const ICON_TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.3"/></svg>';
@@ -316,6 +355,28 @@
 				return asc ? dt : -dt;
 			});
 	}
+	const REL_PRESETS = [
+		{ label: '爸爸', reverse: '子女' }, { label: '妈妈', reverse: '子女' },
+		{ label: '儿子', reverse: '父母' }, { label: '女儿', reverse: '父母' },
+		{ label: '丈夫', reverse: '妻子' }, { label: '妻子', reverse: '丈夫' },
+		{ label: '哥哥', reverse: '兄弟姐妹' }, { label: '姐姐', reverse: '兄弟姐妹' },
+		{ label: '弟弟', reverse: '兄弟姐妹' }, { label: '妹妹', reverse: '兄弟姐妹' },
+		{ label: '男朋友', reverse: '女朋友' }, { label: '女朋友', reverse: '男朋友' },
+		{ label: '朋友', reverse: '朋友' }, { label: '同学', reverse: '同学' },
+		{ label: '同事', reverse: '同事' }, { label: '老师', reverse: '学生' },
+		{ label: '学生', reverse: '老师' }, { label: '亲戚', reverse: '亲戚' },
+		{ label: '邻居', reverse: '邻居' }, { label: '其他', reverse: '' }
+	];
+	const REL_REVERSE = {};
+	REL_PRESETS.forEach(x => { REL_REVERSE[x.label] = x.reverse; });
+	function relationsFor(pid) {
+		return RELATIONS.filter(r => r.aId === pid || r.bId === pid).map(r => ({
+			relation: r,
+			otherId: r.aId === pid ? r.bId : r.aId,
+			myLabel: r.aId === pid ? (r.labelA || '') : (r.labelB || ''),
+			otherLabel: r.aId === pid ? (r.labelB || '') : (r.labelA || ''),
+		}));
+	}
 	function yearsFor(person) {
 		return Array.from(new Set(ENTRIES.filter(e => e.person === person).map(e => String(e.year)))).sort();
 	}
@@ -365,7 +426,7 @@
 		pageHost.style.height = Math.max(200, vh - top) + 'px';
 	}
 	function openPage(pid) {
-		state.selectMode = false; state.selected = new Set(); state.transfer = null; state.avatarPickerFor = null;
+		state.selectMode = false; state.selected = new Set(); state.transfer = null; state.avatarPickerFor = null; state.relationModal = null; state.relConfirmDelete = null;
 		if (pid && byId[pid]) {
 			state.sel = pid; state.year = 'all'; state.modalKey = null;
 			try { localStorage.setItem('joplinPeopleSelected', state.sel); } catch (e) {}
@@ -382,7 +443,7 @@
 		renderSidebar();
 	}
 	function closePage() {
-		state.pageOpen = false; state.modalKey = null; state.selectMode = false; state.selected = new Set(); state.transfer = null; state.avatarPickerFor = null;
+		state.pageOpen = false; state.modalKey = null; state.selectMode = false; state.selected = new Set(); state.transfer = null; state.avatarPickerFor = null; state.relationModal = null; state.relConfirmDelete = null;
 		if (pageHost) pageHost.style.display = 'none';
 		renderSidebar();
 	}
@@ -397,7 +458,7 @@
 			+ '<input class="pp-name-input" data-name="' + p.id + '" value="' + esc(state.names[p.id]) + '" placeholder="给 ' + esc(p.name) + '起个名字" title="直接改名">'
 			+ (state.pending[p.id] ? '<span class="pp-badge-pending">待命名</span>' : '')
 			+ '<span class="pp-save-state" id="ppSaveState"></span></div>'
-			+ '<div class="pp-stats">' + p.count + ' 张照片 · ' + p.diaryCount + ' 篇日记 · ' + years.join(' / ') + ' · 列表显示 ' + totalShown + ' 张</div>'
+			+ '<div class="pp-stats">' + p.count + ' 张照片 · ' + p.diaryCount + ' 篇日记 · ' + years.join(' / ') + ' · 列表显示 ' + totalShown + ' 张 · ' + relationsFor(p.id).length + ' 条关系</div>'
 			+ '<label class="pp-desc-label">我对 TA 的描述 <span style="font-weight:400;color:#98a2b3">（只存一份；边打边自动保存）</span></label>'
 			+ '<textarea class="pp-desc-input" data-desc="' + p.id + '" rows="2" placeholder="写你对此人的描述、关系、备注……">' + esc(state.descs[p.id] || '') + '</textarea>'
 			+ '</div></div>';
@@ -504,18 +565,90 @@
 			+ '<button type="button" class="primary" data-select-transfer' + (n ? '' : ' disabled') + '>转移到…</button>'
 			+ '<button type="button" data-select-cancel>取消</button></div>';
 	}
+	function relationModalHTML() {
+		const rm = state.relationModal; if (!rm) return '';
+		const subject = byId[rm.subjectId]; if (!subject) return '';
+		const subjName = state.names[subject.id] || subject.name;
+		if (!rm.targetId) {
+			const others = PEOPLE.filter(x => x.id !== subject.id);
+			return '<div class="pp-modal pp-transfer-modal" data-rel-backdrop><div class="pp-transfer-card">'
+				+ '<div class="pp-avatar-head"><b>给「' + esc(subjName) + '」添加社会关系</b><span>先选择对方是谁</span><button class="pp-modal-close" data-close-rel title="关闭">✕</button></div>'
+				+ '<div class="pp-transfer-new"><input data-rel-search placeholder="筛选人物姓名…" value=""></div>'
+				+ '<div class="pp-transfer-list">' + others.map(x => {
+					const nm = state.names[x.id] || x.name;
+					return '<button type="button" class="pp-transfer-person pp-rel-person" data-rel-target="' + x.id + '" data-search="' + esc((nm + ' ' + x.id).toLowerCase()) + '">' + imgTag(x.cover) + '<span class="nm">' + esc(nm) + '</span><span class="cn">' + x.count + ' 张' + (x.hidden ? ' · 已屏蔽' : '') + '</span></button>';
+				}).join('') + '</div>'
+				+ '<div class="pp-transfer-foot"><button type="button" class="pp-btn" data-close-rel>取消</button></div>'
+				+ '</div></div>';
+		}
+		const target = byId[rm.targetId]; if (!target) return '';
+		const targetName = state.names[target.id] || target.name;
+		return '<div class="pp-modal pp-transfer-modal" data-rel-backdrop><div class="pp-transfer-card">'
+			+ '<div class="pp-avatar-head"><b>' + esc(subjName) + ' ↔ ' + esc(targetName) + '</b><span>填写双方的称呼</span><button class="pp-modal-close" data-close-rel title="关闭">✕</button></div>'
+			+ '<div class="pp-rel-pair">' + imgTag(subject.cover) + '<b>' + esc(subjName) + '</b><span>↔</span>' + imgTag(target.cover) + '<b>' + esc(targetName) + '</b></div>'
+			+ '<div class="pp-rel-form">'
+			+ '<div class="pp-rel-row-inline"><span class="lbl">' + esc(targetName) + ' 是 TA 的</span><input data-rel-current list="pp-rel-presets" maxlength="30" value="' + esc(rm.labelCurrent || '') + '" placeholder="如：爸爸、妈妈、朋友" autocomplete="off"></div>'
+			+ '<div class="pp-rel-row-inline"><span class="lbl">TA 是 ' + esc(targetName) + ' 的</span><input data-rel-other list="pp-rel-presets" maxlength="30" value="' + esc(rm.labelOther || '') + '" placeholder="如：儿子、女儿、朋友（可留空）" autocomplete="off" data-auto="' + (rm.labelAuto ? '1' : '0') + '"></div>'
+			+ '<datalist id="pp-rel-presets">' + REL_PRESETS.map(x => '<option value="' + esc(x.label) + '"></option>').join('') + '</datalist>'
+			+ '<div class="pp-rel-hint">第一行 = 「' + esc(targetName) + ' 是 ' + esc(subjName) + ' 的谁」；第二行 = 「' + esc(subjName) + ' 是 ' + esc(targetName) + ' 的谁」。填第一行预设词会自动带出第二行，可以改。</div>'
+			+ '</div>'
+			+ (rm.error ? '<div class="pp-rel-error">' + esc(rm.error) + '</div>' : '')
+			+ '<div class="pp-rel-foot"><button type="button" class="pp-btn" data-rel-back>← 返回重选</button><button type="button" class="pp-btn" data-close-rel>取消</button><button type="button" class="pp-btn primary" data-rel-save>保存关系</button></div>'
+			+ '</div></div>';
+	}
+	function networkHTML(p) {
+		const rels = relationsFor(p.id);
+		const neighbors = [];
+		const seen = new Set();
+		for (const r of rels) { if (!seen.has(r.otherId) && byId[r.otherId]) { seen.add(r.otherId); neighbors.push(r); } }
+		let html = '<div class="pp-net-tools"><span class="pp-hint">以「' + esc(state.names[p.id]) + '」为中心 · ' + rels.length + ' 条关系 · 保存在本地，不改原日记</span><button type="button" class="pp-chip pp-select-enter" data-rel-add>＋ 添加关系</button></div>';
+		if (!neighbors.length) {
+			html += '<div class="pp-net-empty">还没有关系。点「＋ 添加关系」，把 TA 的家人、朋友、同学等连接起来。<br>每条关系都会保存双方各自的称呼，例如「王旻 是 王弘宇 的 爸爸」「王弘宇 是 王旻 的 子女」。</div>';
+		} else {
+			const n = neighbors.length;
+			const pos = [];
+			if (n <= 12) {
+				for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / n; pos.push({ x: 50 + 38 * Math.cos(a), y: 50 + 35 * Math.sin(a) }); }
+			} else {
+				const outer = Math.min(n, 16), inner = n - outer;
+				for (let i = 0; i < outer; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / outer; pos.push({ x: 50 + 41 * Math.cos(a), y: 50 + 39 * Math.sin(a) }); }
+				for (let i = 0; i < inner; i++) { const a = -Math.PI / 2 + (i + 0.5) * 2 * Math.PI / inner; pos.push({ x: 50 + 23 * Math.cos(a), y: 50 + 22 * Math.sin(a) }); }
+			}
+			let lines = '', nodes = '';
+			neighbors.forEach((r, i) => {
+				const posi = pos[i]; const other = byId[r.otherId];
+				lines += '<line class="pp-net-line" x1="50" y1="50" x2="' + posi.x.toFixed(2) + '" y2="' + posi.y.toFixed(2) + '"></line>';
+				nodes += '<button type="button" class="pp-net-node" data-net-person="' + r.otherId + '" style="left:' + posi.x.toFixed(2) + '%;top:' + posi.y.toFixed(2) + '%" title="打开 ' + esc(state.names[r.otherId]) + '">' + imgTag(other.cover) + '<span class="nm">' + esc(state.names[r.otherId]) + '</span>' + (r.myLabel ? '<span class="rel">' + esc(r.myLabel) + '</span>' : '') + '</button>';
+			});
+			html += '<div class="pp-net-stage"><svg class="pp-net-lines" viewBox="0 0 100 100" preserveAspectRatio="none">' + lines + '</svg>'
+				+ '<div class="pp-net-node pp-net-center" style="left:50%;top:50%">' + imgTag(p.cover) + '<span class="nm">' + esc(state.names[p.id]) + '</span></div>' + nodes + '</div>';
+		}
+		html += '<div class="pp-rel-section-head"><span>与「' + esc(state.names[p.id]) + '」的关系（' + rels.length + '）</span><button type="button" class="pp-chip" data-rel-add>＋ 添加关系</button></div>';
+		if (rels.length) {
+			html += '<div class="pp-rel-list">' + rels.map(r => {
+				const other = byId[r.otherId] || { cover: '', name: r.otherId };
+				return '<div class="pp-rel-row">' + imgTag(other.cover)
+					+ '<div class="pp-rel-who"><button type="button" class="pp-rel-name" data-net-person="' + r.otherId + '">' + esc(state.names[r.otherId] || other.name) + '</button>'
+					+ '<span class="pp-rel-label">' + esc(r.myLabel || '（未填我的称呼）') + ' · TA 是对方的 ' + esc(r.otherLabel || '—') + '</span></div>'
+					+ '<div class="pp-rel-actions"><button type="button" data-rel-edit="' + r.otherId + '">编辑</button><button type="button" class="danger" data-rel-delete="' + r.relation.id + '">' + (state.relConfirmDelete === r.relation.id ? '确认移除？' : '移除') + '</button></div></div>';
+			}).join('') + '</div>';
+		}
+		return html;
+	}
 	function render() {
 		if (!pageApp) return;
 		const p = byId[state.sel] || PEOPLE[0];
-		const view = state.view === 'timeline' ? 'timeline' : 'wall';
+		const view = state.view === 'timeline' ? 'timeline' : (state.view === 'network' ? 'network' : 'wall');
+		const subTitle = view === 'network' ? '关系网络 · 本地配置，不写回日记' : ((view === 'wall' ? '照片墙' : '时间线') + ' · 本地索引，不复制原图');
 		pageApp.innerHTML =
-			'<div class="pp-head"><div class="pp-head-title">👤 人物 <span class="pp-sub">' + (view === 'wall' ? '照片墙' : '时间线') + ' · 本地索引，不复制原图</span></div>'
-			+ '<div class="pp-head-actions"><div class="pp-seg"><button data-view="wall" class="' + (view === 'wall' ? 'on' : '') + '">照片墙</button><button data-view="timeline" class="' + (view === 'timeline' ? 'on' : '') + '">时间线</button></div>'
+			'<div class="pp-head"><div class="pp-head-title">👤 人物 <span class="pp-sub">' + subTitle + '</span></div>'
+			+ '<div class="pp-head-actions"><div class="pp-seg"><button data-view="wall" class="' + (view === 'wall' ? 'on' : '') + '">照片墙</button><button data-view="timeline" class="' + (view === 'timeline' ? 'on' : '') + '">时间线</button><button data-view="network" class="' + (view === 'network' ? 'on' : '') + '">关系网络</button></div>'
 			+ '<button class="pp-chip pp-back" data-close-page title="关闭人物页，回到笔记">返回笔记</button></div></div>'
-			+ '<div class="pp-body"><main class="pp-main">' + headerHTML(p) + toolbarHTML(p) + (view === 'wall' ? wallHTML(p) : timelineHTML(p)) + '</main></div>'
+			+ '<div class="pp-body"><main class="pp-main">' + headerHTML(p) + (view === 'network' ? '' : toolbarHTML(p)) + (view === 'network' ? networkHTML(p) : (view === 'wall' ? wallHTML(p) : timelineHTML(p))) + '</main></div>'
 			+ modalHTML()
 			+ avatarPickerHTML()
 			+ transferModalHTML()
+			+ relationModalHTML()
 			+ selectionBarHTML()
 			+ '<div class="pp-toast" id="ppToast"></div>';
 		hydrateAssets(pageRoot);
@@ -983,11 +1116,20 @@
 
 	// ---------- events (page) ----------
 	function onPageClick(ev) {
-		const t = ev.target.closest('[data-view],[data-year],[data-entry],[data-tl-order],[data-tl-mode],[data-close],[data-nav],[data-open-note],[data-modal-backdrop],[data-close-page],[data-avatar-picker],[data-avatar-backdrop],[data-close-avatar],[data-set-avatar],[data-use-avatar],[data-select-enter],[data-select-all],[data-select-clear],[data-select-transfer],[data-select-cancel],[data-transfer-entry],[data-transfer-backdrop],[data-close-transfer],[data-transfer-target],[data-transfer-new]');
+		const t = ev.target.closest('[data-view],[data-year],[data-entry],[data-tl-order],[data-tl-mode],[data-close],[data-nav],[data-open-note],[data-modal-backdrop],[data-close-page],[data-avatar-picker],[data-avatar-backdrop],[data-close-avatar],[data-set-avatar],[data-use-avatar],[data-select-enter],[data-select-all],[data-select-clear],[data-select-transfer],[data-select-cancel],[data-transfer-entry],[data-transfer-backdrop],[data-close-transfer],[data-transfer-target],[data-transfer-new],[data-net-person],[data-rel-add],[data-rel-target],[data-rel-back],[data-rel-save],[data-close-rel],[data-rel-backdrop],[data-rel-edit],[data-rel-delete]');
 		if (!t) return;
 		if (t.hasAttribute('data-transfer-backdrop') && ev.target === t) { closeTransfer(); return; }
+		if (t.hasAttribute('data-rel-backdrop') && ev.target === t) { state.relationModal = null; state.relConfirmDelete = null; render(); return; }
 		if (t.hasAttribute('data-modal-backdrop') && ev.target === t) { state.modalKey = null; render(); return; }
 		if (t.hasAttribute('data-avatar-backdrop') && ev.target === t) { state.avatarPickerFor = null; render(); return; }
+		if (t.dataset.closeRel !== undefined) { state.relationModal = null; state.relConfirmDelete = null; render(); return; }
+		if (t.dataset.relAdd !== undefined) { openRelationModal(null); return; }
+		if (t.dataset.relTarget !== undefined) { openRelationModal(t.dataset.relTarget); return; }
+		if (t.dataset.relEdit !== undefined) { openRelationModal(t.dataset.relEdit); return; }
+		if (t.dataset.relBack !== undefined) { if (state.relationModal) { state.relationModal.targetId = null; state.relationModal.labelCurrent = ''; state.relationModal.labelOther = ''; state.relationModal.labelAuto = true; state.relationModal.error = ''; render(); } return; }
+		if (t.dataset.relSave !== undefined) { saveRelationFromModal(); return; }
+		if (t.dataset.relDelete !== undefined) { deleteRelationById(t.dataset.relDelete); return; }
+		if (t.dataset.netPerson !== undefined) { openPage(t.dataset.netPerson); return; }
 		if (t.dataset.transferEntry !== undefined) { openTransferForEntry(t.dataset.transferEntry); return; }
 		if (t.dataset.closeTransfer !== undefined) { closeTransfer(); return; }
 		if (t.dataset.transferTarget !== undefined) { submitTransfer(t.dataset.transferTarget, ''); return; }
@@ -1002,7 +1144,7 @@
 		if (t.dataset.setAvatar !== undefined) { setAvatarFromEntry(t.dataset.setAvatar); return; }
 		if (t.dataset.useAvatar !== undefined) { setAvatarFromEntry(t.dataset.useAvatar); return; }
 		if (t.dataset.closePage !== undefined) { closePage(); return; }
-		if (t.dataset.view !== undefined) { state.view = t.dataset.view; state.modalKey = null; render(); return; }
+		if (t.dataset.view !== undefined) { state.selectMode = false; state.selected = new Set(); state.transfer = null; state.relationModal = null; state.relConfirmDelete = null; state.view = t.dataset.view; state.modalKey = null; render(); return; }
 		if (t.dataset.year !== undefined) { state.year = t.dataset.year; state.modalKey = null; render(); return; }
 		if (t.dataset.tlOrder !== undefined) { state.tlAsc = t.dataset.tlOrder === 'asc'; state.modalKey = null; render(); return; }
 		if (t.dataset.tlMode !== undefined) { state.tlPhoto = t.dataset.tlMode === 'photo'; state.modalKey = null; render(); return; }
@@ -1125,6 +1267,49 @@
 		if (sourceRemoved) msg += '；原人物已无照片，已移除';
 		showToast(msg);
 	}
+	function openRelationModal(otherId) {
+		const sid = state.sel; if (!byId[sid]) return;
+		if (!otherId) {
+			state.relationModal = { subjectId: sid, targetId: null, labelCurrent: '', labelOther: '', labelAuto: true, error: '' };
+			render(); return;
+		}
+		if (!byId[otherId] || otherId === sid) return;
+		const existing = RELATIONS.find(r => (r.aId === sid && r.bId === otherId) || (r.aId === otherId && r.bId === sid));
+		let lc = '', lo = '';
+		if (existing) { if (existing.aId === sid) { lc = existing.labelA || ''; lo = existing.labelB || ''; } else { lc = existing.labelB || ''; lo = existing.labelA || ''; } }
+		state.relationModal = { subjectId: sid, targetId: otherId, labelCurrent: lc, labelOther: lo, labelAuto: false, error: '' };
+		render();
+	}
+	function saveRelationFromModal() {
+		const rm = state.relationModal; if (!rm || !rm.targetId || rm.saving) return;
+		const a = pageApp.querySelector('[data-rel-current]');
+		const b = pageApp.querySelector('[data-rel-other]');
+		const lc = a ? a.value.trim() : '';
+		const lo = b ? b.value.trim() : '';
+		const auto = b && b.dataset.auto === '1';
+		rm.labelCurrent = lc; rm.labelOther = lo; rm.labelAuto = !!auto;
+		if (!lc && !lo) { rm.error = '请填写关系（如：爸爸、妈妈、朋友）'; render(); return; }
+		rm.error = ''; rm.saving = true;
+		post({ type: 'saveRelation', aId: rm.subjectId, bId: rm.targetId, labelForA: lc, labelForB: lo }).then(res => {
+			rm.saving = false;
+			if (!res || !res.ok) { rm.error = (res && res.error) || '保存失败'; render(); return; }
+			const rel = res.relation; const idx = RELATIONS.findIndex(r => r.id === rel.id);
+			if (idx >= 0) RELATIONS[idx] = rel; else RELATIONS.push(rel);
+			const updated = !!res.updated;
+			state.relationModal = null; state.relConfirmDelete = null;
+			render();
+			showToast(updated ? '关系已更新' : '已添加关系');
+		}).catch(() => { rm.saving = false; rm.error = '保存失败，请重试'; render(); });
+	}
+	function deleteRelationById(id) {
+		if (state.relConfirmDelete !== id) { state.relConfirmDelete = id; render(); return; }
+		state.relConfirmDelete = null;
+		post({ type: 'deleteRelation', id }).then(res => {
+			if (!res || !res.ok) { showToast((res && res.error) || '移除失败'); render(); return; }
+			const i = RELATIONS.findIndex(r => r.id === id); if (i >= 0) RELATIONS.splice(i, 1);
+			render(); showToast('已移除关系');
+		}).catch(() => { render(); showToast('移除失败，请重试'); });
+	}
 	let saveTimers = {};
 	function scheduleSave(pid) {
 		clearTimeout(saveTimers[pid]);
@@ -1144,6 +1329,21 @@
 		}).catch(() => { if (s) s.textContent = '保存失败'; });
 	}
 	function onPageInput(ev) {
+		const rs = ev.target.closest('[data-rel-search]');
+		if (rs) {
+			const q = rs.value.trim().toLowerCase();
+			for (const b of pageApp.querySelectorAll('.pp-rel-person')) b.style.display = (!q || (b.dataset.search || '').includes(q)) ? '' : 'none';
+			return;
+		}
+		const rc = ev.target.closest('[data-rel-current]');
+		if (rc) {
+			const rev = REL_REVERSE[rc.value.trim()];
+			const ro = pageApp.querySelector('[data-rel-other]');
+			if (rev !== undefined && ro && (ro.dataset.auto === '1' || !ro.value.trim())) { ro.value = rev; ro.dataset.auto = '1'; }
+			return;
+		}
+		const ro = ev.target.closest('[data-rel-other]');
+		if (ro) { ro.dataset.auto = '0'; return; }
 		const d = ev.target.closest('[data-desc]');
 		if (d) {
 			const pid = d.dataset.desc;
@@ -1192,6 +1392,7 @@
 	hostDoc.addEventListener('keydown', function(ev) {
 		if (ev.key === 'Escape') {
 			if (state.popup) closePopup();
+			else if (state.relationModal) { state.relationModal = null; state.relConfirmDelete = null; render(); }
 			else if (state.transfer) closeTransfer();
 			else if (state.avatarPickerFor) { state.avatarPickerFor = null; render(); }
 			else if (state.selectMode) exitSelectMode();
@@ -1199,7 +1400,7 @@
 			else if (state.pageOpen) closePage();
 			return;
 		}
-		if (!state.pageOpen || !state.modalKey || state.avatarPickerFor || state.transfer) return;
+		if (!state.pageOpen || !state.modalKey || state.avatarPickerFor || state.transfer || state.relationModal) return;
 		const e = entryByKey(state.modalKey); if (!e) return;
 		const list = entriesFor(e.person, 'all');
 		const i = list.findIndex(x => entryKey(x) === state.modalKey);

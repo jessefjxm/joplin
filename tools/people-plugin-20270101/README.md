@@ -1,11 +1,21 @@
 # 人物相册插件（local.joplin.people）安装/数据工作目录
 
-当前 **v1.7.0**（2027-01-02 午）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
+当前 **v1.8.0**（2027-01-02 午）；正式 Joplin 已装并在正常模式运行（无 9223 调试端口）。v1.1.0：入口移到最左侧边栏；v1.2.0：底部固定 + 焦点样式统一 + 文件夹分类 + 屏蔽人物；v1.3.0：隐藏上方重复原生标签，原生笔记本头改成同款折叠头。
 
 
 
 
 
+
+
+## v1.8.0 增量（2027-01-02 午）· 社交关系网络
+
+- 用户要求：有个社交关系网络功能，方便配置不同人之间的关系。
+- 实现：人物页顶部第三视图 `关系网络`（state.view='network'）；`networkHTML` 中心当前人物、邻接人物椭圆/双环排布 + SVG 连线 + 邻接节点卡（头像/姓名/对 TA 的称呼），点节点 `data-net-person` 切到该人的 network；下方关系列表（编辑/移除二次确认）与空状态 + 添加按钮；header stats 显示 N 条关系。
+- 关系编辑器：两段式 `.pp-rel-*` 复用 `.pp-transfer-modal`：第一步筛选人物 `[data-rel-search]` 列表 `[data-rel-target]`；第二步 `[data-rel-current]`（对方是 TA 的）/ `[data-rel-other]`（TA 是对方的）+ datalist 预设 20 个；`REL_REVERSE` 自动带出反向称呼（爸爸/妈妈→子女，儿子/女儿→父母，丈夫↔妻子，老师↔学生，朋友→朋友等）；手动改第二行会 data-auto=0 不再覆盖；返回重选/取消/保存。
+- 数据：people.json.relations[] 每无序对一条 `{id,aId,bId,labelA,labelB,createdAt,updatedAt?}`；labelA = bId 是 aId 的什么，labelB = aId 是 bId 的什么；`relationsFor(pid)` 按当前视角取 myLabel/otherLabel；`saveRelation` upsert 保留原方向/ID，`deleteRelation` 按 id；修改前备份 `people.json.bak-relations`（最近一次覆盖）；buildPayload 带 relations；初始 HTML 仍仅元数据。
+- 实测（临时加关系后已从 `people-before-relations-uitest.json` 还原）：A 空网络→加 A/E 爸爸/儿子（第一行自动补子女，改儿子）→正式 people.json.relations 保存正确；graph 2节点1线；点 E 节点看到反向 `儿子/爸爸`；E 编辑改为女儿（record 仍 aId=A,bId=E labelA=爸爸 labelB=女儿）；移除二次确认后 relations []；最终正式数据 43/1619/0 关系；文件夹（亲戚、新扫脸、大学同学）保留。
+- 截图：`v18-network-empty.png`、`v18-network-added.png`；jpl v1.8.0 143,360 B；archive commit 见 git log。
 
 ## v1.7.0 增量（2027-01-02 午）· 转移人脸归属
 

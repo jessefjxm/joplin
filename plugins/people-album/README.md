@@ -1,11 +1,12 @@
 # 人物相册插件（local.joplin.people）
 
-Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.7.0**（2027-01-02 午）。
+Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.8.0**（2027-01-02 午）。
 - v1.1.0：入口改到最左侧边栏（全宽人物页）。
 - v1.2.0：「标签」「人物」固定侧栏底部；焦点样式统一；人物文件夹分类；屏蔽/恢复人物。
 - v1.3.0：删重复原生标签、原生笔记本头改样式（但标题随树滚动，底部空白/频闪，已废弃）。
 - **v1.4.0：固定「笔记本」标题栏在顶部 + 把两个按钮放进标题栏；用稳定的隐藏行/重叠布局修复底部大空白和频闪。**
 - **v1.5.0：清理人脸试点笔记本/标签；人物可「关联合并」（同照片去重）；⋯ 子菜单改为悬浮弹层不再挤压列表；点人物页头像可从 TA 的照片里换头像。**
+- **v1.8.0：新增「关系网络」——以当前人物为中心的社交关系图与关系列表；可添加/编辑/移除关系，双向各有称呼（如「王旻 是 王弘宇 的 爸爸」「王弘宇 是 王旻 的儿子」），支持预设自动带出对方称呼。**
 - **v1.7.0：可转移人脸归属——人物页「选择照片 / 转移归属…」批量勾选（或灯箱单张「转移归属…」），可转给已有的人或新建一个人物（母女误聚类可按照片拆开）。**
 - **v1.6.0：时间线按日记日期真实排序（正序 ↑ / 逆序 ↓ 可切）；「只看目标脸 / 原图 + 框」改成显式双态分段按钮（非 checkbox 样式）；图片改为按需加载以支持更多日记/人物；扩展扫脸已全部完成并应用：13,029 个新 face，新增 36 个新人物簇，总计 43 人 / 1619 条 entries。**
 
@@ -61,6 +62,37 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.7.0**
 6. 截图：`v17-select-mode.png`（AR 多选 18 可选/已选 0 条）、`v17-transfer-picker.png`（把 2 张转给谁：42 个已有目标 + 新建输入框）。
 7. 主进程 `nextFreePersonId` / `transferEntries`；面板 `startSelectMode/exitSelectMode/openTransferForSelection/openTransferForEntry/submitTransfer/applyLocalTransfer`；样式 `.pp-select-tick/.pp-select-bar/.pp-transfer-*`。
 
+## v1.8.0 增量（2027-01-02 午）· 社交关系网络
+
+- **入口**：人物页顶部视图分段现在是 `照片墙 | 时间线 | 关系网络`；标题副标题 `关系网络 · 本地配置，不写回日记`；header stats 末尾显示 `N 条关系`。
+- **关系网络视图（第三视图）**：
+  - 以当前人物为中心（大圆头像）的 ego 网络图：邻接人物围绕中心排布（≤12 一个环；>12 外环/内环），SVG 连线 + 绝对定位节点卡（头像、姓名、当前人物对 TA 的称呼 pill）。点邻接节点/关系行姓名直接切换打开那个人的关系网络（视图保留在关系网络）。
+  - 下方「与「X」的关系（N）」列表：每行对方头像/姓名、`我的称呼 · TA 是对方的 X`、编辑、移除（二次确认：第一次变「确认移除？」，第二次删除）。空状态有说明与「＋ 添加关系」。
+  - 节点与列表头像复用懒加载 `imgTag`/`data-asset`；头像更新后同样自动刷新。
+- **添加/编辑关系**（`data-rel-add` / `[data-rel-edit]`）：
+  1. 第一步：`给「X」添加社会关系 — 先选择对方是谁`，42 个其他人（头像/姓名/照片数，隐藏者有标注）带 `筛选人物姓名…` 输入框；点选对方。
+  2. 第二步：`X ↔ Y`，两个输入：
+     - **Y 是 TA（X）的**：`data-rel-current`，第一行；这是当前页面对对方的称呼（如 爸爸）。
+     - **TA（X）是 Y 的**：`data-rel-other`，第二行；默认可留空（如 儿子/女儿）。
+     预设 datalist：爸爸/妈妈/儿子/女儿/丈夫/妻子/哥哥/姐姐/弟弟/妹妹/男朋友/女朋友/朋友/同学/同事/老师/学生/亲戚/邻居/其他。填第一行命中预设时自动填第二行（爸爸/妈妈→子女，丈夫↔妻子，老师↔学生，朋友→朋友 等），可手动改成 儿子/女儿；手动编辑第二行后不再覆盖。`← 返回重选`、`取消`、`保存关系`；Esc/点遮罩关闭。
+  3. 同一对人物只保留一条关系（无序对）；如果从任一方再次添加或编辑，会更新同一条并保持原 aId/bId 方向（例如从 E 页点编辑改称呼，存储记录仍 aId=A,bId=E，只更新对应 label）。保存后 toast「已添加关系」/「关系已更新」。
+- **数据模型**（`people.json.relations[]`，本地不同步；不改原日记）：
+  ```
+  { id, aId, bId, labelA, labelB, createdAt, updatedAt? }
+  ```
+  - `labelA` = **bId 是 aId 的什么**（aId 对 bId 的称呼；例 aId=A 王弘宇, bId=E 王旻：爸爸）
+  - `labelB` = **aId 是 bId 的什么**（bId 对 aId 的称呼；例：儿子/女儿）
+  - 页面上按当前 pid 取 `myLabel/otherLabel`；`relationsFor(pid)` 处理方向。
+- **主进程**：`saveRelation` upsert（aId/bId 存在且不同；label trim ≤30，至少一个非空；已有同一无序对用原 record 更新对应字段，保留 id/createdAt；返回 `{ok,relation,updated}`）；`deleteRelation` 按 id 删除；每次修改前把上一版写入 `people.json.bak-relations`（覆盖式最近一次备份）；`buildPayload` 增加 `relations` 数组；GET 初始 HTML 仅元数据无图片。
+- **实测（debug 9223，正式数据的临时测试后已从 `work/people-plugin/backups/people-before-relations-uitest.json` 完整还原）**：
+  - A 页关系网络空状态：`0 条关系`、`还没有关系`、2 个添加按钮；截图 `v18-network-empty.png`。
+  - A → 添加：筛选「王旻」显示 E；选 E；输入第一行「爸爸」→ 第二行自动「子女」；改第二行「儿子」→ `data-auto=0`；保存后 data `{aId:'A',bId:'E',labelA:'爸爸',labelB:'儿子'}`；toast 已添加关系；graph 2 nodes/1 line，节点 `王旻 爸爸`，列表行 `王旻 爸爸 · TA 是对方的 儿子`，header `1 条关系`；截图 `v18-network-added.png`。
+  - 点邻接 E 节点 → E 页 network：中心王旻，邻接 `王弘宇 儿子`，列表 `王弘宇 儿子 · TA 是对方的 爸爸`（双向称呼正确）。
+  - E 页编辑：预填 [`儿子`,`爸爸`]；第一行改「女儿」保存 → relation 仍 aId A/bId E, labelA 爸爸, labelB 女儿；E 页显示 王弘宇 女儿；toast 关系已更新。
+  - 移除：第一次点变「确认移除？」，数据不改；第二次删 → `relations: []`，空状态、`0 条关系`、toast 已移除关系。
+  - 还原后正式数据：43 人 / 1619 条 / 0 关系；用户文件夹（亲戚、新扫脸、大学同学）与之前所有修改保留。
+- 注意：关系用户目前未配置（0 条）；以后可在任意人物页的「关系网络」自行添加。关系只存本地 plugin-data；Joplin 同步不会带走彼此关系。
+
 ## 存储
 
 - 原照片仍引用 Joplin 资源，插件不新增/复制 Joplin 图片资源。
@@ -70,7 +102,7 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.7.0**
 
 ## 安装状态（正式 profile，2027-01-01 晚，v1.6.0）
 
-- `JoplinProfile\plugins\local.joplin.people.jpl`（122,880 B，1.7.0）
+- `JoplinProfile\plugins\local.joplin.people.jpl`（143,360 B，1.8.0）
 - 全局设置 `tagHeaderIsExpanded=false`（v1.4.0 通过原生 tag header 回调写入，防止隐藏标签仍占 9 行）
 - `plugins.states` enabled；`ui.layout` 的 people 面板隐藏占位。
 - 回滚备份：`backup-before-people-plugin-20270101.sqlite`、`settings-before-people-plugin-20270101.json`
@@ -80,7 +112,7 @@ Joplin 桌面端本地插件，ID `local.joplin.people`，当前版本 **1.7.0**
 
 ```powershell
 cd D:\工作综合区\joplin-migration\joplin-plugins\people-album
-python build.py    # -> local.joplin.people-1.7.0.jpl
+python build.py    # -> local.joplin.people-1.8.0.jpl
 ```
 
 改后重启 Joplin；若缓存没更新，停 Joplin 删 `JoplinProfile\cache\local.joplin.people\` 再启动。

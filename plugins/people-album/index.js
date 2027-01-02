@@ -151,6 +151,7 @@ function buildPayload(raw) {
 	const payload = {
 		generatedAt: raw.generatedAt || '',
 		folders: Array.isArray(raw.folders) ? raw.folders : [],
+		relations: Array.isArray(raw.relations) ? raw.relations : [],
 		// Only lightweight paths go into the initial HTML. Images are fetched on demand
 		// through the getImages message so the HTML stays far below Joplin's setHtml limit
 		// even as more diaries/faces are added.
@@ -381,6 +382,64 @@ async function transferEntries(message) {
 	}
 }
 
+// Social relations: one record per unordered pair.
+// For a record {aId,bId,labelA,labelB}:
+//   labelA = what bId is to aId (aId calls bId this; e.g. aId=me, bId=dad -> "爸爸")
+//   labelB = what aId is to bId (bId calls aId this; e.g. "儿子"/"女儿")
+// The panel always sends aId=current person, bId=other person, labelForA / labelForB
+// from the current page's point of view; when the existing pair is stored reversed,
+// labels are written to the matching fields while keeping the original orientation.
+async function saveRelation(message) {
+	try {
+		const raw = readData();
+		if (!raw) return { ok: false, error: 'no data' };
+		const aId = message.aId, bId = message.bId;
+		if (!aId || !bId || aId === bId) return { ok: false, error: '请选择另一个人' };
+		const people = raw.people || [];
+		if (!people.some(p => p.id === aId) || !people.some(p => p.id === bId)) return { ok: false, error: '人物不存在' };
+		const labelA = String(message.labelForA || '').trim().slice(0, 30);
+		const labelB = String(message.labelForB || '').trim().slice(0, 30);
+		if (!labelA && !labelB) return { ok: false, error: '请填写关系（如：爸爸、妈妈、朋友）' };
+		const beforeText = JSON.stringify(raw, null, 1);
+		const rels = Array.isArray(raw.relations) ? raw.relations : (raw.relations = []);
+		let rel = (message.id && rels.find(r => r.id === message.id)) || rels.find(r => (r.aId === aId && r.bId === bId) || (r.aId === bId && r.bId === aId));
+		let updated = false;
+		const now = new Date().toISOString();
+		if (rel) {
+			updated = true;
+			if (rel.aId === aId) { rel.labelA = labelA; rel.labelB = labelB; }
+			else { rel.labelA = labelB; rel.labelB = labelA; }
+			rel.updatedAt = now;
+		} else {
+			rel = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), aId, bId, labelA, labelB, createdAt: now };
+			rels.push(rel);
+		}
+		try { fs.writeFileSync(pathMod.join(dataDir, 'people.json.bak-relations'), beforeText, 'utf8'); } catch (e) { console.warn('[people] relation backup failed:', e); }
+		writeRaw(raw);
+		return { ok: true, relation: rel, updated };
+	} catch (e) {
+		console.warn('[people] saveRelation failed:', e);
+		return { ok: false, error: String(e) };
+	}
+}
+
+async function deleteRelation(message) {
+	try {
+		const raw = readData();
+		if (!raw) return { ok: false, error: 'no data' };
+		const rels = Array.isArray(raw.relations) ? raw.relations : [];
+		if (!rels.some(r => r.id === message.id)) return { ok: false, error: '关系不存在' };
+		const beforeText = JSON.stringify(raw, null, 1);
+		raw.relations = rels.filter(r => r.id !== message.id);
+		try { fs.writeFileSync(pathMod.join(dataDir, 'people.json.bak-relations'), beforeText, 'utf8'); } catch (e) {}
+		writeRaw(raw);
+		return { ok: true, id: message.id };
+	} catch (e) {
+		console.warn('[people] deleteRelation failed:', e);
+		return { ok: false, error: String(e) };
+	}
+}
+
 async function addFolder(message) {
 	try {
 		const raw = readData();
@@ -472,6 +531,8 @@ joplin.plugins.register({
 				}
 				if (message.type === 'mergePerson') return await mergePerson(message);
 				if (message.type === 'transferEntries') return await transferEntries(message);
+				if (message.type === 'saveRelation') return await saveRelation(message);
+				if (message.type === 'deleteRelation') return await deleteRelation(message);
 				if (message.type === 'openNote' && message.noteId) {
 					try {
 						await joplin.commands.execute('openNote', message.noteId);
